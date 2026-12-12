@@ -1,0 +1,325 @@
+{
+  "$defs": {
+    "AccuracyMetadata": {
+      "additionalProperties": false,
+      "properties": {
+        "automated_checks": {
+          "title": "Automated Checks",
+          "type": "boolean"
+        },
+        "tolerance_percent": {
+          "title": "Tolerance Percent",
+          "type": "number"
+        },
+        "validation_approach": {
+          "title": "Validation Approach",
+          "type": "string"
+        }
+      },
+      "required": [
+        "validation_approach",
+        "tolerance_percent",
+        "automated_checks"
+      ],
+      "title": "AccuracyMetadata",
+      "type": "object"
+    },
+    "LayerTransform": {
+      "additionalProperties": false,
+      "properties": {
+        "pattern": {
+          "title": "Pattern",
+          "type": "string"
+        },
+        "steps": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Steps",
+          "type": "array"
+        }
+      },
+      "required": [
+        "pattern",
+        "steps"
+      ],
+      "title": "LayerTransform",
+      "type": "object"
+    },
+    "LayerTransforms": {
+      "additionalProperties": false,
+      "properties": {
+        "bronze_to_silver": {
+          "$ref": "#/$defs/LayerTransform"
+        },
+        "gold_to_semantic": {
+          "$ref": "#/$defs/LayerTransform"
+        },
+        "silver_to_gold": {
+          "$ref": "#/$defs/LayerTransform"
+        },
+        "transformation_count": {
+          "title": "Transformation Count",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "bronze_to_silver",
+        "silver_to_gold",
+        "gold_to_semantic",
+        "transformation_count"
+      ],
+      "title": "LayerTransforms",
+      "type": "object"
+    },
+    "LineageChain": {
+      "additionalProperties": false,
+      "properties": {
+        "bronze": {
+          "title": "Bronze",
+          "type": "string"
+        },
+        "gold": {
+          "title": "Gold",
+          "type": "string"
+        },
+        "silver": {
+          "title": "Silver",
+          "type": "string"
+        },
+        "source": {
+          "title": "Source",
+          "type": "string"
+        },
+        "type": {
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source",
+        "bronze",
+        "silver",
+        "gold",
+        "type"
+      ],
+      "title": "LineageChain",
+      "type": "object"
+    },
+    "PiiMasking": {
+      "additionalProperties": false,
+      "properties": {
+        "access_level": {
+          "title": "Access Level",
+          "type": "string"
+        },
+        "column_name": {
+          "title": "Column Name",
+          "type": "string"
+        },
+        "masking_sql": {
+          "title": "Masking Sql",
+          "type": "string"
+        },
+        "pii_type": {
+          "title": "Pii Type",
+          "type": "string"
+        },
+        "strategy": {
+          "title": "Strategy",
+          "type": "string"
+        },
+        "table_name": {
+          "title": "Table Name",
+          "type": "string"
+        },
+        "view_sql": {
+          "title": "View Sql",
+          "type": "string"
+        }
+      },
+      "required": [
+        "column_name",
+        "table_name",
+        "pii_type",
+        "strategy",
+        "masking_sql",
+        "access_level",
+        "view_sql"
+      ],
+      "title": "PiiMasking",
+      "type": "object"
+    },
+    "Pipeline": {
+      "additionalProperties": false,
+      "properties": {
+        "cluster_type": {
+          "title": "Cluster Type",
+          "type": "string"
+        },
+        "description": {
+          "title": "Description",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "schedule": {
+          "title": "Schedule",
+          "type": "string"
+        },
+        "source": {
+          "title": "Source",
+          "type": "string"
+        },
+        "target": {
+          "title": "Target",
+          "type": "string"
+        },
+        "trigger": {
+          "title": "Trigger",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "description",
+        "schedule",
+        "trigger",
+        "source",
+        "target",
+        "cluster_type"
+      ],
+      "title": "Pipeline",
+      "type": "object"
+    },
+    "PipelineTest": {
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "title": "Description",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "sql": {
+          "title": "Sql",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "description",
+        "sql"
+      ],
+      "title": "PipelineTest",
+      "type": "object"
+    },
+    "SemanticView": {
+      "additionalProperties": false,
+      "properties": {
+        "view_name": {
+          "title": "View Name",
+          "type": "string"
+        },
+        "view_sql": {
+          "title": "View Sql",
+          "type": "string"
+        }
+      },
+      "required": [
+        "view_name",
+        "view_sql"
+      ],
+      "title": "SemanticView",
+      "type": "object"
+    },
+    "ValidityMetadata": {
+      "additionalProperties": false,
+      "properties": {
+        "business_rule_validation": {
+          "title": "Business Rule Validation",
+          "type": "string"
+        },
+        "freshness_check": {
+          "title": "Freshness Check",
+          "type": "string"
+        },
+        "schema_validation": {
+          "title": "Schema Validation",
+          "type": "string"
+        }
+      },
+      "required": [
+        "schema_validation",
+        "business_rule_validation",
+        "freshness_check"
+      ],
+      "title": "ValidityMetadata",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "accuracy_metadata": {
+      "$ref": "#/$defs/AccuracyMetadata"
+    },
+    "layer_transforms": {
+      "$ref": "#/$defs/LayerTransforms"
+    },
+    "lineage_chains": {
+      "items": {
+        "$ref": "#/$defs/LineageChain"
+      },
+      "title": "Lineage Chains",
+      "type": "array"
+    },
+    "pii_masking": {
+      "items": {
+        "$ref": "#/$defs/PiiMasking"
+      },
+      "title": "Pii Masking",
+      "type": "array"
+    },
+    "pipeline_tests": {
+      "items": {
+        "$ref": "#/$defs/PipelineTest"
+      },
+      "title": "Pipeline Tests",
+      "type": "array"
+    },
+    "pipelines": {
+      "items": {
+        "$ref": "#/$defs/Pipeline"
+      },
+      "title": "Pipelines",
+      "type": "array"
+    },
+    "semantic_views": {
+      "items": {
+        "$ref": "#/$defs/SemanticView"
+      },
+      "title": "Semantic Views",
+      "type": "array"
+    },
+    "validity_metadata": {
+      "$ref": "#/$defs/ValidityMetadata"
+    }
+  },
+  "required": [
+    "pii_masking",
+    "layer_transforms",
+    "pipelines",
+    "lineage_chains",
+    "semantic_views",
+    "accuracy_metadata",
+    "validity_metadata",
+    "pipeline_tests"
+  ],
+  "title": "SeniorDataEngineeringOutput",
+  "type": "object",
+  "x-contract-version": "1.0.0"
+}

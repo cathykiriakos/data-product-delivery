@@ -1,0 +1,245 @@
+{
+  "$defs": {
+    "ConceptualModel": {
+      "additionalProperties": false,
+      "properties": {
+        "entities": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Entities",
+          "type": "array"
+        },
+        "relationships": {
+          "items": {
+            "$ref": "#/$defs/Relationship"
+          },
+          "title": "Relationships",
+          "type": "array"
+        }
+      },
+      "required": [
+        "entities",
+        "relationships"
+      ],
+      "title": "ConceptualModel",
+      "type": "object"
+    },
+    "Dimension": {
+      "additionalProperties": false,
+      "properties": {
+        "columns": {
+          "items": {
+            "$ref": "#/$defs/DimensionColumn"
+          },
+          "title": "Columns",
+          "type": "array"
+        },
+        "description": {
+          "title": "Description",
+          "type": "string"
+        },
+        "scd_type": {
+          "title": "Scd Type",
+          "type": "string"
+        },
+        "table_name": {
+          "title": "Table Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "table_name",
+        "scd_type",
+        "description",
+        "columns"
+      ],
+      "title": "Dimension",
+      "type": "object"
+    },
+    "DimensionColumn": {
+      "additionalProperties": false,
+      "properties": {
+        "comment": {
+          "title": "Comment",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "nullable": {
+          "title": "Nullable",
+          "type": "boolean"
+        },
+        "type": {
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "type",
+        "nullable",
+        "comment"
+      ],
+      "title": "DimensionColumn",
+      "type": "object"
+    },
+    "Fact": {
+      "additionalProperties": false,
+      "properties": {
+        "columns": {
+          "items": {
+            "$ref": "#/$defs/FactColumn"
+          },
+          "title": "Columns",
+          "type": "array"
+        },
+        "description": {
+          "title": "Description",
+          "type": "string"
+        },
+        "grain": {
+          "title": "Grain",
+          "type": "string"
+        },
+        "partition_column": {
+          "title": "Partition Column",
+          "type": "string"
+        },
+        "table_name": {
+          "title": "Table Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "table_name",
+        "grain",
+        "description",
+        "partition_column",
+        "columns"
+      ],
+      "title": "Fact",
+      "type": "object"
+    },
+    "FactColumn": {
+      "additionalProperties": false,
+      "properties": {
+        "comment": {
+          "title": "Comment",
+          "type": "string"
+        },
+        "is_measure": {
+          "title": "Is Measure",
+          "type": "boolean"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "nullable": {
+          "title": "Nullable",
+          "type": "boolean"
+        },
+        "type": {
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "type",
+        "nullable",
+        "comment",
+        "is_measure"
+      ],
+      "title": "FactColumn",
+      "type": "object"
+    },
+    "GrainDefinition": {
+      "additionalProperties": false,
+      "properties": {
+        "fact_table": {
+          "title": "Fact Table",
+          "type": "string"
+        },
+        "grain": {
+          "title": "Grain",
+          "type": "string"
+        }
+      },
+      "required": [
+        "fact_table",
+        "grain"
+      ],
+      "title": "GrainDefinition",
+      "type": "object"
+    },
+    "Relationship": {
+      "additionalProperties": false,
+      "properties": {
+        "from": {
+          "title": "From",
+          "type": "string"
+        },
+        "join_key": {
+          "title": "Join Key",
+          "type": "string"
+        },
+        "to": {
+          "title": "To",
+          "type": "string"
+        },
+        "type": {
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "from",
+        "to",
+        "type",
+        "join_key"
+      ],
+      "title": "Relationship",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "conceptual_model": {
+      "$ref": "#/$defs/ConceptualModel"
+    },
+    "dimensions": {
+      "items": {
+        "$ref": "#/$defs/Dimension"
+      },
+      "title": "Dimensions",
+      "type": "array"
+    },
+    "facts": {
+      "items": {
+        "$ref": "#/$defs/Fact"
+      },
+      "title": "Facts",
+      "type": "array"
+    },
+    "grain_definitions": {
+      "items": {
+        "$ref": "#/$defs/GrainDefinition"
+      },
+      "title": "Grain Definitions",
+      "type": "array"
+    }
+  },
+  "required": [
+    "conceptual_model",
+    "dimensions",
+    "facts",
+    "grain_definitions"
+  ],
+  "title": "DataModelingOutput",
+  "type": "object",
+  "x-contract-version": "1.0.0"
+}

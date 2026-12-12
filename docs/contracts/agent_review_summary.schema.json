@@ -1,0 +1,171 @@
+{
+  "$defs": {
+    "AgentSummary": {
+      "additionalProperties": false,
+      "properties": {
+        "key_metric": {
+          "title": "Key Metric",
+          "type": "string"
+        },
+        "status": {
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "key_metric"
+      ],
+      "title": "AgentSummary",
+      "type": "object"
+    },
+    "AlignmentBreakdown": {
+      "additionalProperties": false,
+      "properties": {
+        "architecture_coverage": {
+          "title": "Architecture Coverage",
+          "type": "number"
+        },
+        "data_model": {
+          "title": "Data Model",
+          "type": "number"
+        },
+        "engineering_design": {
+          "title": "Engineering Design",
+          "type": "number"
+        },
+        "requirements_completeness": {
+          "title": "Requirements Completeness",
+          "type": "number"
+        },
+        "sdlc_artifacts": {
+          "title": "Sdlc Artifacts",
+          "type": "number"
+        },
+        "test_coverage": {
+          "title": "Test Coverage",
+          "type": "number"
+        }
+      },
+      "required": [
+        "requirements_completeness",
+        "architecture_coverage",
+        "data_model",
+        "engineering_design",
+        "test_coverage",
+        "sdlc_artifacts"
+      ],
+      "title": "AlignmentBreakdown",
+      "type": "object"
+    },
+    "PathStep": {
+      "additionalProperties": false,
+      "properties": {
+        "action": {
+          "title": "Action",
+          "type": "string"
+        },
+        "agent": {
+          "title": "Agent",
+          "type": "string"
+        },
+        "owner": {
+          "title": "Owner",
+          "type": "string"
+        },
+        "priority": {
+          "title": "Priority",
+          "type": "string"
+        }
+      },
+      "required": [
+        "action",
+        "owner",
+        "priority",
+        "agent"
+      ],
+      "title": "PathStep",
+      "type": "object"
+    },
+    "ReviewFinding": {
+      "additionalProperties": false,
+      "properties": {
+        "agent": {
+          "title": "Agent",
+          "type": "string"
+        },
+        "finding": {
+          "title": "Finding",
+          "type": "string"
+        },
+        "severity": {
+          "title": "Severity",
+          "type": "string"
+        }
+      },
+      "required": [
+        "severity",
+        "agent",
+        "finding"
+      ],
+      "title": "ReviewFinding",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "agent_summary": {
+      "additionalProperties": {
+        "$ref": "#/$defs/AgentSummary"
+      },
+      "title": "Agent Summary",
+      "type": "object"
+    },
+    "alignment_breakdown": {
+      "$ref": "#/$defs/AlignmentBreakdown"
+    },
+    "alignment_score": {
+      "title": "Alignment Score",
+      "type": "number"
+    },
+    "audit_findings": {
+      "items": {
+        "$ref": "#/$defs/ReviewFinding"
+      },
+      "title": "Audit Findings",
+      "type": "array"
+    },
+    "audit_status": {
+      "title": "Audit Status",
+      "type": "string"
+    },
+    "executive_summary": {
+      "title": "Executive Summary",
+      "type": "string"
+    },
+    "path_to_100": {
+      "items": {
+        "$ref": "#/$defs/PathStep"
+      },
+      "title": "Path To 100",
+      "type": "array"
+    },
+    "status": {
+      "title": "Status",
+      "type": "string"
+    }
+  },
+  "required": [
+    "status",
+    "alignment_score",
+    "alignment_breakdown",
+    "audit_status",
+    "audit_findings",
+    "path_to_100",
+    "executive_summary",
+    "agent_summary"
+  ],
+  "title": "ReviewSummaryOutput",
+  "type": "object",
+  "x-contract-version": "1.0.0"
+}

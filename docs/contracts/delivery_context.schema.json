@@ -1,0 +1,1682 @@
+{
+  "$defs": {
+    "AccuracyMetadata": {
+      "additionalProperties": false,
+      "properties": {
+        "automated_checks": {
+          "title": "Automated Checks",
+          "type": "boolean"
+        },
+        "tolerance_percent": {
+          "title": "Tolerance Percent",
+          "type": "number"
+        },
+        "validation_approach": {
+          "title": "Validation Approach",
+          "type": "string"
+        }
+      },
+      "required": [
+        "validation_approach",
+        "tolerance_percent",
+        "automated_checks"
+      ],
+      "title": "AccuracyMetadata",
+      "type": "object"
+    },
+    "AgentOutputs": {
+      "additionalProperties": false,
+      "description": "Outputs so far. An agent that has not run yet is ``None``.",
+      "properties": {
+        "assessment_discovery": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AssessmentDiscoveryOutput"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "bsa": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/BsaOutput"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "data_architect": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DataArchitectOutput"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "data_modeling": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DataModelingOutput"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "quality_engineering": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/QualityEngineeringOutput"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "review_summary": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ReviewSummaryOutput"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "senior_data_engineering": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SeniorDataEngineeringOutput"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "title": "AgentOutputs",
+      "type": "object"
+    },
+    "AgentSummary": {
+      "additionalProperties": false,
+      "properties": {
+        "key_metric": {
+          "title": "Key Metric",
+          "type": "string"
+        },
+        "status": {
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "key_metric"
+      ],
+      "title": "AgentSummary",
+      "type": "object"
+    },
+    "AlignmentBreakdown": {
+      "additionalProperties": false,
+      "properties": {
+        "architecture_coverage": {
+          "title": "Architecture Coverage",
+          "type": "number"
+        },
+        "data_model": {
+          "title": "Data Model",
+          "type": "number"
+        },
+        "engineering_design": {
+          "title": "Engineering Design",
+          "type": "number"
+        },
+        "requirements_completeness": {
+          "title": "Requirements Completeness",
+          "type": "number"
+        },
+        "sdlc_artifacts": {
+          "title": "Sdlc Artifacts",
+          "type": "number"
+        },
+        "test_coverage": {
+          "title": "Test Coverage",
+          "type": "number"
+        }
+      },
+      "required": [
+        "requirements_completeness",
+        "architecture_coverage",
+        "data_model",
+        "engineering_design",
+        "test_coverage",
+        "sdlc_artifacts"
+      ],
+      "title": "AlignmentBreakdown",
+      "type": "object"
+    },
+    "AssessmentDiscoveryOutput": {
+      "additionalProperties": false,
+      "properties": {
+        "bi_calculated_fields_count": {
+          "title": "Bi Calculated Fields Count",
+          "type": "integer"
+        },
+        "bi_platforms": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Bi Platforms",
+          "type": "array"
+        },
+        "business_objective": {
+          "title": "Business Objective",
+          "type": "string"
+        },
+        "completeness_breakdown": {
+          "$ref": "#/$defs/CompletenessBreakdown"
+        },
+        "completeness_score": {
+          "title": "Completeness Score",
+          "type": "number"
+        },
+        "functional_requirements_count": {
+          "title": "Functional Requirements Count",
+          "type": "integer"
+        },
+        "gaps": {
+          "items": {
+            "$ref": "#/$defs/Gap"
+          },
+          "title": "Gaps",
+          "type": "array"
+        },
+        "nonfunctional_requirements_count": {
+          "title": "Nonfunctional Requirements Count",
+          "type": "integer"
+        },
+        "recommendation": {
+          "title": "Recommendation",
+          "type": "string"
+        },
+        "source_systems_count": {
+          "title": "Source Systems Count",
+          "type": "integer"
+        },
+        "source_tables_count": {
+          "title": "Source Tables Count",
+          "type": "integer"
+        },
+        "use_case_name": {
+          "title": "Use Case Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "use_case_name",
+        "business_objective",
+        "completeness_score",
+        "completeness_breakdown",
+        "bi_platforms",
+        "bi_calculated_fields_count",
+        "gaps",
+        "source_systems_count",
+        "source_tables_count",
+        "functional_requirements_count",
+        "nonfunctional_requirements_count",
+        "recommendation"
+      ],
+      "title": "AssessmentDiscoveryOutput",
+      "type": "object"
+    },
+    "BronzeTable": {
+      "additionalProperties": false,
+      "properties": {
+        "columns": {
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "title": "Columns",
+          "type": "array"
+        },
+        "source_system": {
+          "title": "Source System",
+          "type": "string"
+        },
+        "table_name": {
+          "title": "Table Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "table_name",
+        "columns",
+        "source_system"
+      ],
+      "title": "BronzeTable",
+      "type": "object"
+    },
+    "BsaOutput": {
+      "additionalProperties": false,
+      "properties": {
+        "epics": {
+          "items": {
+            "$ref": "#/$defs/Epic"
+          },
+          "title": "Epics",
+          "type": "array"
+        },
+        "spikes": {
+          "items": {
+            "$ref": "#/$defs/Spike"
+          },
+          "title": "Spikes",
+          "type": "array"
+        }
+      },
+      "required": [
+        "epics",
+        "spikes"
+      ],
+      "title": "BsaOutput",
+      "type": "object"
+    },
+    "CompletenessBreakdown": {
+      "additionalProperties": false,
+      "properties": {
+        "data_quality_rules": {
+          "title": "Data Quality Rules",
+          "type": "boolean"
+        },
+        "description": {
+          "title": "Description",
+          "type": "boolean"
+        },
+        "functional_requirements": {
+          "title": "Functional Requirements",
+          "type": "boolean"
+        },
+        "nonfunctional_requirements": {
+          "title": "Nonfunctional Requirements",
+          "type": "boolean"
+        },
+        "source_columns": {
+          "title": "Source Columns",
+          "type": "boolean"
+        },
+        "source_systems": {
+          "title": "Source Systems",
+          "type": "boolean"
+        },
+        "source_tables": {
+          "title": "Source Tables",
+          "type": "boolean"
+        },
+        "stakeholders": {
+          "title": "Stakeholders",
+          "type": "boolean"
+        },
+        "target_tables": {
+          "title": "Target Tables",
+          "type": "boolean"
+        },
+        "transformation_rules": {
+          "title": "Transformation Rules",
+          "type": "boolean"
+        },
+        "use_case_name": {
+          "title": "Use Case Name",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "use_case_name",
+        "description",
+        "source_systems",
+        "source_tables",
+        "source_columns",
+        "target_tables",
+        "functional_requirements",
+        "nonfunctional_requirements",
+        "data_quality_rules",
+        "transformation_rules",
+        "stakeholders"
+      ],
+      "title": "CompletenessBreakdown",
+      "type": "object"
+    },
+    "ConceptualModel": {
+      "additionalProperties": false,
+      "properties": {
+        "entities": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Entities",
+          "type": "array"
+        },
+        "relationships": {
+          "items": {
+            "$ref": "#/$defs/Relationship"
+          },
+          "title": "Relationships",
+          "type": "array"
+        }
+      },
+      "required": [
+        "entities",
+        "relationships"
+      ],
+      "title": "ConceptualModel",
+      "type": "object"
+    },
+    "DataArchitectOutput": {
+      "additionalProperties": false,
+      "properties": {
+        "bronze_tables": {
+          "items": {
+            "$ref": "#/$defs/BronzeTable"
+          },
+          "title": "Bronze Tables",
+          "type": "array"
+        },
+        "gold_tables": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Gold Tables",
+          "type": "array"
+        },
+        "networking": {
+          "items": {
+            "$ref": "#/$defs/NamedItem"
+          },
+          "title": "Networking",
+          "type": "array"
+        },
+        "nfrs": {
+          "items": {
+            "$ref": "#/$defs/NamedItem"
+          },
+          "title": "Nfrs",
+          "type": "array"
+        },
+        "pattern": {
+          "title": "Pattern",
+          "type": "string"
+        },
+        "pii_strategy": {
+          "$ref": "#/$defs/PiiStrategy"
+        },
+        "rbac": {
+          "items": {
+            "$ref": "#/$defs/NamedItem"
+          },
+          "title": "Rbac",
+          "type": "array"
+        },
+        "security": {
+          "items": {
+            "$ref": "#/$defs/NamedItem"
+          },
+          "title": "Security",
+          "type": "array"
+        },
+        "silver_tables": {
+          "items": {
+            "$ref": "#/$defs/SilverTable"
+          },
+          "title": "Silver Tables",
+          "type": "array"
+        },
+        "use_case_name": {
+          "title": "Use Case Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "use_case_name",
+        "pattern",
+        "bronze_tables",
+        "silver_tables",
+        "gold_tables",
+        "networking",
+        "security",
+        "rbac",
+        "pii_strategy",
+        "nfrs"
+      ],
+      "title": "DataArchitectOutput",
+      "type": "object"
+    },
+    "DataModelingOutput": {
+      "additionalProperties": false,
+      "properties": {
+        "conceptual_model": {
+          "$ref": "#/$defs/ConceptualModel"
+        },
+        "dimensions": {
+          "items": {
+            "$ref": "#/$defs/Dimension"
+          },
+          "title": "Dimensions",
+          "type": "array"
+        },
+        "facts": {
+          "items": {
+            "$ref": "#/$defs/Fact"
+          },
+          "title": "Facts",
+          "type": "array"
+        },
+        "grain_definitions": {
+          "items": {
+            "$ref": "#/$defs/GrainDefinition"
+          },
+          "title": "Grain Definitions",
+          "type": "array"
+        }
+      },
+      "required": [
+        "conceptual_model",
+        "dimensions",
+        "facts",
+        "grain_definitions"
+      ],
+      "title": "DataModelingOutput",
+      "type": "object"
+    },
+    "DdlValidation": {
+      "additionalProperties": false,
+      "properties": {
+        "ddl_coverage": {
+          "title": "Ddl Coverage",
+          "type": "string"
+        },
+        "notes": {
+          "title": "Notes",
+          "type": "string"
+        },
+        "requirement_id": {
+          "title": "Requirement Id",
+          "type": "string"
+        },
+        "requirement_text": {
+          "title": "Requirement Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "requirement_id",
+        "requirement_text",
+        "ddl_coverage",
+        "notes"
+      ],
+      "title": "DdlValidation",
+      "type": "object"
+    },
+    "DeliveryState": {
+      "enum": [
+        "INITIALIZED",
+        "ASSESSMENT_COMPLETE",
+        "ARCHITECTURE_COMPLETE",
+        "MODELING_COMPLETE",
+        "ENGINEERING_COMPLETE",
+        "QUALITY_COMPLETE",
+        "BSA_COMPLETE",
+        "REVIEW_COMPLETE",
+        "COMPLETED",
+        "FAILED"
+      ],
+      "title": "DeliveryState",
+      "type": "string"
+    },
+    "Dimension": {
+      "additionalProperties": false,
+      "properties": {
+        "columns": {
+          "items": {
+            "$ref": "#/$defs/DimensionColumn"
+          },
+          "title": "Columns",
+          "type": "array"
+        },
+        "description": {
+          "title": "Description",
+          "type": "string"
+        },
+        "scd_type": {
+          "title": "Scd Type",
+          "type": "string"
+        },
+        "table_name": {
+          "title": "Table Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "table_name",
+        "scd_type",
+        "description",
+        "columns"
+      ],
+      "title": "Dimension",
+      "type": "object"
+    },
+    "DimensionColumn": {
+      "additionalProperties": false,
+      "properties": {
+        "comment": {
+          "title": "Comment",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "nullable": {
+          "title": "Nullable",
+          "type": "boolean"
+        },
+        "type": {
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "type",
+        "nullable",
+        "comment"
+      ],
+      "title": "DimensionColumn",
+      "type": "object"
+    },
+    "DqRule": {
+      "additionalProperties": false,
+      "properties": {
+        "rule_name": {
+          "title": "Rule Name",
+          "type": "string"
+        },
+        "rule_sql": {
+          "title": "Rule Sql",
+          "type": "string"
+        },
+        "rule_type": {
+          "title": "Rule Type",
+          "type": "string"
+        },
+        "severity": {
+          "title": "Severity",
+          "type": "string"
+        },
+        "target_column": {
+          "title": "Target Column",
+          "type": "string"
+        }
+      },
+      "required": [
+        "rule_name",
+        "rule_type",
+        "rule_sql",
+        "severity",
+        "target_column"
+      ],
+      "title": "DqRule",
+      "type": "object"
+    },
+    "Epic": {
+      "additionalProperties": false,
+      "properties": {
+        "business_value": {
+          "title": "Business Value",
+          "type": "string"
+        },
+        "description": {
+          "title": "Description",
+          "type": "string"
+        },
+        "features": {
+          "items": {
+            "$ref": "#/$defs/Feature"
+          },
+          "title": "Features",
+          "type": "array"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "title",
+        "description",
+        "business_value",
+        "features"
+      ],
+      "title": "Epic",
+      "type": "object"
+    },
+    "Fact": {
+      "additionalProperties": false,
+      "properties": {
+        "columns": {
+          "items": {
+            "$ref": "#/$defs/FactColumn"
+          },
+          "title": "Columns",
+          "type": "array"
+        },
+        "description": {
+          "title": "Description",
+          "type": "string"
+        },
+        "grain": {
+          "title": "Grain",
+          "type": "string"
+        },
+        "partition_column": {
+          "title": "Partition Column",
+          "type": "string"
+        },
+        "table_name": {
+          "title": "Table Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "table_name",
+        "grain",
+        "description",
+        "partition_column",
+        "columns"
+      ],
+      "title": "Fact",
+      "type": "object"
+    },
+    "FactColumn": {
+      "additionalProperties": false,
+      "properties": {
+        "comment": {
+          "title": "Comment",
+          "type": "string"
+        },
+        "is_measure": {
+          "title": "Is Measure",
+          "type": "boolean"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "nullable": {
+          "title": "Nullable",
+          "type": "boolean"
+        },
+        "type": {
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "type",
+        "nullable",
+        "comment",
+        "is_measure"
+      ],
+      "title": "FactColumn",
+      "type": "object"
+    },
+    "Feature": {
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "title": "Description",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "user_stories": {
+          "items": {
+            "$ref": "#/$defs/UserStory"
+          },
+          "title": "User Stories",
+          "type": "array"
+        }
+      },
+      "required": [
+        "title",
+        "description",
+        "user_stories"
+      ],
+      "title": "Feature",
+      "type": "object"
+    },
+    "Gap": {
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "title": "Description",
+          "type": "string"
+        },
+        "severity": {
+          "title": "Severity",
+          "type": "string"
+        }
+      },
+      "required": [
+        "severity",
+        "description"
+      ],
+      "title": "Gap",
+      "type": "object"
+    },
+    "GrainDefinition": {
+      "additionalProperties": false,
+      "properties": {
+        "fact_table": {
+          "title": "Fact Table",
+          "type": "string"
+        },
+        "grain": {
+          "title": "Grain",
+          "type": "string"
+        }
+      },
+      "required": [
+        "fact_table",
+        "grain"
+      ],
+      "title": "GrainDefinition",
+      "type": "object"
+    },
+    "LayerTransform": {
+      "additionalProperties": false,
+      "properties": {
+        "pattern": {
+          "title": "Pattern",
+          "type": "string"
+        },
+        "steps": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Steps",
+          "type": "array"
+        }
+      },
+      "required": [
+        "pattern",
+        "steps"
+      ],
+      "title": "LayerTransform",
+      "type": "object"
+    },
+    "LayerTransforms": {
+      "additionalProperties": false,
+      "properties": {
+        "bronze_to_silver": {
+          "$ref": "#/$defs/LayerTransform"
+        },
+        "gold_to_semantic": {
+          "$ref": "#/$defs/LayerTransform"
+        },
+        "silver_to_gold": {
+          "$ref": "#/$defs/LayerTransform"
+        },
+        "transformation_count": {
+          "title": "Transformation Count",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "bronze_to_silver",
+        "silver_to_gold",
+        "gold_to_semantic",
+        "transformation_count"
+      ],
+      "title": "LayerTransforms",
+      "type": "object"
+    },
+    "LineageChain": {
+      "additionalProperties": false,
+      "properties": {
+        "bronze": {
+          "title": "Bronze",
+          "type": "string"
+        },
+        "gold": {
+          "title": "Gold",
+          "type": "string"
+        },
+        "silver": {
+          "title": "Silver",
+          "type": "string"
+        },
+        "source": {
+          "title": "Source",
+          "type": "string"
+        },
+        "type": {
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source",
+        "bronze",
+        "silver",
+        "gold",
+        "type"
+      ],
+      "title": "LineageChain",
+      "type": "object"
+    },
+    "NamedItem": {
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "title": "Description",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "description"
+      ],
+      "title": "NamedItem",
+      "type": "object"
+    },
+    "PathStep": {
+      "additionalProperties": false,
+      "properties": {
+        "action": {
+          "title": "Action",
+          "type": "string"
+        },
+        "agent": {
+          "title": "Agent",
+          "type": "string"
+        },
+        "owner": {
+          "title": "Owner",
+          "type": "string"
+        },
+        "priority": {
+          "title": "Priority",
+          "type": "string"
+        }
+      },
+      "required": [
+        "action",
+        "owner",
+        "priority",
+        "agent"
+      ],
+      "title": "PathStep",
+      "type": "object"
+    },
+    "PiiMasking": {
+      "additionalProperties": false,
+      "properties": {
+        "access_level": {
+          "title": "Access Level",
+          "type": "string"
+        },
+        "column_name": {
+          "title": "Column Name",
+          "type": "string"
+        },
+        "masking_sql": {
+          "title": "Masking Sql",
+          "type": "string"
+        },
+        "pii_type": {
+          "title": "Pii Type",
+          "type": "string"
+        },
+        "strategy": {
+          "title": "Strategy",
+          "type": "string"
+        },
+        "table_name": {
+          "title": "Table Name",
+          "type": "string"
+        },
+        "view_sql": {
+          "title": "View Sql",
+          "type": "string"
+        }
+      },
+      "required": [
+        "column_name",
+        "table_name",
+        "pii_type",
+        "strategy",
+        "masking_sql",
+        "access_level",
+        "view_sql"
+      ],
+      "title": "PiiMasking",
+      "type": "object"
+    },
+    "PiiStrategy": {
+      "additionalProperties": false,
+      "properties": {
+        "audit": {
+          "title": "Audit",
+          "type": "string"
+        },
+        "detection": {
+          "title": "Detection",
+          "type": "string"
+        },
+        "governance": {
+          "title": "Governance",
+          "type": "string"
+        },
+        "masking": {
+          "title": "Masking",
+          "type": "string"
+        }
+      },
+      "required": [
+        "detection",
+        "masking",
+        "governance",
+        "audit"
+      ],
+      "title": "PiiStrategy",
+      "type": "object"
+    },
+    "Pipeline": {
+      "additionalProperties": false,
+      "properties": {
+        "cluster_type": {
+          "title": "Cluster Type",
+          "type": "string"
+        },
+        "description": {
+          "title": "Description",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "schedule": {
+          "title": "Schedule",
+          "type": "string"
+        },
+        "source": {
+          "title": "Source",
+          "type": "string"
+        },
+        "target": {
+          "title": "Target",
+          "type": "string"
+        },
+        "trigger": {
+          "title": "Trigger",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "description",
+        "schedule",
+        "trigger",
+        "source",
+        "target",
+        "cluster_type"
+      ],
+      "title": "Pipeline",
+      "type": "object"
+    },
+    "PipelineTest": {
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "title": "Description",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "sql": {
+          "title": "Sql",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "description",
+        "sql"
+      ],
+      "title": "PipelineTest",
+      "type": "object"
+    },
+    "QualityEngineeringOutput": {
+      "additionalProperties": false,
+      "properties": {
+        "ddl_validation_count": {
+          "title": "Ddl Validation Count",
+          "type": "integer"
+        },
+        "ddl_validations": {
+          "items": {
+            "$ref": "#/$defs/DdlValidation"
+          },
+          "title": "Ddl Validations",
+          "type": "array"
+        },
+        "dq_rule_count": {
+          "title": "Dq Rule Count",
+          "type": "integer"
+        },
+        "dq_rules": {
+          "items": {
+            "$ref": "#/$defs/DqRule"
+          },
+          "title": "Dq Rules",
+          "type": "array"
+        },
+        "pii_columns": {
+          "items": {
+            "$ref": "#/$defs/PiiMasking"
+          },
+          "title": "Pii Columns",
+          "type": "array"
+        },
+        "recon_test_count": {
+          "title": "Recon Test Count",
+          "type": "integer"
+        },
+        "reconciliation_tests": {
+          "items": {
+            "$ref": "#/$defs/ReconciliationTest"
+          },
+          "title": "Reconciliation Tests",
+          "type": "array"
+        },
+        "test_coverage_summary": {
+          "$ref": "#/$defs/TestCoverageSummary"
+        },
+        "total_tests": {
+          "title": "Total Tests",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "total_tests",
+        "dq_rule_count",
+        "recon_test_count",
+        "ddl_validation_count",
+        "dq_rules",
+        "ddl_validations",
+        "reconciliation_tests",
+        "pii_columns",
+        "test_coverage_summary"
+      ],
+      "title": "QualityEngineeringOutput",
+      "type": "object"
+    },
+    "ReconciliationTest": {
+      "additionalProperties": false,
+      "properties": {
+        "bi_field_name": {
+          "title": "Bi Field Name",
+          "type": "string"
+        },
+        "test_name": {
+          "title": "Test Name",
+          "type": "string"
+        },
+        "tolerance": {
+          "title": "Tolerance",
+          "type": "number"
+        },
+        "validation_sql": {
+          "title": "Validation Sql",
+          "type": "string"
+        }
+      },
+      "required": [
+        "test_name",
+        "bi_field_name",
+        "tolerance",
+        "validation_sql"
+      ],
+      "title": "ReconciliationTest",
+      "type": "object"
+    },
+    "Relationship": {
+      "additionalProperties": false,
+      "properties": {
+        "from": {
+          "title": "From",
+          "type": "string"
+        },
+        "join_key": {
+          "title": "Join Key",
+          "type": "string"
+        },
+        "to": {
+          "title": "To",
+          "type": "string"
+        },
+        "type": {
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "from",
+        "to",
+        "type",
+        "join_key"
+      ],
+      "title": "Relationship",
+      "type": "object"
+    },
+    "ReviewFinding": {
+      "additionalProperties": false,
+      "properties": {
+        "agent": {
+          "title": "Agent",
+          "type": "string"
+        },
+        "finding": {
+          "title": "Finding",
+          "type": "string"
+        },
+        "severity": {
+          "title": "Severity",
+          "type": "string"
+        }
+      },
+      "required": [
+        "severity",
+        "agent",
+        "finding"
+      ],
+      "title": "ReviewFinding",
+      "type": "object"
+    },
+    "ReviewSummaryOutput": {
+      "additionalProperties": false,
+      "properties": {
+        "agent_summary": {
+          "additionalProperties": {
+            "$ref": "#/$defs/AgentSummary"
+          },
+          "title": "Agent Summary",
+          "type": "object"
+        },
+        "alignment_breakdown": {
+          "$ref": "#/$defs/AlignmentBreakdown"
+        },
+        "alignment_score": {
+          "title": "Alignment Score",
+          "type": "number"
+        },
+        "audit_findings": {
+          "items": {
+            "$ref": "#/$defs/ReviewFinding"
+          },
+          "title": "Audit Findings",
+          "type": "array"
+        },
+        "audit_status": {
+          "title": "Audit Status",
+          "type": "string"
+        },
+        "executive_summary": {
+          "title": "Executive Summary",
+          "type": "string"
+        },
+        "path_to_100": {
+          "items": {
+            "$ref": "#/$defs/PathStep"
+          },
+          "title": "Path To 100",
+          "type": "array"
+        },
+        "status": {
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "alignment_score",
+        "alignment_breakdown",
+        "audit_status",
+        "audit_findings",
+        "path_to_100",
+        "executive_summary",
+        "agent_summary"
+      ],
+      "title": "ReviewSummaryOutput",
+      "type": "object"
+    },
+    "SemanticView": {
+      "additionalProperties": false,
+      "properties": {
+        "view_name": {
+          "title": "View Name",
+          "type": "string"
+        },
+        "view_sql": {
+          "title": "View Sql",
+          "type": "string"
+        }
+      },
+      "required": [
+        "view_name",
+        "view_sql"
+      ],
+      "title": "SemanticView",
+      "type": "object"
+    },
+    "SeniorDataEngineeringOutput": {
+      "additionalProperties": false,
+      "properties": {
+        "accuracy_metadata": {
+          "$ref": "#/$defs/AccuracyMetadata"
+        },
+        "layer_transforms": {
+          "$ref": "#/$defs/LayerTransforms"
+        },
+        "lineage_chains": {
+          "items": {
+            "$ref": "#/$defs/LineageChain"
+          },
+          "title": "Lineage Chains",
+          "type": "array"
+        },
+        "pii_masking": {
+          "items": {
+            "$ref": "#/$defs/PiiMasking"
+          },
+          "title": "Pii Masking",
+          "type": "array"
+        },
+        "pipeline_tests": {
+          "items": {
+            "$ref": "#/$defs/PipelineTest"
+          },
+          "title": "Pipeline Tests",
+          "type": "array"
+        },
+        "pipelines": {
+          "items": {
+            "$ref": "#/$defs/Pipeline"
+          },
+          "title": "Pipelines",
+          "type": "array"
+        },
+        "semantic_views": {
+          "items": {
+            "$ref": "#/$defs/SemanticView"
+          },
+          "title": "Semantic Views",
+          "type": "array"
+        },
+        "validity_metadata": {
+          "$ref": "#/$defs/ValidityMetadata"
+        }
+      },
+      "required": [
+        "pii_masking",
+        "layer_transforms",
+        "pipelines",
+        "lineage_chains",
+        "semantic_views",
+        "accuracy_metadata",
+        "validity_metadata",
+        "pipeline_tests"
+      ],
+      "title": "SeniorDataEngineeringOutput",
+      "type": "object"
+    },
+    "SilverTable": {
+      "additionalProperties": false,
+      "properties": {
+        "columns": {
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "title": "Columns",
+          "type": "array"
+        },
+        "table_name": {
+          "title": "Table Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "table_name",
+        "columns"
+      ],
+      "title": "SilverTable",
+      "type": "object"
+    },
+    "Spike": {
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "title": "Description",
+          "type": "string"
+        },
+        "expected_outcome": {
+          "title": "Expected Outcome",
+          "type": "string"
+        },
+        "timebox": {
+          "title": "Timebox",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "title",
+        "description",
+        "timebox",
+        "expected_outcome"
+      ],
+      "title": "Spike",
+      "type": "object"
+    },
+    "TestCoverageSummary": {
+      "additionalProperties": false,
+      "properties": {
+        "bi_reconciliation": {
+          "title": "Bi Reconciliation",
+          "type": "integer"
+        },
+        "data_quality": {
+          "title": "Data Quality",
+          "type": "integer"
+        },
+        "ddl_etl_validation": {
+          "title": "Ddl Etl Validation",
+          "type": "integer"
+        },
+        "pii_masking": {
+          "title": "Pii Masking",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "data_quality",
+        "ddl_etl_validation",
+        "bi_reconciliation",
+        "pii_masking"
+      ],
+      "title": "TestCoverageSummary",
+      "type": "object"
+    },
+    "UseCaseIntake": {
+      "additionalProperties": true,
+      "properties": {
+        "data_quality_rules": {
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "title": "Data Quality Rules",
+          "type": "array"
+        },
+        "description": {
+          "default": "",
+          "title": "Description",
+          "type": "string"
+        },
+        "functional_requirements": {
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "title": "Functional Requirements",
+          "type": "array"
+        },
+        "nonfunctional_requirements": {
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "title": "Nonfunctional Requirements",
+          "type": "array"
+        },
+        "source_columns": {
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "title": "Source Columns",
+          "type": "array"
+        },
+        "source_systems": {
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "title": "Source Systems",
+          "type": "array"
+        },
+        "source_tables": {
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "title": "Source Tables",
+          "type": "array"
+        },
+        "stakeholders": {
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "title": "Stakeholders",
+          "type": "array"
+        },
+        "target_columns": {
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "title": "Target Columns",
+          "type": "array"
+        },
+        "target_tables": {
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "title": "Target Tables",
+          "type": "array"
+        },
+        "transformation_rules": {
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "title": "Transformation Rules",
+          "type": "array"
+        },
+        "use_case_id": {
+          "minLength": 1,
+          "title": "Use Case Id",
+          "type": "string"
+        },
+        "use_case_name": {
+          "minLength": 1,
+          "title": "Use Case Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "use_case_id",
+        "use_case_name"
+      ],
+      "title": "UseCaseIntake",
+      "type": "object"
+    },
+    "UserStory": {
+      "additionalProperties": false,
+      "properties": {
+        "acceptance_criteria": {
+          "title": "Acceptance Criteria",
+          "type": "string"
+        },
+        "acceptance_criteria_list": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Acceptance Criteria List",
+          "type": "array"
+        },
+        "persona": {
+          "title": "Persona",
+          "type": "string"
+        },
+        "priority": {
+          "title": "Priority",
+          "type": "string"
+        },
+        "so_that": {
+          "title": "So That",
+          "type": "string"
+        },
+        "story_points": {
+          "title": "Story Points",
+          "type": "integer"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "want": {
+          "title": "Want",
+          "type": "string"
+        }
+      },
+      "required": [
+        "title",
+        "persona",
+        "want",
+        "so_that",
+        "acceptance_criteria",
+        "acceptance_criteria_list",
+        "story_points",
+        "priority"
+      ],
+      "title": "UserStory",
+      "type": "object"
+    },
+    "ValidityMetadata": {
+      "additionalProperties": false,
+      "properties": {
+        "business_rule_validation": {
+          "title": "Business Rule Validation",
+          "type": "string"
+        },
+        "freshness_check": {
+          "title": "Freshness Check",
+          "type": "string"
+        },
+        "schema_validation": {
+          "title": "Schema Validation",
+          "type": "string"
+        }
+      },
+      "required": [
+        "schema_validation",
+        "business_rule_validation",
+        "freshness_check"
+      ],
+      "title": "ValidityMetadata",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "agent_outputs": {
+      "$ref": "#/$defs/AgentOutputs"
+    },
+    "completed_at": {
+      "default": "",
+      "title": "Completed At",
+      "type": "string"
+    },
+    "errors": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Errors",
+      "type": "array"
+    },
+    "started_at": {
+      "default": "",
+      "title": "Started At",
+      "type": "string"
+    },
+    "state": {
+      "$ref": "#/$defs/DeliveryState",
+      "default": "INITIALIZED"
+    },
+    "use_case": {
+      "$ref": "#/$defs/UseCaseIntake"
+    },
+    "use_case_id": {
+      "title": "Use Case Id",
+      "type": "string"
+    },
+    "warnings": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Warnings",
+      "type": "array"
+    },
+    "workflow_id": {
+      "title": "Workflow Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "workflow_id",
+    "use_case_id",
+    "use_case"
+  ],
+  "title": "DeliveryContext",
+  "type": "object",
+  "x-contract-version": "1.0.0"
+}

@@ -1,3 +1,17 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nidata"
+version = "0.1.0"
+description = "Shared logic for the data product delivery platform"
+requires-python = ">=3.11"
+dependencies = ["pydantic>=2.9,<3", "PyYAML>=6.0"]
+
+[tool.setuptools.packages.find]
+include = ["nidata*"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests", "docker/tests"]
 norecursedirs = [

@@ -34,6 +34,10 @@ pip install -r requirements-test.txt
 python -m pytest
 python -m ruff check .
 
+# Contract schemas: check they are current, or rewrite them after a model change
+python -m nidata.contracts.export --check
+python -m nidata.contracts.export
+
 # Regenerate the characterization snapshot after an intended behavior change
 UPDATE_SNAPSHOTS=1 python -m pytest tests/unit
 
@@ -63,7 +67,7 @@ This section is the audited state as of 2026-12-12. Earlier documentation claime
 
 **PostgreSQL plumbing is stubbed.** `schema_setup.py` raises `NotImplementedError` for PostgreSQL, `csv_bulk_loader.py` has `pass` in its load path, and graph persistence in `graph_query_layer.py` is `pass` but returns `True`.
 
-**Nothing is validated.** Pydantic is pinned and never imported. Generated SQL is not parsed. Two known defects are pinned as expected failures in `tests/unit/test_artifact_formatter_characterization.py`.
+**Contracts exist but are not enforced yet.** `nidata/contracts/` holds a Pydantic model for the intake, each agent output, the delivery context and the run record, published as JSON Schema in `docs/contracts/`. Tests prove today's agent output satisfies them. The pipeline does not validate against them until U3. Generated SQL is not parsed. Two known defects are pinned as expected failures in `tests/unit/test_artifact_formatter_characterization.py`.
 
 **The intake gate is not wired in.** `intake_validator.py`, `completion_scorer.py`, `gatekeeper_summary.py`, `intake_gate_integration.py`, `admin_override.py` and `intake_gate_config.py` are imported by no entrypoint. U5 deletes them.
 
@@ -74,6 +78,9 @@ This section is the audited state as of 2026-12-12. Earlier documentation claime
 ## Architecture rules
 
 - **Deterministic first.** The pipeline must produce complete artifacts with no model call. Model output is never merged without validation.
+- **Shared code lives in `nidata/`.** `docker/app` and `databricks/app` are entrypoints. Do not add logic to them.
+- **Contracts are strict and versioned.** Every handoff has a model in `nidata/contracts/` that rejects unknown fields. To change an agent's output: change its model, bump `contract_version`, run the export, and commit all three together. No field in an agent output is optional. A sparse intake produces empty lists, not missing keys.
+- **Pydantic is pinned to one exact version** in `docker/requirements.txt` and `requirements-test.txt`. Bump both together and re-run the export, because schema text can change between releases.
 - **One definition per fact.** If the same table, prompt or rule exists in two places, one of them will drift. Prefer deleting the copy to syncing it.
 - **Platform branching.** Code reads the platform from config or the `DEPLOYMENT_MODE` / `PLATFORM_TYPE` variables. Do not hardcode either path. Four vocabularies exist today (`databricks`, `generic`, `postgresql`, `standalone`). U6 collapses them to two.
 - **Error manager.** `get_error_manager()` in `utils/error_manager.py` returns a module-level singleton. Every method that touches `st.session_state` calls `_ensure_initialized()`, because the singleton outlives a Streamlit session and `session_state` does not.
@@ -96,6 +103,8 @@ The operating model and its source frameworks are in `docs/program-management/un
 - Do not commit generated output. `output/` is ignored. Committed files named `test_*.py` under an output folder break collection.
 - Legacy modules under `docker/app` and `databricks/app` are excluded from `ruff`. Never auto-fix them: several use `try/except ImportError` flags, and removing an "unused" import changes behavior.
 - Do not wrap an import in `try/except ImportError` to set an availability flag in new code. It hides real import errors.
+- A Pydantic model whose name starts with `Test` needs `__test__ = False`, or pytest tries to collect it.
+- Multi-line shell heredocs that contain apostrophes fail in Git Bash on Windows. Write files with the editor tools.
 - A strict expected failure that starts passing fails the suite. Convert it to a normal test in the slice that fixes the defect.
 
 ## Docker services (`docker/docker/docker-compose.yml`)

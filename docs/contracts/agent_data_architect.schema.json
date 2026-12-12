@@ -1,0 +1,181 @@
+{
+  "$defs": {
+    "BronzeTable": {
+      "additionalProperties": false,
+      "properties": {
+        "columns": {
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "title": "Columns",
+          "type": "array"
+        },
+        "source_system": {
+          "title": "Source System",
+          "type": "string"
+        },
+        "table_name": {
+          "title": "Table Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "table_name",
+        "columns",
+        "source_system"
+      ],
+      "title": "BronzeTable",
+      "type": "object"
+    },
+    "NamedItem": {
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "title": "Description",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "description"
+      ],
+      "title": "NamedItem",
+      "type": "object"
+    },
+    "PiiStrategy": {
+      "additionalProperties": false,
+      "properties": {
+        "audit": {
+          "title": "Audit",
+          "type": "string"
+        },
+        "detection": {
+          "title": "Detection",
+          "type": "string"
+        },
+        "governance": {
+          "title": "Governance",
+          "type": "string"
+        },
+        "masking": {
+          "title": "Masking",
+          "type": "string"
+        }
+      },
+      "required": [
+        "detection",
+        "masking",
+        "governance",
+        "audit"
+      ],
+      "title": "PiiStrategy",
+      "type": "object"
+    },
+    "SilverTable": {
+      "additionalProperties": false,
+      "properties": {
+        "columns": {
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "title": "Columns",
+          "type": "array"
+        },
+        "table_name": {
+          "title": "Table Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "table_name",
+        "columns"
+      ],
+      "title": "SilverTable",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "bronze_tables": {
+      "items": {
+        "$ref": "#/$defs/BronzeTable"
+      },
+      "title": "Bronze Tables",
+      "type": "array"
+    },
+    "gold_tables": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Gold Tables",
+      "type": "array"
+    },
+    "networking": {
+      "items": {
+        "$ref": "#/$defs/NamedItem"
+      },
+      "title": "Networking",
+      "type": "array"
+    },
+    "nfrs": {
+      "items": {
+        "$ref": "#/$defs/NamedItem"
+      },
+      "title": "Nfrs",
+      "type": "array"
+    },
+    "pattern": {
+      "title": "Pattern",
+      "type": "string"
+    },
+    "pii_strategy": {
+      "$ref": "#/$defs/PiiStrategy"
+    },
+    "rbac": {
+      "items": {
+        "$ref": "#/$defs/NamedItem"
+      },
+      "title": "Rbac",
+      "type": "array"
+    },
+    "security": {
+      "items": {
+        "$ref": "#/$defs/NamedItem"
+      },
+      "title": "Security",
+      "type": "array"
+    },
+    "silver_tables": {
+      "items": {
+        "$ref": "#/$defs/SilverTable"
+      },
+      "title": "Silver Tables",
+      "type": "array"
+    },
+    "use_case_name": {
+      "title": "Use Case Name",
+      "type": "string"
+    }
+  },
+  "required": [
+    "use_case_name",
+    "pattern",
+    "bronze_tables",
+    "silver_tables",
+    "gold_tables",
+    "networking",
+    "security",
+    "rbac",
+    "pii_strategy",
+    "nfrs"
+  ],
+  "title": "DataArchitectOutput",
+  "type": "object",
+  "x-contract-version": "1.0.0"
+}
