@@ -1,0 +1,9 @@
+status_code,status_name,status_category,next_statuses,requires_approval,is_terminal,is_active,sort_order,display_color,description
+DRAFT,Draft,WORKING,"[""IN_REVIEW"",""CANCELLED""]",false,false,true,1,#808080,Initial draft state
+IN_REVIEW,In Review,WORKING,"[""APPROVED"",""REVISION_NEEDED"",""CANCELLED""]",false,false,true,2,#0066CC,Under review
+REVISION_NEEDED,Revision Needed,WORKING,"[""IN_REVIEW"",""CANCELLED""]",false,false,true,3,#FF6600,Requires revisions
+APPROVED,Approved,APPROVED,"[""IN_PROGRESS"",""CANCELLED""]",true,false,true,4,#00CC00,Approved for implementation
+IN_PROGRESS,In Progress,WORKING,"[""COMPLETED"",""ON_HOLD"",""CANCELLED""]",false,false,true,5,#0099FF,Currently being worked on
+ON_HOLD,On Hold,PAUSED,"[""IN_PROGRESS"",""CANCELLED""]",false,false,true,6,#FFCC00,Temporarily paused
+COMPLETED,Completed,COMPLETED,"[]",false,true,true,7,#009900,Successfully completed
+CANCELLED,Cancelled,CANCELLED,"[]",false,true,true,8,#CC0000,Cancelled - no longer needed

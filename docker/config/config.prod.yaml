@@ -1,0 +1,106 @@
+# NiData Production Configuration
+# Overrides base config.yaml for production environment
+
+# Platform Configuration
+platform:
+  type: "databricks"
+  version: "2.0"
+
+# Database Configuration
+database:
+  catalog: "nidata_prod"
+  
+  # Table properties
+  table_properties:
+    enable_cdf: true
+    auto_optimize_write: true
+    auto_compact: true
+    allow_column_defaults: true
+    deletion_vectors: true
+
+# Application Settings
+application:
+  session_timeout: 7200  # 2 hours in production
+  
+  # File upload settings
+  file_upload:
+    max_size_mb: 250  # Larger limit for production
+
+# CSV Bulk Loader Settings
+csv_loader:
+  upload_path: "/Volumes/nidata_prod/use_cases/app_data/csv_uploads"
+  error_log_path: "/Volumes/nidata_prod/use_cases/working_data/csv_load_errors"
+  
+  # Validation settings
+  validation:
+    check_foreign_keys: true
+    check_required_columns: true
+    max_error_rows: 500
+
+# Agent Framework Configuration
+agents:
+  # Model settings
+  model:
+    temperature: 0.2  # Lower temperature for production (more deterministic)
+  
+  # Retry configuration
+  retry:
+    max_attempts: 5  # More retries in production
+    min_wait: 3
+    max_wait: 30
+
+# Tableau Integration Settings
+tableau:
+  connection_method: "hybrid"  # Use REST API + PostgreSQL for production
+  
+  # REST API settings
+  rest_api:
+    server_url: "${TABLEAU_SERVER_URL}"  # From environment variable
+    api_version: "3.19"
+    site_id: "${TABLEAU_SITE_ID}"
+    rate_limit_per_hour: 500  # Higher limit with production account
+  
+  # PostgreSQL settings
+  postgres:
+    host: "${TABLEAU_POSTGRES_HOST}"
+    port: 5432
+    database: "workgroup"
+  
+  # Refresh schedule
+  refresh:
+    schedule: "daily"
+    time: "01:00"  # 1 AM
+
+# Notifications
+notifications:
+  enabled: true
+  webhook_url: "${TEAMS_WEBHOOK_URL}"
+  events:
+    - use_case_created
+    - use_case_approved
+    - agent_failed
+
+# Security
+security:
+  auth_method: "oidc"
+  secrets_scope: "nidata-prod-secrets"
+
+# Logging & Monitoring
+logging:
+  level: "INFO"
+  format: "json"
+  output:
+    - console
+    - unity_catalog
+  
+  # Audit retention
+  audit_retention_days: 2555  # 7 years
+
+# Feature Flags
+features:
+  enable_streamlit_app: true
+  enable_csv_upload: true
+  enable_agent_framework: true
+  enable_tableau_integration: true
+  enable_auto_lineage: true
+  enable_impact_analysis: true

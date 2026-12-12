@@ -1,0 +1,50 @@
+column_id,target_table_id,column_name,data_type,max_length,precision_value,scale_value,is_nullable,is_primary_key,default_value,column_description,business_definition
+TC-001-01,TT-001,trade_id,STRING,20,,,true,true,,Trade identifier from source,Unique identifier for each trade transaction
+TC-001-02,TT-001,trade_date,DATE,,,,false,false,,Trade execution date (standardized),Date when the trade was executed
+TC-001-03,TT-001,settlement_date,DATE,,,,true,false,,Expected settlement date,Date when trade settlement is expected
+TC-001-04,TT-001,counterparty_id,STRING,20,,,false,false,,Counterparty identifier,Reference to counterparty master
+TC-001-05,TT-001,security_id,STRING,20,,,true,false,,Security identifier,Reference to security master
+TC-001-06,TT-001,trade_type,STRING,20,,,false,false,,Trade direction,BUY/SELL/SHORT indicator
+TC-001-07,TT-001,quantity,DECIMAL,,18,4,false,false,,Trade quantity,Number of units traded
+TC-001-08,TT-001,price,DECIMAL,,18,6,false,false,,Execution price,Price per unit at execution
+TC-001-09,TT-001,notional_value,DECIMAL,,18,2,false,false,,Notional exposure,Total notional value (quantity * price)
+TC-001-10,TT-001,_source_system,STRING,50,,,false,false,,Source system identifier,System that originated the record
+TC-001-11,TT-001,_load_timestamp,TIMESTAMP,,,,false,false,CURRENT_TIMESTAMP(),Data load timestamp,When record was loaded to lakehouse
+TC-002-01,TT-002,counterparty_id,STRING,20,,,false,true,,Counterparty identifier,Unique identifier for counterparty
+TC-002-02,TT-002,counterparty_name,STRING,255,,,false,false,,Legal entity name,Official registered name
+TC-002-03,TT-002,lei,STRING,20,,,true,false,,Legal Entity Identifier,ISO 17442 LEI code
+TC-002-04,TT-002,country_code,STRING,3,,,false,false,,Country of domicile,ISO 3166-1 alpha-3 code
+TC-002-05,TT-002,counterparty_type,STRING,50,,,false,false,,Entity type,BANK/CORPORATE/SOVEREIGN classification
+TC-002-06,TT-002,credit_limit,DECIMAL,,18,2,true,false,,Approved credit limit,Maximum approved exposure
+TC-002-07,TT-002,_source_system,STRING,50,,,false,false,,Source system identifier,System that originated the record
+TC-002-08,TT-002,_load_timestamp,TIMESTAMP,,,,false,false,CURRENT_TIMESTAMP(),Data load timestamp,When record was loaded
+TC-003-01,TT-003,counterparty_sk,BIGINT,,,,false,true,,Surrogate key,Auto-generated surrogate key
+TC-003-02,TT-003,counterparty_id,STRING,20,,,false,false,,Business key,Natural key from source
+TC-003-03,TT-003,counterparty_name,STRING,255,,,false,false,,Legal entity name,Current entity name
+TC-003-04,TT-003,lei,STRING,20,,,true,false,,Legal Entity Identifier,LEI code
+TC-003-05,TT-003,country_code,STRING,3,,,false,false,,Country of domicile,ISO country code
+TC-003-06,TT-003,counterparty_type,STRING,50,,,false,false,,Entity classification,Type of counterparty
+TC-003-07,TT-003,credit_rating,STRING,10,,,true,false,,Current credit rating,Most recent S&P rating
+TC-003-08,TT-003,credit_limit,DECIMAL,,18,2,true,false,,Approved credit limit,Current approved limit
+TC-003-09,TT-003,effective_from,DATE,,,,false,false,,SCD effective start,When this version became active
+TC-003-10,TT-003,effective_to,DATE,,,,true,false,,SCD effective end,When this version expired (null=current)
+TC-003-11,TT-003,is_current,BOOLEAN,,,,false,false,true,Current record flag,True if this is the current version
+TC-004-01,TT-004,exposure_sk,BIGINT,,,,false,true,,Surrogate key,Auto-generated surrogate key
+TC-004-02,TT-004,counterparty_sk,BIGINT,,,,false,false,,Counterparty FK,Reference to dim_counterparty
+TC-004-03,TT-004,as_of_date,DATE,,,,false,false,,Snapshot date,Date of the exposure snapshot
+TC-004-04,TT-004,trade_exposure,DECIMAL,,18,2,false,false,,Trade-based exposure,Exposure from open trades
+TC-004-05,TT-004,position_exposure,DECIMAL,,18,2,false,false,,Position-based exposure,Exposure from held positions
+TC-004-06,TT-004,manual_adjustment,DECIMAL,,18,2,true,false,0,Manual adjustments,Adjustments from Power BI uploads
+TC-004-07,TT-004,total_exposure,DECIMAL,,18,2,false,false,,Total credit exposure,Sum of all exposure components
+TC-004-08,TT-004,credit_limit,DECIMAL,,18,2,true,false,,Credit limit at snapshot,Approved limit as of snapshot date
+TC-004-09,TT-004,utilization_pct,DECIMAL,,5,2,true,false,,Limit utilization,Exposure / Credit Limit * 100
+TC-005-01,TT-005,report_date,DATE,,,,false,true,,Report date,Regulatory reporting date
+TC-005-02,TT-005,counterparty_id,STRING,20,,,false,true,,Counterparty identifier,Natural key for counterparty
+TC-005-03,TT-005,counterparty_name,STRING,255,,,false,false,,Legal entity name,Entity name as of report date
+TC-005-04,TT-005,counterparty_type,STRING,50,,,false,false,,Entity classification,Counterparty type
+TC-005-05,TT-005,country_code,STRING,3,,,false,false,,Country of domicile,ISO country code
+TC-005-06,TT-005,credit_rating,STRING,10,,,true,false,,Credit rating,Rating as of report date
+TC-005-07,TT-005,total_exposure,DECIMAL,,18,2,false,false,,Total credit exposure,Consolidated exposure amount
+TC-005-08,TT-005,exposure_bucket,STRING,20,,,false,false,,Exposure range bucket,Categorized exposure range
+TC-005-09,TT-005,risk_weight,DECIMAL,,5,2,false,false,,Regulatory risk weight,Basel risk weight percentage
+TC-005-10,TT-005,rwa_amount,DECIMAL,,18,2,false,false,,Risk-weighted assets,Exposure * Risk Weight

@@ -1,0 +1,51 @@
+# Streamlit Configuration for NiData
+# Lovable-inspired clean, minimal theme
+
+[theme]
+# Base theme (light or dark)
+base = "light"
+
+# Primary color (accent color for interactive elements)
+primaryColor = "#000000"
+
+# Background color
+backgroundColor = "#ffffff"
+
+# Background color for sidebar and most interactive widgets
+secondaryBackgroundColor = "#f8f9fa"
+
+# Color used for almost all text
+textColor = "#1a1a1a"
+
+# Font family for all text in the app
+font = "sans serif"
+
+[server]
+# Enable CORS for development
+enableCORS = false
+
+# Enable XSRF protection
+enableXsrfProtection = true
+
+# Max upload size (100MB)
+maxUploadSize = 100
+
+# Server address
+headless = true
+
+[browser]
+# Gather usage stats
+gatherUsageStats = false
+
+# Server address (for development)
+serverAddress = "localhost"
+
+# Server port
+serverPort = 8501
+
+[runner]
+# Automatically rerun script when file changes
+fastReruns = true
+
+# Rerun on session state changes
+magicEnabled = true

@@ -1,0 +1,15 @@
+{
+  "use_case_id": "UC-2026-001",
+  "generated": "2026-03-24T15:02:19.147221",
+  "lineage_chains": [],
+  "accuracy_metadata": {
+    "validation_approach": "Row count reconciliation + checksum",
+    "tolerance_percent": 0.01,
+    "automated_checks": true
+  },
+  "validity_metadata": {
+    "schema_validation": "Enforce NOT NULL / type checks at Silver",
+    "business_rule_validation": "Apply DQ rules before Gold promotion",
+    "freshness_check": "Monitor ingestion lag vs SLA"
+  }
+}

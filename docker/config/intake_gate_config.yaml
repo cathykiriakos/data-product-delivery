@@ -1,0 +1,497 @@
+# =============================================================================
+# NiData Intake Gate Configuration
+# =============================================================================
+# This configuration file controls the behavior of the Use Case Intake Gate.
+# Edit this file to customize validation rules, business units, and thresholds
+# for your organization's specific needs.
+#
+# IMPORTANT: After modifying this file, restart the Streamlit application
+# for changes to take effect.
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# COMPLETION THRESHOLDS
+# -----------------------------------------------------------------------------
+# Configure the minimum completion percentage required for submission
+# and other threshold-related settings.
+
+completion_thresholds:
+  # Minimum overall completion percentage required for submission (0-100)
+  # Default: 80. Set lower for less strict validation, higher for more strict.
+  minimum_submission_percentage: 80
+
+  # Minimum percentage for a section to be considered "complete"
+  section_complete_threshold: 100
+
+  # Minimum percentage for a section to be considered "acceptable"
+  section_acceptable_threshold: 60
+
+  # Warning threshold - sections below this will show warnings
+  section_warning_threshold: 40
+
+# -----------------------------------------------------------------------------
+# MANDATORY GATES
+# -----------------------------------------------------------------------------
+# Configure which validation gates are mandatory (blocking) vs advisory.
+# Set 'blocking: true' to require the gate to pass before submission.
+# Set 'blocking: false' to make it a warning only.
+
+mandatory_gates:
+  primary_key_all_sources:
+    enabled: true
+    blocking: true  # CRITICAL: Recommend keeping this as blocking
+    name: "Primary Key Required"
+    description: "Every source table must have at least one Primary Key column defined"
+    severity: "CRITICAL"
+
+  foreign_key_documented:
+    enabled: true
+    blocking: true  # CRITICAL: Recommend keeping this as blocking
+    name: "Foreign Keys Documented"
+    description: "All foreign key relationships must be properly documented"
+    severity: "CRITICAL"
+
+  dq_rule_per_source:
+    enabled: true
+    blocking: true
+    name: "Data Quality Rules Required"
+    description: "At least one data quality rule must be defined"
+    severity: "CRITICAL"
+
+  owner_identified:
+    enabled: true
+    blocking: true
+    name: "Owners Identified"
+    description: "Business and technical owners must be identified"
+    severity: "CRITICAL"
+
+  approver_assigned:
+    enabled: true
+    blocking: true
+    name: "Approver Assigned"
+    description: "At least one approver must be assigned"
+    severity: "CRITICAL"
+
+# -----------------------------------------------------------------------------
+# ADMIN OVERRIDE SETTINGS
+# -----------------------------------------------------------------------------
+# Configure admin override capabilities for bypassing validation gates.
+# USE WITH CAUTION: Overrides should be exceptional and audited.
+
+admin_override:
+  # Enable/disable the admin override feature entirely
+  enabled: true
+
+  # Require a reason/justification for overrides
+  require_justification: true
+
+  # Minimum justification length (characters)
+  min_justification_length: 50
+
+  # List of gates that CAN be overridden (empty = all gates can be overridden)
+  # Remove a gate from this list to make it absolutely mandatory (no override)
+  overridable_gates:
+    - "primary_key_all_sources"
+    - "foreign_key_documented"
+    - "dq_rule_per_source"
+    - "owner_identified"
+    - "approver_assigned"
+
+  # Gates that can NEVER be overridden (takes precedence over overridable_gates)
+  # Add gates here that must always pass, regardless of admin override
+  non_overridable_gates: []
+
+  # Roles allowed to perform overrides
+  # If using Databricks workspace, these map to workspace groups
+  # If standalone, these are application roles
+  override_roles:
+    - "admin"
+    - "data_governance_lead"
+    - "platform_owner"
+
+  # Audit settings for overrides
+  audit:
+    # Log all override attempts (successful and failed)
+    log_all_attempts: true
+
+    # Send notifications for overrides
+    notify_on_override: true
+
+    # Notification recipients (email or team channel)
+    notification_recipients:
+      - "data-governance-team"
+
+# -----------------------------------------------------------------------------
+# SECTION WEIGHTS
+# -----------------------------------------------------------------------------
+# Configure the weight of each section in the overall completion score.
+# Weights should sum to 1.0 (100%). Adjust based on your organization's
+# priorities.
+
+section_weights:
+  basic_info:
+    weight: 0.15
+    display_name: "Basic Information"
+    required: true
+
+  source_systems:
+    weight: 0.15
+    display_name: "Source Systems"
+    required: true
+
+  functional_requirements:
+    weight: 0.10
+    display_name: "Functional Requirements"
+    required: true
+
+  data_quality_rules:
+    weight: 0.10
+    display_name: "Data Quality Rules"
+    required: true
+
+  technical_requirements:
+    weight: 0.10
+    display_name: "Technical Requirements"
+    required: true
+
+  transformations:
+    weight: 0.10
+    display_name: "Transformation Rules"
+    required: false  # Optional section
+
+  dimensional_model:
+    weight: 0.10
+    display_name: "Dimensional Model"
+    required: true
+
+  performance_sla:
+    weight: 0.10
+    display_name: "Performance & SLA"
+    required: true
+
+  stakeholders:
+    weight: 0.10
+    display_name: "Stakeholders"
+    required: true
+
+# -----------------------------------------------------------------------------
+# BUSINESS UNITS
+# -----------------------------------------------------------------------------
+# Define your organization's business units here. Users can add, modify,
+# or remove business units to match their organizational structure.
+#
+# Each business unit has:
+#   - code: Unique identifier (UPPERCASE, no spaces)
+#   - name: Display name
+#   - parent: Parent unit code (for hierarchy), null for top-level
+#   - type: DIVISION, LOB (Line of Business), DEPARTMENT, TEAM
+#   - active: Whether this unit is active
+#   - sort_order: Display order (lower numbers appear first)
+
+business_units:
+  # Top-level enterprise unit
+  - code: "ENTERPRISE"
+    name: "Enterprise"
+    parent: null
+    type: "DIVISION"
+    description: "Enterprise-wide data initiatives"
+    data_steward: null
+    technical_contact: null
+    active: true
+    sort_order: 1
+
+  # Example business units - CUSTOMIZE FOR YOUR ORGANIZATION
+  # Delete or modify these examples to match your structure
+
+  - code: "CORP_BANKING"
+    name: "Corporate Banking"
+    parent: "ENTERPRISE"
+    type: "LOB"
+    description: "Corporate and commercial banking services"
+    data_steward: null
+    technical_contact: null
+    active: true
+    sort_order: 10
+
+  - code: "RETAIL_BANKING"
+    name: "Retail Banking"
+    parent: "ENTERPRISE"
+    type: "LOB"
+    description: "Consumer banking and personal finance"
+    data_steward: null
+    technical_contact: null
+    active: true
+    sort_order: 20
+
+  - code: "WEALTH_MGMT"
+    name: "Wealth Management"
+    parent: "ENTERPRISE"
+    type: "LOB"
+    description: "Investment and wealth management services"
+    data_steward: null
+    technical_contact: null
+    active: true
+    sort_order: 30
+
+  - code: "CREDIT_RISK"
+    name: "Credit & Risk"
+    parent: "ENTERPRISE"
+    type: "LOB"
+    description: "Credit risk management and analytics"
+    data_steward: null
+    technical_contact: null
+    active: true
+    sort_order: 40
+
+  - code: "TREASURY"
+    name: "Treasury"
+    parent: "ENTERPRISE"
+    type: "LOB"
+    description: "Treasury and liquidity management"
+    data_steward: null
+    technical_contact: null
+    active: true
+    sort_order: 50
+
+  - code: "OPERATIONS"
+    name: "Operations"
+    parent: "ENTERPRISE"
+    type: "DIVISION"
+    description: "Banking operations and processing"
+    data_steward: null
+    technical_contact: null
+    active: true
+    sort_order: 60
+
+  - code: "COMPLIANCE"
+    name: "Compliance"
+    parent: "ENTERPRISE"
+    type: "DIVISION"
+    description: "Regulatory compliance and reporting"
+    data_steward: null
+    technical_contact: null
+    active: true
+    sort_order: 70
+
+  - code: "FINANCE"
+    name: "Finance"
+    parent: "ENTERPRISE"
+    type: "DIVISION"
+    description: "Financial planning and analysis"
+    data_steward: null
+    technical_contact: null
+    active: true
+    sort_order: 80
+
+  - code: "TECHNOLOGY"
+    name: "Technology"
+    parent: "ENTERPRISE"
+    type: "DIVISION"
+    description: "Information technology services"
+    data_steward: null
+    technical_contact: null
+    active: true
+    sort_order: 90
+
+  - code: "DATA_OFFICE"
+    name: "Chief Data Office"
+    parent: "ENTERPRISE"
+    type: "DIVISION"
+    description: "Data governance and management"
+    data_steward: null
+    technical_contact: null
+    active: true
+    sort_order: 100
+
+# -----------------------------------------------------------------------------
+# SOURCE DISCOVERY SETTINGS
+# -----------------------------------------------------------------------------
+# Configure source discovery behavior, including which metadata sources
+# to use and integration settings.
+
+source_discovery:
+  # Enable/disable source discovery feature
+  enabled: true
+
+  # Auto-discover sources when use case is created
+  auto_discover_on_create: false
+
+  # Auto-discover sources when source system is added
+  auto_discover_on_source_add: true
+
+  # Unity Catalog metadata integration
+  unity_catalog:
+    enabled: true
+    # Tables to query for source metadata
+    metadata_tables:
+      source_systems: "source_systems"
+      source_tables: "source_tables"
+      source_columns: "source_columns"
+    # Tables to query for lineage context
+    lineage_tables:
+      reports: "report_catalog"
+      report_lineage: "report_lineage"
+
+  # Tableau integration settings
+  tableau:
+    enabled: false  # Set to true when Tableau is configured
+    connection_method: "postgres"  # "rest_api" or "postgres"
+
+    # REST API settings (if connection_method: "rest_api")
+    rest_api:
+      server_url: ""  # e.g., "https://tableau.yourcompany.com"
+      site_id: ""
+      api_version: "3.19"
+      # Authentication - use secrets for credentials
+      auth_method: "personal_access_token"  # or "username_password"
+
+    # PostgreSQL Repository settings (if connection_method: "postgres")
+    postgres_repository:
+      host: ""
+      port: 8060  # Default Tableau Repository port
+      database: "workgroup"
+      # Use secrets for credentials
+      # username and password should be stored in secrets
+
+    # What to discover from Tableau
+    discover:
+      workbooks: true
+      datasources: true
+      calculated_fields: true
+      custom_sql: true
+      connections: true
+      usage_stats: true
+
+  # Power BI integration settings (placeholder for future implementation)
+  powerbi:
+    enabled: false  # Set to true when Power BI is configured
+    connection_method: "rest_api"  # Power BI uses REST API
+
+    # REST API settings
+    rest_api:
+      tenant_id: ""
+      client_id: ""
+      # client_secret should be stored in secrets
+      api_base_url: "https://api.powerbi.com/v1.0/myorg"
+
+    # What to discover from Power BI
+    discover:
+      workspaces: true
+      datasets: true
+      reports: true
+      dataflows: true
+      lineage: true
+
+  # Discovery behavior settings
+  behavior:
+    # Maximum tables to discover per source
+    max_tables_per_source: 100
+
+    # Maximum columns to discover per table
+    max_columns_per_table: 500
+
+    # Include system tables in discovery
+    include_system_tables: false
+
+    # Suggest primary keys based on column names
+    suggest_primary_keys: true
+
+    # Common primary key column patterns (regex)
+    pk_column_patterns:
+      - "^id$"
+      - "_id$"
+      - "^pk_"
+      - "_pk$"
+      - "^key$"
+      - "_key$"
+
+    # Suggest foreign keys based on column names
+    suggest_foreign_keys: true
+
+    # Common foreign key column patterns (regex)
+    fk_column_patterns:
+      - "_id$"
+      - "_fk$"
+      - "^fk_"
+
+# -----------------------------------------------------------------------------
+# RISK ASSESSMENT SETTINGS
+# -----------------------------------------------------------------------------
+# Configure how risk levels are calculated for use cases.
+
+risk_assessment:
+  # Thresholds for risk levels based on completion score
+  score_thresholds:
+    low: 90      # Score >= 90: LOW risk
+    medium: 75   # Score >= 75: MEDIUM risk
+    high: 50     # Score >= 50: HIGH risk
+    critical: 0  # Score < 50: CRITICAL risk
+
+  # Additional risk factors
+  factors:
+    # Real-time ingestion adds risk
+    real_time_multiplier: 1.5
+
+    # Multiple source systems add risk
+    multi_source_threshold: 3
+    multi_source_multiplier: 1.3
+
+    # Complex transformations add risk
+    complex_transform_threshold: 5
+    complex_transform_multiplier: 1.2
+
+# -----------------------------------------------------------------------------
+# EFFORT ESTIMATION SETTINGS
+# -----------------------------------------------------------------------------
+# Configure base hours for effort estimation.
+
+effort_estimation:
+  # Base hours per section
+  base_hours:
+    basic_info: 2
+    source_systems: 8        # Per source system
+    functional_requirements: 2  # Per requirement
+    data_quality_rules: 4    # Per rule
+    technical_requirements: 4
+    transformations: 6       # Per transformation
+    dimensional_model: 16
+    performance_sla: 4
+    stakeholders: 1
+
+  # Complexity multipliers
+  multipliers:
+    simple: 1.0
+    moderate: 1.5
+    complex: 2.0
+    highly_complex: 3.0
+
+# -----------------------------------------------------------------------------
+# NOTIFICATION SETTINGS
+# -----------------------------------------------------------------------------
+# Configure notifications for intake gate events.
+
+notifications:
+  # Enable notifications
+  enabled: false
+
+  # Notification channels
+  channels:
+    email:
+      enabled: false
+      smtp_host: ""
+      smtp_port: 587
+
+    teams:
+      enabled: false
+      webhook_url: ""
+
+    slack:
+      enabled: false
+      webhook_url: ""
+
+  # Events to notify on
+  events:
+    submission_complete: true
+    gate_blocked: true
+    admin_override: true
+    discovery_complete: false

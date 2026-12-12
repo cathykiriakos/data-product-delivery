@@ -1,0 +1,7 @@
+stakeholder_id,use_case_id,stakeholder_name,stakeholder_email,stakeholder_role,stakeholder_type,organization,department,is_primary_contact,is_approver,notification_preference
+STK-CR-001,UC-CR-2026-001,Sarah Williams,sarah.williams@company.com,Business Owner,BUSINESS,Credit Risk Department,Credit Analytics,true,true,EMAIL
+STK-CR-002,UC-CR-2026-001,Robert Johnson,robert.johnson@company.com,Executive Sponsor,EXECUTIVE,Risk Management,Leadership,false,true,EMAIL
+STK-CR-003,UC-CR-2026-001,Lisa Anderson,lisa.anderson@company.com,Technical Lead,TECHNICAL,Data Platform,Data Engineering,true,false,TEAMS
+STK-CR-004,UC-CR-2026-001,Emily Davis,emily.davis@company.com,Data Analyst,BUSINESS,Credit Risk Department,Credit Analytics,false,false,EMAIL
+STK-CR-005,UC-CR-2026-001,Michael Chen,michael.chen@company.com,Data Engineer,TECHNICAL,Data Platform,Data Engineering,false,false,TEAMS
+STK-CR-006,UC-CR-2026-001,Jennifer Martinez,jennifer.martinez@company.com,Compliance Officer,BUSINESS,Compliance,Regulatory Reporting,false,true,EMAIL

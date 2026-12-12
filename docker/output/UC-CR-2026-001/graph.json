@@ -1,0 +1,691 @@
+{
+  "use_case_id": "UC-CR-2026-001",
+  "nodes": [
+
+    {
+      "node_id": "UC-CR-2026-001",
+      "node_type": "USE_CASE",
+      "node_name": "Credit Exposure Consolidation - S&P Global Integration",
+      "completeness_score": 85.0,
+      "constraints_satisfied": ["OWNER_ASSIGNED", "APPROVER_ASSIGNED"],
+      "constraints_violated": ["LINEAGE_COMPLETE"],
+      "agent_source": "assessment_agent",
+      "attributes": {
+        "business_owner": "Sarah Chen",
+        "priority": "HIGH",
+        "regulatory_scope": "Basel III / IFRS 9",
+        "delivery_date": "2026-04-30"
+      },
+      "metadata": {}
+    },
+
+    {
+      "node_id": "SYS-001",
+      "node_type": "SOURCE_SYSTEM",
+      "node_name": "S&P Global Market Intelligence",
+      "completeness_score": 90.0,
+      "constraints_satisfied": ["OWNER_ASSIGNED", "DQ_RULE_EXISTS"],
+      "constraints_violated": [],
+      "agent_source": "assessment_agent",
+      "attributes": {"connection_type": "SFTP", "frequency": "Daily 06:00 UTC", "format": "CSV", "vendor": "S&P Global"},
+      "metadata": {}
+    },
+    {
+      "node_id": "SYS-002",
+      "node_type": "SOURCE_SYSTEM",
+      "node_name": "Core Banking System (CBS)",
+      "completeness_score": 88.0,
+      "constraints_satisfied": ["OWNER_ASSIGNED", "DQ_RULE_EXISTS"],
+      "constraints_violated": [],
+      "agent_source": "assessment_agent",
+      "attributes": {"connection_type": "JDBC", "frequency": "Daily 07:00 UTC", "format": "Oracle DB", "schema": "CBS_PROD"},
+      "metadata": {}
+    },
+    {
+      "node_id": "SYS-003",
+      "node_type": "SOURCE_SYSTEM",
+      "node_name": "CRM (Salesforce)",
+      "completeness_score": 78.0,
+      "constraints_satisfied": ["OWNER_ASSIGNED"],
+      "constraints_violated": ["DQ_RULE_EXISTS"],
+      "agent_source": "assessment_agent",
+      "attributes": {"connection_type": "REST API", "frequency": "Daily 05:00 UTC", "format": "JSON"},
+      "metadata": {}
+    },
+
+    {
+      "node_id": "TBL-001",
+      "node_type": "SOURCE_TABLE",
+      "node_name": "SP_RATINGS",
+      "completeness_score": 82.0,
+      "constraints_satisfied": ["PK_DEFINED", "DQ_RULE_EXISTS"],
+      "constraints_violated": ["FK_DOCUMENTED"],
+      "agent_source": "data_architect_agent",
+      "attributes": {"system_id": "SYS-001", "row_count_approx": 250000, "refresh": "Daily", "pii": false},
+      "metadata": {}
+    },
+    {
+      "node_id": "TBL-002",
+      "node_type": "SOURCE_TABLE",
+      "node_name": "SP_COUNTERPARTY_MASTER",
+      "completeness_score": 80.0,
+      "constraints_satisfied": ["PK_DEFINED"],
+      "constraints_violated": ["DQ_RULE_EXISTS"],
+      "agent_source": "data_architect_agent",
+      "attributes": {"system_id": "SYS-001", "row_count_approx": 45000, "refresh": "Weekly", "pii": true},
+      "metadata": {}
+    },
+    {
+      "node_id": "TBL-003",
+      "node_type": "SOURCE_TABLE",
+      "node_name": "CBS_LOAN_POSITIONS",
+      "completeness_score": 87.0,
+      "constraints_satisfied": ["PK_DEFINED", "DQ_RULE_EXISTS", "FK_DOCUMENTED"],
+      "constraints_violated": [],
+      "agent_source": "data_architect_agent",
+      "attributes": {"system_id": "SYS-002", "row_count_approx": 180000, "refresh": "Daily", "pii": false},
+      "metadata": {}
+    },
+    {
+      "node_id": "TBL-004",
+      "node_type": "SOURCE_TABLE",
+      "node_name": "CBS_COLLATERAL",
+      "completeness_score": 83.0,
+      "constraints_satisfied": ["PK_DEFINED", "DQ_RULE_EXISTS"],
+      "constraints_violated": ["FK_DOCUMENTED"],
+      "agent_source": "data_architect_agent",
+      "attributes": {"system_id": "SYS-002", "row_count_approx": 95000, "refresh": "Daily", "pii": false},
+      "metadata": {}
+    },
+    {
+      "node_id": "TBL-005",
+      "node_type": "SOURCE_TABLE",
+      "node_name": "CRM_COUNTERPARTY",
+      "completeness_score": 72.0,
+      "constraints_satisfied": ["PK_DEFINED"],
+      "constraints_violated": ["DQ_RULE_EXISTS", "FK_DOCUMENTED"],
+      "agent_source": "data_architect_agent",
+      "attributes": {"system_id": "SYS-003", "row_count_approx": 38000, "refresh": "Daily", "pii": true},
+      "metadata": {}
+    },
+
+    {
+      "node_id": "COL-001",
+      "node_type": "SOURCE_COLUMN",
+      "node_name": "rating_id",
+      "completeness_score": 95.0,
+      "constraints_satisfied": ["PK_DEFINED"],
+      "constraints_violated": [],
+      "agent_source": "data_architect_agent",
+      "attributes": {"table_id": "TBL-001", "data_type": "VARCHAR(20)", "nullable": false, "is_pk": true, "pii": false}
+    },
+    {
+      "node_id": "COL-002",
+      "node_type": "SOURCE_COLUMN",
+      "node_name": "rating_grade",
+      "completeness_score": 88.0,
+      "constraints_satisfied": ["DQ_RULE_EXISTS"],
+      "constraints_violated": [],
+      "agent_source": "data_architect_agent",
+      "attributes": {"table_id": "TBL-001", "data_type": "VARCHAR(5)", "nullable": false, "values": "AAA,AA+,AA,AA-,A+,A,A-,BBB+,...,D", "pii": false}
+    },
+    {
+      "node_id": "COL-003",
+      "node_type": "SOURCE_COLUMN",
+      "node_name": "outlook",
+      "completeness_score": 82.0,
+      "constraints_satisfied": [],
+      "constraints_violated": ["DQ_RULE_EXISTS"],
+      "agent_source": "data_architect_agent",
+      "attributes": {"table_id": "TBL-001", "data_type": "VARCHAR(10)", "nullable": true, "values": "Positive,Stable,Negative,Watch", "pii": false}
+    },
+    {
+      "node_id": "COL-004",
+      "node_type": "SOURCE_COLUMN",
+      "node_name": "sp_counterparty_id",
+      "completeness_score": 90.0,
+      "constraints_satisfied": ["FK_DOCUMENTED"],
+      "constraints_violated": [],
+      "agent_source": "data_architect_agent",
+      "attributes": {"table_id": "TBL-001", "data_type": "VARCHAR(20)", "nullable": false, "is_fk": true, "pii": false}
+    },
+    {
+      "node_id": "COL-005",
+      "node_type": "SOURCE_COLUMN",
+      "node_name": "legal_name",
+      "completeness_score": 70.0,
+      "constraints_satisfied": [],
+      "constraints_violated": ["DQ_RULE_EXISTS"],
+      "agent_source": "data_architect_agent",
+      "attributes": {"table_id": "TBL-002", "data_type": "VARCHAR(200)", "nullable": false, "pii": true, "pii_strategy": "TOKENIZE"}
+    },
+    {
+      "node_id": "COL-006",
+      "node_type": "SOURCE_COLUMN",
+      "node_name": "industry_sector",
+      "completeness_score": 78.0,
+      "constraints_satisfied": [],
+      "constraints_violated": [],
+      "agent_source": "data_architect_agent",
+      "attributes": {"table_id": "TBL-002", "data_type": "VARCHAR(50)", "nullable": true, "pii": false}
+    },
+    {
+      "node_id": "COL-007",
+      "node_type": "SOURCE_COLUMN",
+      "node_name": "position_id",
+      "completeness_score": 95.0,
+      "constraints_satisfied": ["PK_DEFINED"],
+      "constraints_violated": [],
+      "agent_source": "data_architect_agent",
+      "attributes": {"table_id": "TBL-003", "data_type": "BIGINT", "nullable": false, "is_pk": true, "pii": false}
+    },
+    {
+      "node_id": "COL-008",
+      "node_type": "SOURCE_COLUMN",
+      "node_name": "notional_amount",
+      "completeness_score": 90.0,
+      "constraints_satisfied": ["DQ_RULE_EXISTS"],
+      "constraints_violated": [],
+      "agent_source": "data_architect_agent",
+      "attributes": {"table_id": "TBL-003", "data_type": "DECIMAL(18,2)", "nullable": false, "currency": "USD", "pii": false}
+    },
+    {
+      "node_id": "COL-009",
+      "node_type": "SOURCE_COLUMN",
+      "node_name": "maturity_date",
+      "completeness_score": 85.0,
+      "constraints_satisfied": ["DQ_RULE_EXISTS"],
+      "constraints_violated": [],
+      "agent_source": "data_architect_agent",
+      "attributes": {"table_id": "TBL-003", "data_type": "DATE", "nullable": false, "pii": false}
+    },
+    {
+      "node_id": "COL-010",
+      "node_type": "SOURCE_COLUMN",
+      "node_name": "collateral_value",
+      "completeness_score": 88.0,
+      "constraints_satisfied": ["DQ_RULE_EXISTS"],
+      "constraints_violated": [],
+      "agent_source": "data_architect_agent",
+      "attributes": {"table_id": "TBL-004", "data_type": "DECIMAL(18,2)", "nullable": true, "currency": "USD", "pii": false}
+    },
+    {
+      "node_id": "COL-011",
+      "node_type": "SOURCE_COLUMN",
+      "node_name": "crm_counterparty_id",
+      "completeness_score": 80.0,
+      "constraints_satisfied": ["PK_DEFINED"],
+      "constraints_violated": [],
+      "agent_source": "data_architect_agent",
+      "attributes": {"table_id": "TBL-005", "data_type": "VARCHAR(36)", "nullable": false, "is_pk": true, "pii": false}
+    },
+    {
+      "node_id": "COL-012",
+      "node_type": "SOURCE_COLUMN",
+      "node_name": "cbs_counterparty_id",
+      "completeness_score": 85.0,
+      "constraints_satisfied": ["FK_DOCUMENTED"],
+      "constraints_violated": [],
+      "agent_source": "data_architect_agent",
+      "attributes": {"table_id": "TBL-003", "data_type": "VARCHAR(20)", "nullable": false, "is_fk": true, "pii": false}
+    },
+
+    {
+      "node_id": "TRANS-001",
+      "node_type": "TRANSFORMATION",
+      "node_name": "Credit Grade Mapping",
+      "completeness_score": 88.0,
+      "constraints_satisfied": ["LINEAGE_COMPLETE"],
+      "constraints_violated": [],
+      "agent_source": "data_engineering_agent",
+      "attributes": {
+        "logic": "CASE WHEN rating_grade IN ('AAA','AA+','AA') THEN 1 WHEN rating_grade IN ('AA-','A+','A') THEN 2 ... ELSE 10 END",
+        "type": "LOOKUP_MAP",
+        "layer": "Silver"
+      },
+      "metadata": {}
+    },
+    {
+      "node_id": "TRANS-002",
+      "node_type": "TRANSFORMATION",
+      "node_name": "Net Exposure Calculation",
+      "completeness_score": 85.0,
+      "constraints_satisfied": ["LINEAGE_COMPLETE", "DQ_RULE_EXISTS"],
+      "constraints_violated": [],
+      "agent_source": "data_engineering_agent",
+      "attributes": {
+        "logic": "notional_amount - COALESCE(collateral_value, 0)",
+        "type": "ARITHMETIC",
+        "layer": "Gold"
+      },
+      "metadata": {}
+    },
+    {
+      "node_id": "TRANS-003",
+      "node_type": "TRANSFORMATION",
+      "node_name": "Counterparty ID Harmonisation",
+      "completeness_score": 75.0,
+      "constraints_satisfied": ["LINEAGE_COMPLETE"],
+      "constraints_violated": ["DQ_RULE_EXISTS"],
+      "agent_source": "data_engineering_agent",
+      "attributes": {
+        "logic": "Fuzzy match on legal_name + LEI code cross-reference across S&P, CBS, CRM",
+        "type": "ENTITY_RESOLUTION",
+        "layer": "Silver",
+        "match_threshold": 0.92
+      },
+      "metadata": {}
+    },
+    {
+      "node_id": "TRANS-004",
+      "node_type": "TRANSFORMATION",
+      "node_name": "PII Masking - Counterparty Name",
+      "completeness_score": 92.0,
+      "constraints_satisfied": ["GOVERNANCE_APPROVED", "LINEAGE_COMPLETE"],
+      "constraints_violated": [],
+      "agent_source": "data_engineering_agent",
+      "attributes": {
+        "logic": "SHA-256 TOKENIZE with salt; reversible by authorised Data Governance role only",
+        "type": "PII_MASK",
+        "strategy": "TOKENIZE",
+        "regulation": "GDPR Art.9",
+        "layer": "Bronze→Silver"
+      },
+      "metadata": {}
+    },
+
+    {
+      "node_id": "TGT-001",
+      "node_type": "TARGET_TABLE",
+      "node_name": "CREDIT_EXPOSURE_GOLD",
+      "completeness_score": 90.0,
+      "constraints_satisfied": ["PK_DEFINED", "DQ_RULE_EXISTS", "OWNER_ASSIGNED", "LINEAGE_COMPLETE"],
+      "constraints_violated": [],
+      "agent_source": "data_engineering_agent",
+      "attributes": {"layer": "Gold", "format": "Delta Lake", "partition": "as_of_date", "sla": "08:00 UTC", "row_count_approx": 180000},
+      "metadata": {}
+    },
+    {
+      "node_id": "TGT-002",
+      "node_type": "TARGET_TABLE",
+      "node_name": "CREDIT_RATING_SNAPSHOT",
+      "completeness_score": 85.0,
+      "constraints_satisfied": ["PK_DEFINED", "DQ_RULE_EXISTS"],
+      "constraints_violated": [],
+      "agent_source": "data_engineering_agent",
+      "attributes": {"layer": "Silver", "format": "Delta Lake", "partition": "snapshot_date", "sla": "07:30 UTC"},
+      "metadata": {}
+    },
+    {
+      "node_id": "TGT-003",
+      "node_type": "TARGET_TABLE",
+      "node_name": "COUNTERPARTY_DIM",
+      "completeness_score": 80.0,
+      "constraints_satisfied": ["PK_DEFINED"],
+      "constraints_violated": ["DQ_RULE_EXISTS"],
+      "agent_source": "data_engineering_agent",
+      "attributes": {"layer": "Silver", "format": "Delta Lake", "type": "SCD_TYPE_2"},
+      "metadata": {}
+    },
+
+    {
+      "node_id": "TGTCOL-001",
+      "node_type": "TARGET_COLUMN",
+      "node_name": "net_exposure_usd",
+      "completeness_score": 92.0,
+      "constraints_satisfied": ["DQ_RULE_EXISTS", "LINEAGE_COMPLETE"],
+      "constraints_violated": [],
+      "agent_source": "data_engineering_agent",
+      "attributes": {"table_id": "TGT-001", "data_type": "DECIMAL(18,2)", "nullable": false, "pii": false}
+    },
+    {
+      "node_id": "TGTCOL-002",
+      "node_type": "TARGET_COLUMN",
+      "node_name": "credit_grade_internal",
+      "completeness_score": 90.0,
+      "constraints_satisfied": ["DQ_RULE_EXISTS", "LINEAGE_COMPLETE"],
+      "constraints_violated": [],
+      "agent_source": "data_engineering_agent",
+      "attributes": {"table_id": "TGT-001", "data_type": "TINYINT", "nullable": false, "range": "1-10", "pii": false}
+    },
+    {
+      "node_id": "TGTCOL-003",
+      "node_type": "TARGET_COLUMN",
+      "node_name": "counterparty_token",
+      "completeness_score": 95.0,
+      "constraints_satisfied": ["GOVERNANCE_APPROVED", "LINEAGE_COMPLETE"],
+      "constraints_violated": [],
+      "agent_source": "data_engineering_agent",
+      "attributes": {"table_id": "TGT-001", "data_type": "VARCHAR(64)", "nullable": false, "pii_masked": true, "original_field": "legal_name"}
+    },
+    {
+      "node_id": "TGTCOL-004",
+      "node_type": "TARGET_COLUMN",
+      "node_name": "as_of_date",
+      "completeness_score": 95.0,
+      "constraints_satisfied": ["DQ_RULE_EXISTS"],
+      "constraints_violated": [],
+      "agent_source": "data_engineering_agent",
+      "attributes": {"table_id": "TGT-001", "data_type": "DATE", "nullable": false, "pii": false}
+    },
+    {
+      "node_id": "TGTCOL-005",
+      "node_type": "TARGET_COLUMN",
+      "node_name": "sp_grade",
+      "completeness_score": 88.0,
+      "constraints_satisfied": ["LINEAGE_COMPLETE"],
+      "constraints_violated": [],
+      "agent_source": "data_engineering_agent",
+      "attributes": {"table_id": "TGT-002", "data_type": "VARCHAR(5)", "nullable": false, "pii": false}
+    },
+    {
+      "node_id": "TGTCOL-006",
+      "node_type": "TARGET_COLUMN",
+      "node_name": "internal_grade",
+      "completeness_score": 90.0,
+      "constraints_satisfied": ["LINEAGE_COMPLETE", "DQ_RULE_EXISTS"],
+      "constraints_violated": [],
+      "agent_source": "data_engineering_agent",
+      "attributes": {"table_id": "TGT-002", "data_type": "TINYINT", "nullable": false, "range": "1-10", "pii": false}
+    },
+
+    {
+      "node_id": "DQ-001",
+      "node_type": "DQ_RULE",
+      "node_name": "Rating Grade Not Null",
+      "completeness_score": 95.0,
+      "constraints_satisfied": ["DQ_RULE_EXISTS"],
+      "constraints_violated": [],
+      "agent_source": "quality_engineering_agent",
+      "attributes": {"rule_type": "NOT_NULL", "severity": "CRITICAL", "table": "SP_RATINGS", "column": "rating_grade", "threshold": "100%"}
+    },
+    {
+      "node_id": "DQ-002",
+      "node_type": "DQ_RULE",
+      "node_name": "Exposure Amount Positive",
+      "completeness_score": 95.0,
+      "constraints_satisfied": ["DQ_RULE_EXISTS"],
+      "constraints_violated": [],
+      "agent_source": "quality_engineering_agent",
+      "attributes": {"rule_type": "VALUE_CHECK", "severity": "CRITICAL", "expression": "notional_amount > 0", "threshold": "99.9%"}
+    },
+    {
+      "node_id": "DQ-003",
+      "node_type": "DQ_RULE",
+      "node_name": "Counterparty ID Format Valid",
+      "completeness_score": 90.0,
+      "constraints_satisfied": ["DQ_RULE_EXISTS"],
+      "constraints_violated": [],
+      "agent_source": "quality_engineering_agent",
+      "attributes": {"rule_type": "REGEX", "severity": "HIGH", "pattern": "^[A-Z]{2}[0-9]{6,12}$", "threshold": "99.5%"}
+    },
+    {
+      "node_id": "DQ-004",
+      "node_type": "DQ_RULE",
+      "node_name": "Maturity Date in Future",
+      "completeness_score": 88.0,
+      "constraints_satisfied": ["DQ_RULE_EXISTS"],
+      "constraints_violated": [],
+      "agent_source": "quality_engineering_agent",
+      "attributes": {"rule_type": "TEMPORAL", "severity": "HIGH", "expression": "maturity_date > CURRENT_DATE", "threshold": "100%"}
+    },
+    {
+      "node_id": "DQ-005",
+      "node_type": "DQ_RULE",
+      "node_name": "Collateral Value Non-Negative",
+      "completeness_score": 90.0,
+      "constraints_satisfied": ["DQ_RULE_EXISTS"],
+      "constraints_violated": [],
+      "agent_source": "quality_engineering_agent",
+      "attributes": {"rule_type": "VALUE_CHECK", "severity": "MEDIUM", "expression": "collateral_value >= 0 OR collateral_value IS NULL", "threshold": "100%"}
+    },
+
+    {
+      "node_id": "STK-001",
+      "node_type": "STAKEHOLDER",
+      "node_name": "Sarah Chen",
+      "completeness_score": 100.0,
+      "constraints_satisfied": ["OWNER_ASSIGNED", "APPROVER_ASSIGNED"],
+      "constraints_violated": [],
+      "agent_source": "assessment_agent",
+      "attributes": {"role": "Head of Credit Risk", "department": "Credit Risk", "email": "s.chen@bank.com", "approval_authority": "FINAL"}
+    },
+    {
+      "node_id": "STK-002",
+      "node_type": "STAKEHOLDER",
+      "node_name": "Mark Thompson",
+      "completeness_score": 100.0,
+      "constraints_satisfied": ["OWNER_ASSIGNED"],
+      "constraints_violated": [],
+      "agent_source": "assessment_agent",
+      "attributes": {"role": "Senior Data Engineer", "department": "Data Engineering", "email": "m.thompson@bank.com"}
+    },
+    {
+      "node_id": "STK-003",
+      "node_type": "STAKEHOLDER",
+      "node_name": "Compliance & Data Governance",
+      "completeness_score": 100.0,
+      "constraints_satisfied": ["APPROVER_ASSIGNED", "GOVERNANCE_APPROVED"],
+      "constraints_violated": [],
+      "agent_source": "assessment_agent",
+      "attributes": {"role": "Data Governance Team", "department": "Compliance", "approval_scope": "PII Strategy, Data Contracts"}
+    },
+    {
+      "node_id": "STK-004",
+      "node_type": "STAKEHOLDER",
+      "node_name": "Risk Analytics Team",
+      "completeness_score": 95.0,
+      "constraints_satisfied": [],
+      "constraints_violated": [],
+      "agent_source": "assessment_agent",
+      "attributes": {"role": "Consumer", "department": "Risk Analytics", "consumes": ["CREDIT_EXPOSURE_GOLD", "CREDIT_RATING_SNAPSHOT"]}
+    },
+
+    {
+      "node_id": "RPT-001",
+      "node_type": "REPORT",
+      "node_name": "Credit Risk Dashboard",
+      "completeness_score": 88.0,
+      "constraints_satisfied": ["LINEAGE_COMPLETE"],
+      "constraints_violated": [],
+      "agent_source": "bsa_agent",
+      "attributes": {"tool": "Tableau", "frequency": "Daily", "audience": "Credit Risk, C-Suite", "certified": true}
+    },
+    {
+      "node_id": "RPT-002",
+      "node_type": "REPORT",
+      "node_name": "Regulatory Capital Report",
+      "completeness_score": 92.0,
+      "constraints_satisfied": ["LINEAGE_COMPLETE", "GOVERNANCE_APPROVED"],
+      "constraints_violated": [],
+      "agent_source": "bsa_agent",
+      "attributes": {"tool": "Power BI", "frequency": "Monthly", "audience": "Finance, Regulator", "regulation": "Basel III Pillar 3", "certified": true}
+    },
+    {
+      "node_id": "RPT-003",
+      "node_type": "REPORT",
+      "node_name": "Counterparty Exposure Heatmap",
+      "completeness_score": 80.0,
+      "constraints_satisfied": [],
+      "constraints_violated": ["LINEAGE_COMPLETE"],
+      "agent_source": "bsa_agent",
+      "attributes": {"tool": "Tableau", "frequency": "Weekly", "audience": "Risk Analytics", "certified": false}
+    },
+
+    {
+      "node_id": "BU-001",
+      "node_type": "BUSINESS_UNIT",
+      "node_name": "Credit Risk",
+      "completeness_score": 100.0,
+      "constraints_satisfied": [],
+      "constraints_violated": [],
+      "agent_source": "assessment_agent",
+      "attributes": {"head": "Sarah Chen", "regulatory_reporting": true}
+    },
+    {
+      "node_id": "BU-002",
+      "node_type": "BUSINESS_UNIT",
+      "node_name": "Finance & Regulatory",
+      "completeness_score": 100.0,
+      "constraints_satisfied": [],
+      "constraints_violated": [],
+      "agent_source": "assessment_agent",
+      "attributes": {"regulatory_reporting": true, "external_submission": true}
+    },
+    {
+      "node_id": "BU-003",
+      "node_type": "BUSINESS_UNIT",
+      "node_name": "Risk Analytics",
+      "completeness_score": 100.0,
+      "constraints_satisfied": [],
+      "constraints_violated": [],
+      "agent_source": "assessment_agent",
+      "attributes": {"consumer_only": true}
+    },
+
+    {
+      "node_id": "FR-001",
+      "node_type": "REQUIREMENT",
+      "node_name": "Daily Credit Exposure Aggregation",
+      "completeness_score": 88.0,
+      "constraints_satisfied": ["LINEAGE_COMPLETE"],
+      "constraints_violated": [],
+      "agent_source": "bsa_agent",
+      "attributes": {"type": "FUNCTIONAL", "priority": "MUST", "acceptance": "Aggregated exposure per counterparty available by 08:00 UTC daily"}
+    },
+    {
+      "node_id": "FR-002",
+      "node_type": "REQUIREMENT",
+      "node_name": "S&P Rating Integration with Internal Grade Mapping",
+      "completeness_score": 85.0,
+      "constraints_satisfied": ["LINEAGE_COMPLETE"],
+      "constraints_violated": [],
+      "agent_source": "bsa_agent",
+      "attributes": {"type": "FUNCTIONAL", "priority": "MUST", "acceptance": "All S&P grades mapped to 1-10 internal scale with no unmapped values"}
+    },
+    {
+      "node_id": "NFR-001",
+      "node_type": "REQUIREMENT",
+      "node_name": "Pipeline SLA < 2 Hours",
+      "completeness_score": 90.0,
+      "constraints_satisfied": [],
+      "constraints_violated": [],
+      "agent_source": "bsa_agent",
+      "attributes": {"type": "NON_FUNCTIONAL", "priority": "MUST", "sla_target": "P95 < 120 minutes end-to-end"}
+    },
+    {
+      "node_id": "NFR-002",
+      "node_type": "REQUIREMENT",
+      "node_name": "99.9% Data Accuracy for Regulatory Reporting",
+      "completeness_score": 92.0,
+      "constraints_satisfied": ["DQ_RULE_EXISTS"],
+      "constraints_violated": [],
+      "agent_source": "bsa_agent",
+      "attributes": {"type": "NON_FUNCTIONAL", "priority": "MUST", "target": "< 0.1% error rate on regulatory figures"}
+    },
+
+    {
+      "node_id": "CON-001",
+      "node_type": "CONSTRAINT",
+      "node_name": "GDPR Art.9 - Counterparty PII Tokenisation",
+      "completeness_score": 95.0,
+      "constraints_satisfied": ["GOVERNANCE_APPROVED"],
+      "constraints_violated": [],
+      "agent_source": "data_architect_agent",
+      "attributes": {"regulation": "GDPR", "article": "Article 9", "strategy": "TOKENIZE", "enforcement": "HARD_BLOCK"}
+    }
+
+  ],
+
+  "edges": [
+
+    {"edge_id": "E-001", "source_node_id": "UC-CR-2026-001", "target_node_id": "SYS-001", "edge_type": "DEPENDS_ON", "weight": 1.0, "attributes": {}, "discovered_by": "assessment_agent"},
+    {"edge_id": "E-002", "source_node_id": "UC-CR-2026-001", "target_node_id": "SYS-002", "edge_type": "DEPENDS_ON", "weight": 1.0, "attributes": {}, "discovered_by": "assessment_agent"},
+    {"edge_id": "E-003", "source_node_id": "UC-CR-2026-001", "target_node_id": "SYS-003", "edge_type": "DEPENDS_ON", "weight": 0.8, "attributes": {}, "discovered_by": "assessment_agent"},
+
+    {"edge_id": "E-004", "source_node_id": "SYS-001", "target_node_id": "TBL-001", "edge_type": "CONTAINS", "weight": 1.0, "attributes": {}, "discovered_by": "data_architect_agent"},
+    {"edge_id": "E-005", "source_node_id": "SYS-001", "target_node_id": "TBL-002", "edge_type": "CONTAINS", "weight": 1.0, "attributes": {}, "discovered_by": "data_architect_agent"},
+    {"edge_id": "E-006", "source_node_id": "SYS-002", "target_node_id": "TBL-003", "edge_type": "CONTAINS", "weight": 1.0, "attributes": {}, "discovered_by": "data_architect_agent"},
+    {"edge_id": "E-007", "source_node_id": "SYS-002", "target_node_id": "TBL-004", "edge_type": "CONTAINS", "weight": 1.0, "attributes": {}, "discovered_by": "data_architect_agent"},
+    {"edge_id": "E-008", "source_node_id": "SYS-003", "target_node_id": "TBL-005", "edge_type": "CONTAINS", "weight": 1.0, "attributes": {}, "discovered_by": "data_architect_agent"},
+
+    {"edge_id": "E-009", "source_node_id": "TBL-001", "target_node_id": "COL-001", "edge_type": "CONTAINS", "weight": 1.0, "attributes": {}, "discovered_by": "data_architect_agent"},
+    {"edge_id": "E-010", "source_node_id": "TBL-001", "target_node_id": "COL-002", "edge_type": "CONTAINS", "weight": 1.0, "attributes": {}, "discovered_by": "data_architect_agent"},
+    {"edge_id": "E-011", "source_node_id": "TBL-001", "target_node_id": "COL-003", "edge_type": "CONTAINS", "weight": 1.0, "attributes": {}, "discovered_by": "data_architect_agent"},
+    {"edge_id": "E-012", "source_node_id": "TBL-001", "target_node_id": "COL-004", "edge_type": "CONTAINS", "weight": 1.0, "attributes": {}, "discovered_by": "data_architect_agent"},
+    {"edge_id": "E-013", "source_node_id": "TBL-002", "target_node_id": "COL-005", "edge_type": "CONTAINS", "weight": 1.0, "attributes": {}, "discovered_by": "data_architect_agent"},
+    {"edge_id": "E-014", "source_node_id": "TBL-002", "target_node_id": "COL-006", "edge_type": "CONTAINS", "weight": 1.0, "attributes": {}, "discovered_by": "data_architect_agent"},
+    {"edge_id": "E-015", "source_node_id": "TBL-003", "target_node_id": "COL-007", "edge_type": "CONTAINS", "weight": 1.0, "attributes": {}, "discovered_by": "data_architect_agent"},
+    {"edge_id": "E-016", "source_node_id": "TBL-003", "target_node_id": "COL-008", "edge_type": "CONTAINS", "weight": 1.0, "attributes": {}, "discovered_by": "data_architect_agent"},
+    {"edge_id": "E-017", "source_node_id": "TBL-003", "target_node_id": "COL-009", "edge_type": "CONTAINS", "weight": 1.0, "attributes": {}, "discovered_by": "data_architect_agent"},
+    {"edge_id": "E-018", "source_node_id": "TBL-003", "target_node_id": "COL-012", "edge_type": "CONTAINS", "weight": 1.0, "attributes": {}, "discovered_by": "data_architect_agent"},
+    {"edge_id": "E-019", "source_node_id": "TBL-004", "target_node_id": "COL-010", "edge_type": "CONTAINS", "weight": 1.0, "attributes": {}, "discovered_by": "data_architect_agent"},
+    {"edge_id": "E-020", "source_node_id": "TBL-005", "target_node_id": "COL-011", "edge_type": "CONTAINS", "weight": 1.0, "attributes": {}, "discovered_by": "data_architect_agent"},
+
+    {"edge_id": "E-021", "source_node_id": "COL-001", "target_node_id": "TBL-001", "edge_type": "PRIMARY_KEY", "weight": 1.0, "attributes": {}, "discovered_by": "data_architect_agent"},
+    {"edge_id": "E-022", "source_node_id": "COL-007", "target_node_id": "TBL-003", "edge_type": "PRIMARY_KEY", "weight": 1.0, "attributes": {}, "discovered_by": "data_architect_agent"},
+    {"edge_id": "E-023", "source_node_id": "COL-011", "target_node_id": "TBL-005", "edge_type": "PRIMARY_KEY", "weight": 1.0, "attributes": {}, "discovered_by": "data_architect_agent"},
+    {"edge_id": "E-024", "source_node_id": "COL-004", "target_node_id": "TBL-002", "edge_type": "FOREIGN_KEY", "weight": 1.0, "attributes": {}, "discovered_by": "data_architect_agent"},
+    {"edge_id": "E-025", "source_node_id": "COL-012", "target_node_id": "TBL-005", "edge_type": "FOREIGN_KEY", "weight": 1.0, "attributes": {}, "discovered_by": "data_architect_agent"},
+
+    {"edge_id": "E-026", "source_node_id": "COL-002", "target_node_id": "TRANS-001", "edge_type": "FEEDS_INTO", "weight": 1.0, "attributes": {}, "discovered_by": "data_engineering_agent"},
+    {"edge_id": "E-027", "source_node_id": "TRANS-001", "target_node_id": "TGTCOL-002", "edge_type": "TRANSFORMS_TO", "weight": 1.0, "attributes": {}, "discovered_by": "data_engineering_agent"},
+    {"edge_id": "E-028", "source_node_id": "TRANS-001", "target_node_id": "TGTCOL-005", "edge_type": "TRANSFORMS_TO", "weight": 1.0, "attributes": {}, "discovered_by": "data_engineering_agent"},
+    {"edge_id": "E-029", "source_node_id": "TRANS-001", "target_node_id": "TGTCOL-006", "edge_type": "TRANSFORMS_TO", "weight": 1.0, "attributes": {}, "discovered_by": "data_engineering_agent"},
+
+    {"edge_id": "E-030", "source_node_id": "COL-008", "target_node_id": "TRANS-002", "edge_type": "FEEDS_INTO", "weight": 1.0, "attributes": {}, "discovered_by": "data_engineering_agent"},
+    {"edge_id": "E-031", "source_node_id": "COL-010", "target_node_id": "TRANS-002", "edge_type": "FEEDS_INTO", "weight": 1.0, "attributes": {}, "discovered_by": "data_engineering_agent"},
+    {"edge_id": "E-032", "source_node_id": "TRANS-002", "target_node_id": "TGTCOL-001", "edge_type": "TRANSFORMS_TO", "weight": 1.0, "attributes": {}, "discovered_by": "data_engineering_agent"},
+
+    {"edge_id": "E-033", "source_node_id": "COL-004", "target_node_id": "TRANS-003", "edge_type": "FEEDS_INTO", "weight": 1.0, "attributes": {}, "discovered_by": "data_engineering_agent"},
+    {"edge_id": "E-034", "source_node_id": "COL-012", "target_node_id": "TRANS-003", "edge_type": "FEEDS_INTO", "weight": 1.0, "attributes": {}, "discovered_by": "data_engineering_agent"},
+    {"edge_id": "E-035", "source_node_id": "COL-011", "target_node_id": "TRANS-003", "edge_type": "FEEDS_INTO", "weight": 1.0, "attributes": {}, "discovered_by": "data_engineering_agent"},
+    {"edge_id": "E-036", "source_node_id": "TRANS-003", "target_node_id": "TGTCOL-003", "edge_type": "TRANSFORMS_TO", "weight": 1.0, "attributes": {}, "discovered_by": "data_engineering_agent"},
+
+    {"edge_id": "E-037", "source_node_id": "COL-005", "target_node_id": "TRANS-004", "edge_type": "FEEDS_INTO", "weight": 1.0, "attributes": {}, "discovered_by": "data_engineering_agent"},
+    {"edge_id": "E-038", "source_node_id": "TRANS-004", "target_node_id": "TGTCOL-003", "edge_type": "TRANSFORMS_TO", "weight": 1.0, "attributes": {}, "discovered_by": "data_engineering_agent"},
+    {"edge_id": "E-039", "source_node_id": "CON-001", "target_node_id": "TRANS-004", "edge_type": "IMPLEMENTS", "weight": 1.0, "attributes": {}, "discovered_by": "data_architect_agent"},
+
+    {"edge_id": "E-040", "source_node_id": "TGTCOL-001", "target_node_id": "TGT-001", "edge_type": "CONTAINS", "weight": 1.0, "attributes": {}, "discovered_by": "data_engineering_agent"},
+    {"edge_id": "E-041", "source_node_id": "TGTCOL-002", "target_node_id": "TGT-001", "edge_type": "CONTAINS", "weight": 1.0, "attributes": {}, "discovered_by": "data_engineering_agent"},
+    {"edge_id": "E-042", "source_node_id": "TGTCOL-003", "target_node_id": "TGT-001", "edge_type": "CONTAINS", "weight": 1.0, "attributes": {}, "discovered_by": "data_engineering_agent"},
+    {"edge_id": "E-043", "source_node_id": "TGTCOL-004", "target_node_id": "TGT-001", "edge_type": "CONTAINS", "weight": 1.0, "attributes": {}, "discovered_by": "data_engineering_agent"},
+    {"edge_id": "E-044", "source_node_id": "TGTCOL-005", "target_node_id": "TGT-002", "edge_type": "CONTAINS", "weight": 1.0, "attributes": {}, "discovered_by": "data_engineering_agent"},
+    {"edge_id": "E-045", "source_node_id": "TGTCOL-006", "target_node_id": "TGT-002", "edge_type": "CONTAINS", "weight": 1.0, "attributes": {}, "discovered_by": "data_engineering_agent"},
+
+    {"edge_id": "E-046", "source_node_id": "TGT-001", "target_node_id": "RPT-001", "edge_type": "FEEDS_INTO", "weight": 1.0, "attributes": {}, "discovered_by": "bsa_agent"},
+    {"edge_id": "E-047", "source_node_id": "TGT-001", "target_node_id": "RPT-002", "edge_type": "FEEDS_INTO", "weight": 1.0, "attributes": {}, "discovered_by": "bsa_agent"},
+    {"edge_id": "E-048", "source_node_id": "TGT-001", "target_node_id": "RPT-003", "edge_type": "FEEDS_INTO", "weight": 1.0, "attributes": {}, "discovered_by": "bsa_agent"},
+    {"edge_id": "E-049", "source_node_id": "TGT-002", "target_node_id": "RPT-001", "edge_type": "FEEDS_INTO", "weight": 0.8, "attributes": {}, "discovered_by": "bsa_agent"},
+    {"edge_id": "E-050", "source_node_id": "TGT-002", "target_node_id": "RPT-002", "edge_type": "FEEDS_INTO", "weight": 0.9, "attributes": {}, "discovered_by": "bsa_agent"},
+
+    {"edge_id": "E-051", "source_node_id": "RPT-001", "target_node_id": "BU-001", "edge_type": "SERVES", "weight": 1.0, "attributes": {}, "discovered_by": "bsa_agent"},
+    {"edge_id": "E-052", "source_node_id": "RPT-002", "target_node_id": "BU-002", "edge_type": "SERVES", "weight": 1.0, "attributes": {}, "discovered_by": "bsa_agent"},
+    {"edge_id": "E-053", "source_node_id": "RPT-003", "target_node_id": "BU-003", "edge_type": "SERVES", "weight": 1.0, "attributes": {}, "discovered_by": "bsa_agent"},
+    {"edge_id": "E-054", "source_node_id": "RPT-001", "target_node_id": "BU-003", "edge_type": "SERVES", "weight": 0.7, "attributes": {}, "discovered_by": "bsa_agent"},
+
+    {"edge_id": "E-055", "source_node_id": "DQ-001", "target_node_id": "TBL-001", "edge_type": "VALIDATES", "weight": 1.0, "attributes": {}, "discovered_by": "quality_engineering_agent"},
+    {"edge_id": "E-056", "source_node_id": "DQ-002", "target_node_id": "TBL-003", "edge_type": "VALIDATES", "weight": 1.0, "attributes": {}, "discovered_by": "quality_engineering_agent"},
+    {"edge_id": "E-057", "source_node_id": "DQ-003", "target_node_id": "TBL-001", "edge_type": "VALIDATES", "weight": 1.0, "attributes": {}, "discovered_by": "quality_engineering_agent"},
+    {"edge_id": "E-058", "source_node_id": "DQ-004", "target_node_id": "TBL-003", "edge_type": "VALIDATES", "weight": 1.0, "attributes": {}, "discovered_by": "quality_engineering_agent"},
+    {"edge_id": "E-059", "source_node_id": "DQ-005", "target_node_id": "TBL-004", "edge_type": "VALIDATES", "weight": 1.0, "attributes": {}, "discovered_by": "quality_engineering_agent"},
+    {"edge_id": "E-060", "source_node_id": "DQ-002", "target_node_id": "TGT-001", "edge_type": "VALIDATES", "weight": 1.0, "attributes": {}, "discovered_by": "quality_engineering_agent"},
+
+    {"edge_id": "E-061", "source_node_id": "STK-001", "target_node_id": "UC-CR-2026-001", "edge_type": "APPROVES", "weight": 1.0, "attributes": {}, "discovered_by": "assessment_agent"},
+    {"edge_id": "E-062", "source_node_id": "STK-002", "target_node_id": "UC-CR-2026-001", "edge_type": "OWNS", "weight": 1.0, "attributes": {}, "discovered_by": "assessment_agent"},
+    {"edge_id": "E-063", "source_node_id": "STK-003", "target_node_id": "TRANS-004", "edge_type": "APPROVES", "weight": 1.0, "attributes": {}, "discovered_by": "assessment_agent"},
+    {"edge_id": "E-064", "source_node_id": "STK-004", "target_node_id": "TGT-001", "edge_type": "REFERENCES", "weight": 1.0, "attributes": {}, "discovered_by": "assessment_agent"},
+    {"edge_id": "E-065", "source_node_id": "STK-001", "target_node_id": "TGT-001", "edge_type": "APPROVES", "weight": 1.0, "attributes": {}, "discovered_by": "assessment_agent"},
+
+    {"edge_id": "E-066", "source_node_id": "FR-001", "target_node_id": "UC-CR-2026-001", "edge_type": "IMPLEMENTS", "weight": 1.0, "attributes": {}, "discovered_by": "bsa_agent"},
+    {"edge_id": "E-067", "source_node_id": "FR-002", "target_node_id": "UC-CR-2026-001", "edge_type": "IMPLEMENTS", "weight": 1.0, "attributes": {}, "discovered_by": "bsa_agent"},
+    {"edge_id": "E-068", "source_node_id": "NFR-001", "target_node_id": "UC-CR-2026-001", "edge_type": "IMPLEMENTS", "weight": 1.0, "attributes": {}, "discovered_by": "bsa_agent"},
+    {"edge_id": "E-069", "source_node_id": "NFR-002", "target_node_id": "TGT-001", "edge_type": "IMPLEMENTS", "weight": 1.0, "attributes": {}, "discovered_by": "bsa_agent"},
+
+    {"edge_id": "E-070", "source_node_id": "COL-009", "target_node_id": "TGTCOL-004", "edge_type": "DERIVED_FROM", "weight": 1.0, "attributes": {}, "discovered_by": "data_engineering_agent"},
+    {"edge_id": "E-071", "source_node_id": "TBL-002", "target_node_id": "TGT-003", "edge_type": "FEEDS_INTO", "weight": 1.0, "attributes": {}, "discovered_by": "data_engineering_agent"},
+    {"edge_id": "E-072", "source_node_id": "TBL-005", "target_node_id": "TGT-003", "edge_type": "FEEDS_INTO", "weight": 1.0, "attributes": {}, "discovered_by": "data_engineering_agent"},
+    {"edge_id": "E-073", "source_node_id": "TRANS-003", "target_node_id": "TGT-003", "edge_type": "TRANSFORMS_TO", "weight": 1.0, "attributes": {}, "discovered_by": "data_engineering_agent"}
+
+  ]
+}

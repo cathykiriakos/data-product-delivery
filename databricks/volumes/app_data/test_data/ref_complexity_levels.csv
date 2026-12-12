@@ -1,0 +1,6 @@
+complexity_code,complexity_name,complexity_order,effort_multiplier,description,is_active
+SIMPLE,Simple,1,0.5,Simple implementation with minimal components,true
+MODERATE,Moderate,2,1.0,Moderate complexity with standard components,true
+COMPLEX,Complex,3,2.0,Complex implementation requiring specialized expertise,true
+VERY_COMPLEX,Very Complex,4,3.0,Highly complex with multiple integrations,true
+CRITICAL_PATH,Critical Path,5,4.0,Critical path with dependencies and high risk,true

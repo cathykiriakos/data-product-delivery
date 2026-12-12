@@ -1,0 +1,64 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Databricks: Full Auto-Run (F5)",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/tests/databricks_autorun.py",
+      "args": ["--verbose"],
+      "console": "integratedTerminal",
+      "justMyCode": false
+    },
+    {
+      "name": "Databricks: Connectivity Check Only",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/tests/databricks_autorun.py",
+      "args": ["--skip-provision", "--skip-data", "--verbose"],
+      "console": "integratedTerminal",
+      "justMyCode": false
+    },
+    {
+      "name": "Databricks: Schema + Data (no pipeline)",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/tests/databricks_autorun.py",
+      "args": [],
+      "console": "integratedTerminal",
+      "justMyCode": false
+    },
+    {
+      "name": "Databricks: With Pipeline (slow)",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/tests/databricks_autorun.py",
+      "args": ["--with-pipeline", "--verbose"],
+      "console": "integratedTerminal",
+      "justMyCode": false
+    },
+    {
+      "name": "Databricks: E2E Tests (pytest direct)",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "pytest",
+      "args": [
+        "tests/e2e_databricks/",
+        "-m", "databricks",
+        "-v",
+        "--tb", "short"
+      ],
+      "console": "integratedTerminal",
+      "justMyCode": false
+    },
+    {
+      "name": "Docker: Run All Tests",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/tests/run_all_tests.py",
+      "args": [],
+      "console": "integratedTerminal",
+      "justMyCode": false
+    }
+  ]
+}

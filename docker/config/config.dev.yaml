@@ -1,0 +1,102 @@
+# NiData Development Configuration
+# Overrides base config.yaml for development environment
+
+# Platform Configuration
+platform:
+  type: "databricks"
+  version: "2.0"
+
+# Database Configuration
+database:
+  catalog: "nidata_dev"
+  
+  # Table properties
+  table_properties:
+    enable_cdf: false  # Disabled in dev for faster iteration
+    auto_optimize_write: false
+    auto_compact: false
+    allow_column_defaults: true
+
+# Application Settings
+application:
+  session_timeout: 28800  # 8 hours for development
+  auto_save_interval: 60  # Longer interval in dev
+  
+  # Cache
+  cache_ttl: 600  # 10 minutes in dev
+
+# CSV Bulk Loader Settings
+csv_loader:
+  upload_path: "/Volumes/nidata_dev/use_cases/app_data/csv_uploads"
+  error_log_path: "/Volumes/nidata_dev/use_cases/working_data/csv_load_errors"
+  
+  # Validation settings
+  validation:
+    check_foreign_keys: false  # Disabled for faster testing
+    check_required_columns: true
+    max_error_rows: 10
+
+# Agent Framework Configuration
+agents:
+  # Model settings
+  model:
+    temperature: 0.5  # Higher temperature for diverse outputs in testing
+    max_tokens: 1000  # Lower to save costs in dev
+  
+  # Retry configuration
+  retry:
+    max_attempts: 2  # Fewer retries in dev
+    min_wait: 1
+    max_wait: 5
+  
+  # Logging
+  logging:
+    enabled: true
+    log_to_unity_catalog: false  # Log to console only in dev
+
+# Tableau Integration Settings
+tableau:
+  connection_method: "rest_api"  # Simpler approach for dev
+  
+  # REST API settings
+  rest_api:
+    server_url: "${TABLEAU_DEV_SERVER_URL}"
+    api_version: "3.19"
+    site_id: "${TABLEAU_DEV_SITE_ID}"
+    rate_limit_per_hour: 100
+  
+  # Metadata extraction settings
+  extraction:
+    batch_size: 10  # Small batches for testing
+  
+  # Refresh schedule
+  refresh:
+    schedule: "manual"  # Manual refresh in dev
+
+# Notifications
+notifications:
+  enabled: false  # Disabled in dev
+
+# Security
+security:
+  auth_method: "oidc"
+  secrets_scope: "nidata-dev-secrets"
+
+# Logging & Monitoring
+logging:
+  level: "DEBUG"  # Verbose logging in dev
+  format: "text"  # More readable in dev
+  output:
+    - console
+  
+  # Audit retention
+  audit_retention_days: 30  # Short retention in dev
+
+# Feature Flags
+features:
+  enable_streamlit_app: true
+  enable_csv_upload: true
+  enable_agent_framework: true
+  enable_tableau_integration: false  # Disabled by default in dev
+  enable_auto_lineage: false
+  enable_impact_analysis: false

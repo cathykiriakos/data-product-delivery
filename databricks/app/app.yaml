@@ -1,0 +1,88 @@
+# Databricks Apps Configuration for NiData
+# This file configures the Databricks Apps deployment for the NiData Streamlit frontend
+# Deploy with: databricks apps deploy --source-code-path /Workspace/path/to/NiData/databricks/app
+
+# Application metadata
+name: nidata-intake
+description: "NiData Use Case Intake & Collaboration Platform - Capture data ingestion requirements and trigger agentic analysis"
+
+# Entry point configuration
+entrypoint:
+  type: streamlit
+  command: streamlit run streamlit_app_databricks.py --server.port 8501 --server.address 0.0.0.0
+
+# Resource configuration
+resources:
+  # Compute resources for the app
+  num_workers: 1
+  node_type_id: "i3.xlarge"
+
+  # Serverless configuration (recommended for apps)
+  serverless:
+    enabled: true
+
+# Environment variables
+env:
+  - name: DEPLOYMENT_MODE
+    value: databricks
+  - name: PLATFORM_TYPE
+    value: databricks
+  - name: NIDATA_CATALOG
+    valueFrom:
+      secretScope: nidata-secrets
+      secretKey: catalog-name
+  - name: NIDATA_ENVIRONMENT
+    value: prod
+
+# Permissions - who can access the app
+permissions:
+  - level: CAN_MANAGE
+    group_name: nidata-admins
+  - level: CAN_USE
+    group_name: nidata-users
+  - level: CAN_VIEW
+    group_name: data-consumers
+
+# Health check configuration
+health_check:
+  enabled: true
+  path: /healthz
+  interval_seconds: 30
+  timeout_seconds: 10
+  failure_threshold: 3
+
+# Scaling configuration
+scaling:
+  min_instances: 1
+  max_instances: 3
+  scale_to_zero: true
+  scale_to_zero_delay_minutes: 15
+
+# Dependencies
+dependencies:
+  python:
+    - streamlit>=1.28.0
+    - pyyaml>=6.0
+    - pandas>=2.0.0
+    - plotly>=5.0.0
+
+# Volumes and storage
+volumes:
+  - name: app-data
+    mount_path: /mnt/app-data
+    catalog: "${NIDATA_CATALOG}"
+    schema: use_cases
+    volume: app_data
+  - name: working-data
+    mount_path: /mnt/working-data
+    catalog: "${NIDATA_CATALOG}"
+    schema: use_cases
+    volume: working_data
+
+# Feature flags
+features:
+  enable_csv_upload: true
+  enable_agent_trigger: true
+  enable_workspace_creation: true
+  enable_artifact_generation: true
+  enable_ddl_deployment: true

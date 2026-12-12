@@ -1,0 +1,9 @@
+unit_code,unit_name,parent_unit_code,unit_type,region,cost_center,data_steward,technical_contact,description,is_active,sort_order
+CORP_BANK,Corporate Banking,,DIVISION,GLOBAL,CC-100,John Smith,tech-corpbank@company.com,Corporate and institutional banking division,true,1
+RETAIL_BANK,Retail Banking,,DIVISION,GLOBAL,CC-200,Jane Doe,tech-retail@company.com,Consumer and retail banking division,true,2
+RISK_MGMT,Risk Management,,DIVISION,GLOBAL,CC-300,Robert Johnson,tech-risk@company.com,Enterprise risk management,true,3
+CREDIT_RISK_DEPT,Credit Risk Department,RISK_MGMT,DEPARTMENT,GLOBAL,CC-310,Sarah Williams,tech-creditrisk@company.com,Credit risk analysis and monitoring,true,4
+MARKET_RISK_DEPT,Market Risk Department,RISK_MGMT,DEPARTMENT,GLOBAL,CC-320,Michael Brown,tech-marketrisk@company.com,Market risk measurement,true,5
+CREDIT_ANALYTICS,Credit Analytics Team,CREDIT_RISK_DEPT,TEAM,AMERICAS,CC-311,Emily Davis,tech-creditanalytics@company.com,Credit analytics and modeling team,true,6
+EXPOSURE_MGMT,Exposure Management,CREDIT_RISK_DEPT,TEAM,EMEA,CC-312,David Wilson,tech-exposure@company.com,Credit exposure consolidation team,true,7
+DATA_PLATFORM,Data Platform,RISK_MGMT,TEAM,GLOBAL,CC-330,Lisa Anderson,tech-dataplatform@company.com,Data engineering and platform team,true,8

@@ -1,0 +1,436 @@
+{
+  "use_case_id": "UC-CR-2026-001",
+  "generated": "2026-03-13T21:40:07.370237",
+  "lineage_chains": [
+    {
+      "source": "source.workbooks",
+      "bronze": "bronze.workbooks_raw",
+      "silver": "silver.workbooks_cleaned",
+      "gold": "gold.dim_date",
+      "type": "dimension_load"
+    },
+    {
+      "source": "source.workbooks",
+      "bronze": "bronze.workbooks_raw",
+      "silver": "silver.workbooks_cleaned",
+      "gold": "gold.fact_raw_trades",
+      "type": "fact_load"
+    },
+    {
+      "source": "source.workbooks",
+      "bronze": "bronze.workbooks_raw",
+      "silver": "silver.workbooks_cleaned",
+      "gold": "gold.fact_trades",
+      "type": "fact_load"
+    },
+    {
+      "source": "source.workbooks",
+      "bronze": "bronze.workbooks_raw",
+      "silver": "silver.workbooks_cleaned",
+      "gold": "gold.fact_trade_events",
+      "type": "fact_load"
+    },
+    {
+      "source": "source.datasources",
+      "bronze": "bronze.datasources_raw",
+      "silver": "silver.datasources_cleaned",
+      "gold": "gold.dim_date",
+      "type": "dimension_load"
+    },
+    {
+      "source": "source.datasources",
+      "bronze": "bronze.datasources_raw",
+      "silver": "silver.datasources_cleaned",
+      "gold": "gold.fact_raw_trades",
+      "type": "fact_load"
+    },
+    {
+      "source": "source.datasources",
+      "bronze": "bronze.datasources_raw",
+      "silver": "silver.datasources_cleaned",
+      "gold": "gold.fact_trades",
+      "type": "fact_load"
+    },
+    {
+      "source": "source.datasources",
+      "bronze": "bronze.datasources_raw",
+      "silver": "silver.datasources_cleaned",
+      "gold": "gold.fact_trade_events",
+      "type": "fact_load"
+    },
+    {
+      "source": "source.calculated_fields",
+      "bronze": "bronze.calculated_fields_raw",
+      "silver": "silver.calculated_fields_cleaned",
+      "gold": "gold.dim_date",
+      "type": "dimension_load"
+    },
+    {
+      "source": "source.calculated_fields",
+      "bronze": "bronze.calculated_fields_raw",
+      "silver": "silver.calculated_fields_cleaned",
+      "gold": "gold.fact_raw_trades",
+      "type": "fact_load"
+    },
+    {
+      "source": "source.calculated_fields",
+      "bronze": "bronze.calculated_fields_raw",
+      "silver": "silver.calculated_fields_cleaned",
+      "gold": "gold.fact_trades",
+      "type": "fact_load"
+    },
+    {
+      "source": "source.calculated_fields",
+      "bronze": "bronze.calculated_fields_raw",
+      "silver": "silver.calculated_fields_cleaned",
+      "gold": "gold.fact_trade_events",
+      "type": "fact_load"
+    },
+    {
+      "source": "source.company_entity",
+      "bronze": "bronze.company_entity_raw",
+      "silver": "silver.company_entity_cleaned",
+      "gold": "gold.dim_date",
+      "type": "dimension_load"
+    },
+    {
+      "source": "source.company_entity",
+      "bronze": "bronze.company_entity_raw",
+      "silver": "silver.company_entity_cleaned",
+      "gold": "gold.fact_raw_trades",
+      "type": "fact_load"
+    },
+    {
+      "source": "source.company_entity",
+      "bronze": "bronze.company_entity_raw",
+      "silver": "silver.company_entity_cleaned",
+      "gold": "gold.fact_trades",
+      "type": "fact_load"
+    },
+    {
+      "source": "source.company_entity",
+      "bronze": "bronze.company_entity_raw",
+      "silver": "silver.company_entity_cleaned",
+      "gold": "gold.fact_trade_events",
+      "type": "fact_load"
+    },
+    {
+      "source": "source.securities",
+      "bronze": "bronze.securities_raw",
+      "silver": "silver.securities_cleaned",
+      "gold": "gold.dim_date",
+      "type": "dimension_load"
+    },
+    {
+      "source": "source.securities",
+      "bronze": "bronze.securities_raw",
+      "silver": "silver.securities_cleaned",
+      "gold": "gold.fact_raw_trades",
+      "type": "fact_load"
+    },
+    {
+      "source": "source.securities",
+      "bronze": "bronze.securities_raw",
+      "silver": "silver.securities_cleaned",
+      "gold": "gold.fact_trades",
+      "type": "fact_load"
+    },
+    {
+      "source": "source.securities",
+      "bronze": "bronze.securities_raw",
+      "silver": "silver.securities_cleaned",
+      "gold": "gold.fact_trade_events",
+      "type": "fact_load"
+    },
+    {
+      "source": "source.credit_ratings",
+      "bronze": "bronze.credit_ratings_raw",
+      "silver": "silver.credit_ratings_cleaned",
+      "gold": "gold.dim_date",
+      "type": "dimension_load"
+    },
+    {
+      "source": "source.credit_ratings",
+      "bronze": "bronze.credit_ratings_raw",
+      "silver": "silver.credit_ratings_cleaned",
+      "gold": "gold.fact_raw_trades",
+      "type": "fact_load"
+    },
+    {
+      "source": "source.credit_ratings",
+      "bronze": "bronze.credit_ratings_raw",
+      "silver": "silver.credit_ratings_cleaned",
+      "gold": "gold.fact_trades",
+      "type": "fact_load"
+    },
+    {
+      "source": "source.credit_ratings",
+      "bronze": "bronze.credit_ratings_raw",
+      "silver": "silver.credit_ratings_cleaned",
+      "gold": "gold.fact_trade_events",
+      "type": "fact_load"
+    },
+    {
+      "source": "source.financials",
+      "bronze": "bronze.financials_raw",
+      "silver": "silver.financials_cleaned",
+      "gold": "gold.dim_date",
+      "type": "dimension_load"
+    },
+    {
+      "source": "source.financials",
+      "bronze": "bronze.financials_raw",
+      "silver": "silver.financials_cleaned",
+      "gold": "gold.fact_raw_trades",
+      "type": "fact_load"
+    },
+    {
+      "source": "source.financials",
+      "bronze": "bronze.financials_raw",
+      "silver": "silver.financials_cleaned",
+      "gold": "gold.fact_trades",
+      "type": "fact_load"
+    },
+    {
+      "source": "source.financials",
+      "bronze": "bronze.financials_raw",
+      "silver": "silver.financials_cleaned",
+      "gold": "gold.fact_trade_events",
+      "type": "fact_load"
+    },
+    {
+      "source": "source.trades",
+      "bronze": "bronze.trades_raw",
+      "silver": "silver.trades_cleaned",
+      "gold": "gold.dim_date",
+      "type": "dimension_load"
+    },
+    {
+      "source": "source.trades",
+      "bronze": "bronze.trades_raw",
+      "silver": "silver.trades_cleaned",
+      "gold": "gold.fact_raw_trades",
+      "type": "fact_load"
+    },
+    {
+      "source": "source.trades",
+      "bronze": "bronze.trades_raw",
+      "silver": "silver.trades_cleaned",
+      "gold": "gold.fact_trades",
+      "type": "fact_load"
+    },
+    {
+      "source": "source.trades",
+      "bronze": "bronze.trades_raw",
+      "silver": "silver.trades_cleaned",
+      "gold": "gold.fact_trade_events",
+      "type": "fact_load"
+    },
+    {
+      "source": "source.counterparties",
+      "bronze": "bronze.counterparties_raw",
+      "silver": "silver.counterparties_cleaned",
+      "gold": "gold.dim_date",
+      "type": "dimension_load"
+    },
+    {
+      "source": "source.counterparties",
+      "bronze": "bronze.counterparties_raw",
+      "silver": "silver.counterparties_cleaned",
+      "gold": "gold.fact_raw_trades",
+      "type": "fact_load"
+    },
+    {
+      "source": "source.counterparties",
+      "bronze": "bronze.counterparties_raw",
+      "silver": "silver.counterparties_cleaned",
+      "gold": "gold.fact_trades",
+      "type": "fact_load"
+    },
+    {
+      "source": "source.counterparties",
+      "bronze": "bronze.counterparties_raw",
+      "silver": "silver.counterparties_cleaned",
+      "gold": "gold.fact_trade_events",
+      "type": "fact_load"
+    },
+    {
+      "source": "source.positions",
+      "bronze": "bronze.positions_raw",
+      "silver": "silver.positions_cleaned",
+      "gold": "gold.dim_date",
+      "type": "dimension_load"
+    },
+    {
+      "source": "source.positions",
+      "bronze": "bronze.positions_raw",
+      "silver": "silver.positions_cleaned",
+      "gold": "gold.fact_raw_trades",
+      "type": "fact_load"
+    },
+    {
+      "source": "source.positions",
+      "bronze": "bronze.positions_raw",
+      "silver": "silver.positions_cleaned",
+      "gold": "gold.fact_trades",
+      "type": "fact_load"
+    },
+    {
+      "source": "source.positions",
+      "bronze": "bronze.positions_raw",
+      "silver": "silver.positions_cleaned",
+      "gold": "gold.fact_trade_events",
+      "type": "fact_load"
+    },
+    {
+      "source": "source.trade_events",
+      "bronze": "bronze.trade_events_raw",
+      "silver": "silver.trade_events_cleaned",
+      "gold": "gold.dim_date",
+      "type": "dimension_load"
+    },
+    {
+      "source": "source.trade_events",
+      "bronze": "bronze.trade_events_raw",
+      "silver": "silver.trade_events_cleaned",
+      "gold": "gold.fact_raw_trades",
+      "type": "fact_load"
+    },
+    {
+      "source": "source.trade_events",
+      "bronze": "bronze.trade_events_raw",
+      "silver": "silver.trade_events_cleaned",
+      "gold": "gold.fact_trades",
+      "type": "fact_load"
+    },
+    {
+      "source": "source.trade_events",
+      "bronze": "bronze.trade_events_raw",
+      "silver": "silver.trade_events_cleaned",
+      "gold": "gold.fact_trade_events",
+      "type": "fact_load"
+    },
+    {
+      "source": "source.legacy_credit_dashboard",
+      "bronze": "bronze.legacy_credit_dashboard_raw",
+      "silver": "silver.legacy_credit_dashboard_cleaned",
+      "gold": "gold.dim_date",
+      "type": "dimension_load"
+    },
+    {
+      "source": "source.legacy_credit_dashboard",
+      "bronze": "bronze.legacy_credit_dashboard_raw",
+      "silver": "silver.legacy_credit_dashboard_cleaned",
+      "gold": "gold.fact_raw_trades",
+      "type": "fact_load"
+    },
+    {
+      "source": "source.legacy_credit_dashboard",
+      "bronze": "bronze.legacy_credit_dashboard_raw",
+      "silver": "silver.legacy_credit_dashboard_cleaned",
+      "gold": "gold.fact_trades",
+      "type": "fact_load"
+    },
+    {
+      "source": "source.legacy_credit_dashboard",
+      "bronze": "bronze.legacy_credit_dashboard_raw",
+      "silver": "silver.legacy_credit_dashboard_cleaned",
+      "gold": "gold.fact_trade_events",
+      "type": "fact_load"
+    },
+    {
+      "source": "source.excel_exposure_upload",
+      "bronze": "bronze.excel_exposure_upload_raw",
+      "silver": "silver.excel_exposure_upload_cleaned",
+      "gold": "gold.dim_date",
+      "type": "dimension_load"
+    },
+    {
+      "source": "source.excel_exposure_upload",
+      "bronze": "bronze.excel_exposure_upload_raw",
+      "silver": "silver.excel_exposure_upload_cleaned",
+      "gold": "gold.fact_raw_trades",
+      "type": "fact_load"
+    },
+    {
+      "source": "source.excel_exposure_upload",
+      "bronze": "bronze.excel_exposure_upload_raw",
+      "silver": "silver.excel_exposure_upload_cleaned",
+      "gold": "gold.fact_trades",
+      "type": "fact_load"
+    },
+    {
+      "source": "source.excel_exposure_upload",
+      "bronze": "bronze.excel_exposure_upload_raw",
+      "silver": "silver.excel_exposure_upload_cleaned",
+      "gold": "gold.fact_trade_events",
+      "type": "fact_load"
+    },
+    {
+      "source": "source.dax_measures",
+      "bronze": "bronze.dax_measures_raw",
+      "silver": "silver.dax_measures_cleaned",
+      "gold": "gold.dim_date",
+      "type": "dimension_load"
+    },
+    {
+      "source": "source.dax_measures",
+      "bronze": "bronze.dax_measures_raw",
+      "silver": "silver.dax_measures_cleaned",
+      "gold": "gold.fact_raw_trades",
+      "type": "fact_load"
+    },
+    {
+      "source": "source.dax_measures",
+      "bronze": "bronze.dax_measures_raw",
+      "silver": "silver.dax_measures_cleaned",
+      "gold": "gold.fact_trades",
+      "type": "fact_load"
+    },
+    {
+      "source": "source.dax_measures",
+      "bronze": "bronze.dax_measures_raw",
+      "silver": "silver.dax_measures_cleaned",
+      "gold": "gold.fact_trade_events",
+      "type": "fact_load"
+    },
+    {
+      "source": "source.model_relationships",
+      "bronze": "bronze.model_relationships_raw",
+      "silver": "silver.model_relationships_cleaned",
+      "gold": "gold.dim_date",
+      "type": "dimension_load"
+    },
+    {
+      "source": "source.model_relationships",
+      "bronze": "bronze.model_relationships_raw",
+      "silver": "silver.model_relationships_cleaned",
+      "gold": "gold.fact_raw_trades",
+      "type": "fact_load"
+    },
+    {
+      "source": "source.model_relationships",
+      "bronze": "bronze.model_relationships_raw",
+      "silver": "silver.model_relationships_cleaned",
+      "gold": "gold.fact_trades",
+      "type": "fact_load"
+    },
+    {
+      "source": "source.model_relationships",
+      "bronze": "bronze.model_relationships_raw",
+      "silver": "silver.model_relationships_cleaned",
+      "gold": "gold.fact_trade_events",
+      "type": "fact_load"
+    }
+  ],
+  "accuracy_metadata": {
+    "validation_approach": "Row count reconciliation + checksum",
+    "tolerance_percent": 0.01,
+    "automated_checks": true
+  },
+  "validity_metadata": {
+    "schema_validation": "Enforce NOT NULL / type checks at Silver",
+    "business_rule_validation": "Apply DQ rules before Gold promotion",
+    "freshness_check": "Monitor ingestion lag vs SLA"
+  }
+}

@@ -1,0 +1,168 @@
+{
+  "use_case_id": "UC-CR-2026-001",
+  "use_case_name": "Credit Exposure Consolidation - S&P Global Integration",
+  "generated_at": "2026-03-24T07:00:00Z",
+  "pipeline_version": "1.2",
+  "lineage_paths": [
+    {
+      "path_id": "LP-001",
+      "name": "Rating Grade to Regulatory Capital",
+      "description": "Full lineage from S&P raw rating through grade mapping to RWA calculation",
+      "hops": 7,
+      "nodes": [
+        "sp_ratings",
+        "rating_grade",
+        "credit_grade_mapping",
+        "credit_grade_internal",
+        "credit_exposure_gold",
+        "regulatory_capital_staging",
+        "regulatory_capital_report"
+      ],
+      "critical": true,
+      "regulatory_dependency": "BCBS 239 Principle 2"
+    },
+    {
+      "path_id": "LP-002",
+      "name": "Exposure to Daily Dashboard",
+      "description": "Net exposure calculation feeding management dashboard",
+      "hops": 5,
+      "nodes": [
+        "core_banking_system",
+        "exposure_positions",
+        "net_exposure_calc",
+        "credit_exposure_gold",
+        "daily_credit_risk_dashboard"
+      ],
+      "critical": false,
+      "regulatory_dependency": null
+    },
+    {
+      "path_id": "LP-003",
+      "name": "Counterparty ID Harmonisation",
+      "description": "3-way LEI match across S&P, Core Banking, and CRM",
+      "hops": 4,
+      "nodes": [
+        "sp_ratings",
+        "core_banking_system",
+        "crm_system",
+        "counterparty_id_harmonisation",
+        "credit_exposure_silver"
+      ],
+      "critical": true,
+      "regulatory_dependency": null
+    }
+  ],
+  "source_systems": [
+    {
+      "system_id": "SRC-001",
+      "name": "S&P Global RatingsXpert",
+      "type": "EXTERNAL_FEED",
+      "ingestion_method": "SFTP_BATCH",
+      "schedule": "daily_0600_utc",
+      "sla_hours": 1.0,
+      "tables": ["sp_ratings", "counterparty_reference"]
+    },
+    {
+      "system_id": "SRC-002",
+      "name": "Core Banking System",
+      "type": "INTERNAL_DATABASE",
+      "ingestion_method": "JDBC",
+      "schedule": "real_time",
+      "sla_hours": 0.25,
+      "tables": ["exposure_positions", "collateral_register"]
+    },
+    {
+      "system_id": "SRC-003",
+      "name": "CRM System",
+      "type": "INTERNAL_API",
+      "ingestion_method": "REST_API",
+      "schedule": "hourly",
+      "sla_hours": 2.0,
+      "tables": ["crm_accounts"]
+    }
+  ],
+  "target_tables": [
+    {
+      "table_id": "TGT-001",
+      "schema": "silver",
+      "name": "credit_exposure_silver",
+      "layer": "SILVER",
+      "row_count_estimate": 45000,
+      "refresh_frequency": "DAILY",
+      "consumers": ["credit_exposure_gold"]
+    },
+    {
+      "table_id": "TGT-002",
+      "schema": "gold",
+      "name": "credit_exposure_gold",
+      "layer": "GOLD",
+      "row_count_estimate": 12000,
+      "refresh_frequency": "DAILY",
+      "consumers": [
+        "daily_credit_risk_dashboard",
+        "credit_portfolio_outlook",
+        "regulatory_capital_staging"
+      ]
+    },
+    {
+      "table_id": "TGT-003",
+      "schema": "gold",
+      "name": "regulatory_capital_staging",
+      "layer": "GOLD",
+      "row_count_estimate": 12000,
+      "refresh_frequency": "DAILY",
+      "consumers": ["regulatory_capital_report"]
+    }
+  ],
+  "dq_rules": [
+    {
+      "rule_id": "DQ-001",
+      "name": "Rating Grade Not Null",
+      "column": "rating_grade",
+      "type": "NULL_CHECK",
+      "severity": "HIGH",
+      "pass_threshold_pct": 100.0
+    },
+    {
+      "rule_id": "DQ-002",
+      "name": "Net Exposure Not Null",
+      "column": "net_exposure",
+      "type": "NULL_CHECK",
+      "severity": "CRITICAL",
+      "pass_threshold_pct": 100.0
+    },
+    {
+      "rule_id": "DQ-003",
+      "name": "Net Exposure Range Check",
+      "column": "net_exposure",
+      "type": "RANGE_CHECK",
+      "rule": "net_exposure BETWEEN -10000000000 AND 10000000000",
+      "severity": "CRITICAL",
+      "pass_threshold_pct": 99.9
+    },
+    {
+      "rule_id": "DQ-004",
+      "name": "Counterparty Referential Integrity",
+      "column": "counterparty_id",
+      "type": "REFERENTIAL_INTEGRITY",
+      "severity": "HIGH",
+      "pass_threshold_pct": 97.4
+    },
+    {
+      "rule_id": "DQ-005",
+      "name": "Data Freshness",
+      "column": "_ingested_at",
+      "type": "FRESHNESS_CHECK",
+      "rule": "age < 26 hours",
+      "severity": "HIGH",
+      "pass_threshold_pct": 100.0
+    }
+  ],
+  "impact_summary": {
+    "total_downstream_reports": 3,
+    "impacted_business_units": ["Credit Risk Management", "Finance & Regulatory Reporting", "Executive Credit Committee"],
+    "regulatory_frameworks": ["BCBS 239", "Basel III"],
+    "estimated_users": 45,
+    "criticality": "TIER_1_REGULATORY"
+  }
+}

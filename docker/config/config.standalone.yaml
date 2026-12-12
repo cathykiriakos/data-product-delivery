@@ -1,0 +1,58 @@
+# NiData Standalone Configuration
+# Override configuration for platform-agnostic Docker deployments
+
+# Platform Configuration - STANDALONE MODE
+platform:
+  type: "standalone"  # Standalone deployment (not Databricks)
+  version: "2.0"
+
+# PostgreSQL Database Configuration (instead of Unity Catalog)
+# Database connection is configured via DATABASE_URL environment variable
+# Example: postgresql://nidata:password@postgres:5432/nidata
+
+# Application Settings
+application:
+  name: "NiData"
+  page_title: "NiData - Data Ingestion Use Case Capture"
+  page_icon: "🎯"
+  session_timeout: 3600  # seconds (1 hour)
+  auto_save_interval: 30  # seconds
+
+  # File upload settings
+  file_upload:
+    max_size_mb: 100
+    allowed_types: ['pdf', 'docx', 'xlsx', 'png', 'jpg', 'csv', 'txt']
+
+  # Pagination
+  pagination:
+    default_page_size: 50
+    max_page_size: 200
+
+  # Cache
+  cache_ttl: 300  # seconds (5 minutes)
+
+# CSV Bulk Loader Settings
+csv_loader:
+  batch_size: 1000
+  max_retries: 3
+  retry_delay: 2  # seconds
+
+# Logging Configuration
+logging:
+  level: "INFO"
+  format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+
+# Agent Configuration (LLM models for agent orchestration)
+agents:
+  default_model: "gpt-4"
+  temperature: 0.7
+  max_tokens: 2000
+
+# Notifications (optional)
+notifications:
+  enabled: false  # Enable when ready
+
+# Security
+security:
+  secret_scope: "nidata_secrets"  # Not used in standalone mode
+  enable_rbac: false  # Not available in standalone mode
