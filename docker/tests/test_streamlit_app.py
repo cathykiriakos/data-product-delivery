@@ -34,7 +34,7 @@ class TestStreamlitApp:
         """Test that streamlit_app.py has valid Python syntax"""
         app_file = Path(__file__).parent.parent / 'app' / 'streamlit_app.py'
 
-        with open(app_file, 'r') as f:
+        with open(app_file, 'r', encoding='utf-8') as f:
             code = f.read()
 
         try:
@@ -47,7 +47,7 @@ class TestStreamlitApp:
         """Test that streamlit app uses NiData branding"""
         app_file = Path(__file__).parent.parent / 'app' / 'streamlit_app.py'
 
-        with open(app_file, 'r') as f:
+        with open(app_file, 'r', encoding='utf-8') as f:
             content = f.read()
 
         assert 'NiData' in content, "NiData branding not found in streamlit_app.py"
@@ -59,7 +59,7 @@ class TestStreamlitApp:
         """Test that Dockerfile.streamlit creates streamlit config"""
         dockerfile = Path(__file__).parent.parent / 'docker' / 'Dockerfile.streamlit'
 
-        with open(dockerfile, 'r') as f:
+        with open(dockerfile, 'r', encoding='utf-8') as f:
             content = f.read()
 
         assert '.streamlit/config.toml' in content, "Streamlit config not created in Dockerfile"

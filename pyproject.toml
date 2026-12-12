@@ -1,0 +1,37 @@
+[tool.pytest.ini_options]
+testpaths = ["tests", "docker/tests"]
+norecursedirs = [
+    ".git",
+    "output",
+    "docker/output",
+    "docker/artifacts",
+    "databricks/volumes",
+    "tests/fixtures",
+]
+markers = [
+    "databricks: requires a live Databricks workspace",
+    "postgres: requires the Compose PostgreSQL database",
+    "asyncio: asynchronous test (needs pytest-asyncio)",
+    "slow: long-running test",
+]
+addopts = "-ra"
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+# Legacy modules are not linted until they move into the shared package or are
+# deleted. Never auto-fix them: several rely on try/except import flags.
+extend-exclude = [
+    "docker",
+    "databricks",
+    "output",
+    "pitchbook",
+    "tests/stress",
+    "tests/e2e",
+    "tests/e2e_databricks",
+    "tests/run_databricks_e2e.py",
+    "tests/databricks_autorun.py",
+]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]

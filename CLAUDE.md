@@ -1,140 +1,114 @@
 # CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+Guidance for Claude Code when working in this repository.
 
-## What This Project Does
+## What this project is
 
-NiData is an enterprise AI platform that automates data ingestion requirements capture. It provides **two independent deployment targets** sharing the same business logic:
+An agentic delivery platform for data products. A user describes a data product in a Streamlit wizard, and a seven-agent pipeline produces a requirements summary, DDL, a test suite, SDLC artifacts and lineage metadata.
 
-- **`docker/`** — Platform-agnostic, PostgreSQL-backed, Docker Compose deployment
-- **`databricks/`** — Cloud-native, Unity Catalog (Delta Lake) deployment
+The repository is being refactored from a banking governance model to a university operating model. The plan is `docs/plans/2026-12-12-0945-refactor-university-delivery-platform-plan.md`. Read its Goal Capsule and the active unit before changing code.
 
-Always confirm which deployment target is in scope before making changes. SQL syntax and configuration differ significantly between the two (see `SOLUTION_ARCHITECTURE.md`).
+Two deployment targets share the business logic:
 
-## Development Commands
+- `docker/`: PostgreSQL, Docker Compose. This is the primary development target.
+- `databricks/`: Unity Catalog (Delta Lake).
 
-### Docker Deployment (primary for local dev)
+Confirm which target is in scope before making changes. SQL syntax and configuration differ between the two (see `SOLUTION_ARCHITECTURE.md`).
 
-```bash
-# Start all services
-cd docker
-docker-compose -f docker/docker-compose.yml up -d
+## How work is done here: Plan, Work, Review, Compound
 
-# Rebuild after dependency/code changes
-docker-compose -f docker/docker-compose.yml up -d --build
+Every change belongs to one slice (U1 to U14 in the plan). One slice at a time.
 
-# Run Streamlit locally without Docker
-cd docker
-pip install -r requirements.txt
-streamlit run app/streamlit_app.py
+1. **Plan.** The slice's unit in the plan names its goal, files and test scenarios.
+2. **Work.** Write tests alongside the code. Keep the Docker build runnable.
+3. **Review.** Run every check under Commands. Confirm the diff holds no dead code, no broken reference on either target, and no banking term outside the allowlist.
+4. **Compound.** Update this file with any new rule, command or anti-pattern. Add a decision record under `docs/adr/` for any decision made. Add a regression test for any failure found. Update `docs/program-management/banking-removal-ledger.md`.
 
-# Run the 7-agent delivery pipeline via CLI
-python docker/app/multi_agent_delivery.py --use-case-id UC-2026-001 --use-case-file data.json --platform standalone
-```
+Stop and ask before a slice that deletes tracked files (U5, U8, U9, U12).
 
-### Testing
+## Commands
 
 ```bash
-# Run all tests (from repo root)
-python tests/run_all_tests.py
+# Tests and lint, from the repo root. These run in CI on Python 3.11.
+pip install -r requirements-test.txt
+python -m pytest
+python -m ruff check .
 
-# Run pytest directly (from docker/tests)
-cd docker
-pytest tests/
+# Regenerate the characterization snapshot after an intended behavior change
+UPDATE_SNAPSHOTS=1 python -m pytest tests/unit
 
-# Run with coverage
-pytest --cov=app tests/
+# Docker target, from docker/docker
+docker compose up -d
+docker compose up -d --build
 
-# E2E tests (Playwright required)
-# Tests are in tests/e2e/test_credit_risk_ui.py
-# Set NIDATA_URL env var to override default http://localhost:8501
+# Seven-agent pipeline from the CLI, from docker/app
+python multi_agent_delivery.py --use-case-id UC-2026-001 --use-case-file data.json --platform postgresql
 ```
 
-### Environment Setup
+`--platform` accepts `databricks`, `postgresql` or `generic`. It does not accept `standalone`.
 
-```bash
-# Copy env template
-cp docker/config/.env.example docker/config/.env
-# Edit .env with DATABASE_URL, ANTHROPIC_API_KEY, OPENAI_API_KEY, etc.
-```
+The pipeline needs only the standard library and PyYAML, so the unit tests run without the full `docker/requirements.txt`. Tests that need Streamlit, pandas, Playwright or a Databricks workspace skip and say why.
 
-## Architecture
+## What the code does today
 
-### Application Layer (`docker/app/`)
+This section is the audited state as of 2026-12-12. Earlier documentation claimed more than the code does. Correct this section whenever a slice changes it.
 
-Two agent pipelines coexist:
+**The seven-agent delivery pipeline is the product.** `docker/app/multi_agent_delivery.py` runs Assessment and Discovery, Data Architect, Data Modeling, Senior Data Engineering, Quality Engineering, BSA, and Review and Summary in sequence, passing a `DeliveryContext`. The agents are deterministic Python. There is one optional Claude call per agent whose output is merged without a schema check. It does not run in the Streamlit image, because the prompt directory is not at the path the code reads.
 
-**Legacy 8-agent BI-enhanced pipeline** (via `agent_orchestration.py` + `bi_enhanced_orchestration.py`):
-- `BaseAgent` / `AgentOrchestrator` — abstract base + execution framework with cost tracking, retry, DB logging
-- `bi_enhanced_agents.py` — 8 specialized agents: Requirements Analyzer, Architecture Designer, Code Generator, Test Case Generator, Documentation Generator, Quality Validator, Lineage Mapper, Impact Analyzer
-- `bi_enhanced_orchestration.py` — LangGraph-style workflow coordinating the 8 agents
-- Agents read system prompts from `docker/prompts/*.txt`
+**The legacy eight-agent pipeline makes no model calls.** `agent_orchestration.py`, `bi_enhanced_agents.py` and `bi_enhanced_orchestration.py` build prompts and discard them. The generic LLM path raises `NotImplementedError`. There is no LangGraph. It is scheduled for removal in U12.
 
-**7-agent delivery pipeline** (`multi_agent_delivery.py`):
-- Sequential chain: Assessment & Discovery → Data Architect → Data Modeling → Senior Data Engineering → Quality Engineering → BSA → Review & Summary
-- Each agent passes vetted context to the next via `DeliveryContext` dataclass
-- `artifact_formatter.py` — converts agent output into SQL DDL, pytest suites, and Markdown (written to `docker/output/{use_case_id}/`)
-- `feedback_loop.py` — records misses/failures to improve future runs (file-based or Unity Catalog)
-- `streamlit_artifact_viewer.py` — tabbed Streamlit viewer for delivery artifacts, integrated into main app via sidebar
-- Agents read system prompts from `docker/prompts/*.txt` (separate set from legacy)
+**There are three copies of the orchestration loop.** `MultiAgentDeliveryOrchestrator.execute`, an inline copy in `streamlit_artifact_viewer.py` (the one the UI runs, which skips validation and feedback recording), and one in `demo_runner.py`. U3 replaces them with one.
 
-### Supporting Modules
+**The wizard saves nothing.** `save_to_unity_catalog` in `streamlit_app.py` is `pass`, and PostgreSQL mode writes a JSON file. The pipeline reads tables the wizard never writes. U6 and U7 fix this.
 
-- `schema_setup.py` — creates/migrates 26+ database tables; supports both Databricks Unity Catalog and PostgreSQL
-- `csv_bulk_loader.py` — validates and bulk-loads CSV data into tables
-- `streamlit_app.py` — 9-step wizard UI; uses `st.session_state` heavily; calls `utils/error_manager.py` for centralized error notifications
-- `intake_validator.py` / `intake_gate_integration.py` — validates use case forms with PK/FK checks at application level (Unity Catalog constraints are declarative only)
-- `graph_query_layer.py` — multi-hop knowledge graph traversal (up to 5 hops) for impact analysis
-- `bi_parser_utility.py` — parses Tableau TWB/TWBX files and Power BI DAX measures
-- `bi_database_connectors.py` — direct database connectors for Tableau PostgreSQL (port 8060) and Power BI XMLA endpoint
-- `utils/error_manager.py` — singleton `ErrorManager`; use `get_error_manager()` to access; every method is self-healing via `_ensure_initialized()` to handle new Streamlit sessions
+**PostgreSQL plumbing is stubbed.** `schema_setup.py` raises `NotImplementedError` for PostgreSQL, `csv_bulk_loader.py` has `pass` in its load path, and graph persistence in `graph_query_layer.py` is `pass` but returns `True`.
 
-### Configuration
+**Nothing is validated.** Pydantic is pinned and never imported. Generated SQL is not parsed. Two known defects are pinned as expected failures in `tests/unit/test_artifact_formatter_characterization.py`.
 
-```
-docker/config/config.yaml          # Base config (platform, database, agents, delivery_agents, tableau, features)
-docker/config/config.dev.yaml      # Dev overrides
-docker/config/config.prod.yaml     # Prod overrides
-docker/config/config.standalone.yaml  # Standalone (non-Databricks) overrides
-docker/config/.env                 # Secrets and env-specific values (not committed)
-```
+**The intake gate is not wired in.** `intake_validator.py`, `completion_scorer.py`, `gatekeeper_summary.py`, `intake_gate_integration.py`, `admin_override.py` and `intake_gate_config.py` are imported by no entrypoint. U5 deletes them.
 
-Config hierarchy: `config.yaml` → `config.{environment}.yaml` → environment variables → secrets.
+**Schemas have drifted.** PostgreSQL defines 70 tables across `docker/docker/schema.sql` and `bi_metadata_schema.sql` (the second file is never applied). Unity Catalog defines 44. They share 38.
 
-The `DEPLOYMENT_MODE` / `PLATFORM_TYPE` env var switches behavior between `databricks` and `standalone`. Agent model defaults to `databricks-meta-llama-3-3-70b-instruct`; override in config for OpenAI or Anthropic.
+**The two targets run different pipelines.** The Docker UI runs the seven-agent pipeline. Databricks notebook 05 runs the legacy pipeline by importing modules that exist only under `docker/app`.
 
-### Docker Services (`docker/docker/docker-compose.yml`)
+## Architecture rules
+
+- **Deterministic first.** The pipeline must produce complete artifacts with no model call. Model output is never merged without validation.
+- **One definition per fact.** If the same table, prompt or rule exists in two places, one of them will drift. Prefer deleting the copy to syncing it.
+- **Platform branching.** Code reads the platform from config or the `DEPLOYMENT_MODE` / `PLATFORM_TYPE` variables. Do not hardcode either path. Four vocabularies exist today (`databricks`, `generic`, `postgresql`, `standalone`). U6 collapses them to two.
+- **Error manager.** `get_error_manager()` in `utils/error_manager.py` returns a module-level singleton. Every method that touches `st.session_state` calls `_ensure_initialized()`, because the singleton outlives a Streamlit session and `session_state` does not.
+- **Artifacts** are written to `<output_dir>/<use_case_id>/` with `sql/`, `tests/` and `metadata/` subfolders, plus `delivery_summary.md` and `sdlc_artifacts.md`.
+
+## University governance constraints
+
+- Nothing blocks a prototype. Governance checks advise in the Sandbox tier and block only promotion to Managed.
+- The platform records FERPA, IRB and data use agreement facts and routes people to the privacy office or the IRB. It makes no legal determination, and no generated text may read as a clearance.
+- Do not add approver assignment, multi-stage sign-off, admin override, or derivation of regulatory standards from a business domain.
+- Do not introduce banking regulatory vocabulary. Every banking-era item is tracked in `docs/program-management/banking-removal-ledger.md`.
+
+The operating model and its source frameworks are in `docs/program-management/university-operating-model.md`.
+
+## Testing rules and anti-patterns
+
+- A test must fail when the thing it checks is broken. Do not `return True` or `return False` from a test, and do not catch an exception and return. Use `assert`.
+- Do not edit `sys.path` in a test. The root `conftest.py` puts `docker/app` on the path.
+- Do not open files relative to the working directory, and always pass `encoding="utf-8"`. The suite must pass on Windows and Linux.
+- Do not commit generated output. `output/` is ignored. Committed files named `test_*.py` under an output folder break collection.
+- Legacy modules under `docker/app` and `databricks/app` are excluded from `ruff`. Never auto-fix them: several use `try/except ImportError` flags, and removing an "unused" import changes behavior.
+- Do not wrap an import in `try/except ImportError` to set an availability flag in new code. It hides real import errors.
+- A strict expected failure that starts passing fails the suite. Convert it to a normal test in the slice that fixes the defect.
+
+## Docker services (`docker/docker/docker-compose.yml`)
 
 | Service | Port | Purpose |
 |---------|------|---------|
-| `postgres` | 5432 | PostgreSQL (auto-initialized with `schema.sql`) |
+| `postgres` | 5432 | PostgreSQL, initialized from `schema.sql` on an empty volume only |
 | `streamlit-app` | 8501 | Main web UI |
-| `agent-orchestrator` | — | Long-running container for manual agent execution |
-| `schema-setup` | — | One-shot schema migration |
-| `adminer` | 8080 | DB management UI |
+| `agent-orchestrator` | none | Long-running container for manual agent execution |
+| `schema-setup` | none | One-shot schema setup. Broken today: it passes `--environment standalone`, which the script rejects |
+| `adminer` | 8080 | Database management UI |
 | `nginx` | 80/443 | Reverse proxy (profile: `production`) |
-| `tableau-integration` | — | Optional Tableau connector (profile: `tableau`) |
-
-### Database Schema
-
-- Core tables in `docker/docker/schema.sql` (26 tables: `use_case_master`, `functional_requirements`, `source_systems`, `source_tables`, etc.)
-- BI metadata tables in `docker/docker/bi_metadata_schema.sql` (bi_workbooks, bi_calculated_fields, graph_nodes, graph_edges, pii_detection_results, etc.)
-
-### Databricks Solution (`databricks/`)
-
-Mirrors the Docker solution but uses:
-- Unity Catalog DDL (`USING DELTA`, `TBLPROPERTIES`, no enforced FK constraints)
-- Databricks Foundation Model endpoints
-- Databricks Volumes instead of local filesystem paths
-- Databricks secrets instead of `.env` files
-- Notebooks in `databricks/notebooks/` as primary entrypoints
-
-## Key Patterns
-
-- **Error Manager singleton**: `get_error_manager()` returns a module-level singleton. Use `_ensure_initialized()` guard in every method that touches `st.session_state` — this is required because the singleton persists across Streamlit page loads but `session_state` does not.
-- **Prompt files**: Agent system prompts live in `docker/prompts/*.txt`. The 8-agent legacy pipeline and 7-agent delivery pipeline use different prompt files from the same directory.
-- **Artifact output**: Delivery pipeline writes to `docker/output/{use_case_id}/sql/`, `tests/`, `metadata/`, with `delivery_summary.md` and `sdlc_artifacts.md` at the use-case root.
-- **Platform detection**: Code checks `config['platform']['type']` (or `DEPLOYMENT_MODE` env var) to branch between Databricks and standalone behavior. Avoid hardcoding either path.
+| `tableau-integration` | none | Optional Tableau connector (profile: `tableau`) |
 
 ## Cross-Domain Agent RACI
 

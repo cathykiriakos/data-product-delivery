@@ -158,7 +158,7 @@ if [ "$SYNTAX_OK" = true ] && [ "$IMPORTS_OK" = true ]; then
     echo "✨ All quick tests passed!"
     echo ""
     echo "Next steps:"
-    echo "  1. Run comprehensive tests: python tests/run_all_tests.py"
+    echo "  1. Run comprehensive tests: python -m pytest"
     echo "  2. Start Streamlit app: streamlit run streamlit_app.py"
     echo "  3. See TESTING_GUIDE_VSCODE.md for more tests"
     exit 0
@@ -168,6 +168,6 @@ else
     echo "Troubleshooting:"
     echo "  1. Install dependencies: pip install -r requirements.txt"
     echo "  2. Check for syntax errors in Python files"
-    echo "  3. Run: python tests/run_all_tests.py for detailed info"
+    echo "  3. Run: python -m pytest for detailed info"
     exit 1
 fi

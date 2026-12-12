@@ -205,3 +205,13 @@ cython_debug/
 marimo/_static/
 marimo/_lsp/
 __marimo__/
+
+# Project: generated output and local state
+/output/
+/docker/output/_feedback_loop/
+/docker/logs/*
+!/docker/logs/.gitkeep
+/logs/
+use_case_*.json
+*.mp4
+.claude/settings.local.json
