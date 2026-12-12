@@ -14,8 +14,6 @@ import pytest
 # module name -> third-party packages it needs at import time
 MODULES = {
     "agent_orchestration": ["yaml"],
-    "artifact_formatter": [],
-    "feedback_loop": [],
     "multi_agent_delivery": ["yaml"],
     "agent_knowledge_graph": [],
     "graph_query_layer": [],

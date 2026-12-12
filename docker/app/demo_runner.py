@@ -25,6 +25,17 @@ from datetime import datetime
 from pathlib import Path
 from typing import Dict, List, Optional, Any
 
+import _bootstrap  # noqa: F401  (makes nidata importable from a checkout)
+
+from nidata.pipeline import DELIVERY_AGENTS, iter_pipeline
+from nidata.pipeline.events import (
+    AgentFailed,
+    AgentFinished,
+    AgentStarted,
+    ArtifactsWritten,
+    PipelineFinished,
+)
+
 
 # ---------------------------------------------------------------------------
 # Logging setup — pretty terminal output
@@ -165,9 +176,8 @@ def _print_agent_start(idx: int, total: int, display: str):
     print(f"  {BOLD}Running:{RESET} {display}...", end="", flush=True)
 
 
-def _print_agent_done(display: str, elapsed: float, claude_enhanced: bool):
-    tag = f"  {DIM}(Claude-enhanced){RESET}" if claude_enhanced else ""
-    print(f"\r  {GREEN}✓ DONE{RESET}   {display} ({elapsed:.1f}s){tag}   ")
+def _print_agent_done(display: str, elapsed: float):
+    print(f"\r  {GREEN}✓ DONE{RESET}   {display} ({elapsed:.1f}s)   ")
 
 
 def _print_agent_fail(display: str, error: str):
@@ -252,90 +262,42 @@ def main():
 
     _print_header(use_case_id, use_case_name, source_label)
 
-    # --- Import orchestrator ---
-    try:
-        from multi_agent_delivery import (
-            MultiAgentDeliveryOrchestrator,
-            DELIVERY_AGENTS,
-            DeliveryContext,
-            DeliveryState,
-            MissCategory,
-            MissSeverity,
-        )
-    except ImportError as e:
-        print(f"{RED}Import error: {e}{RESET}")
-        sys.exit(1)
+    # --- Run the pipeline, printing each event ---
+    total_agents = len(DELIVERY_AGENTS)
+    started_at = time.monotonic()
+    artifacts_manifest: dict = {}
+    result = None
 
-    import uuid as _uuid
-
-    orchestrator = MultiAgentDeliveryOrchestrator(
-        config={},
+    for event in iter_pipeline(
+        use_case_id,
+        use_case_data,
         platform=args.platform,
         output_dir=args.output_dir,
-    )
-
-    claude_status = "enabled" if orchestrator.claude else "not configured (deterministic mode)"
-    print(f"  Claude API : {CYAN}{claude_status}{RESET}")
-    print()
-
-    # --- Build context manually for step-by-step progress ---
-    workflow_id = str(_uuid.uuid4())
-    orchestrator.workflow_id = workflow_id
-    orchestrator.feedback.load_from_file(use_case_id)
-
-    context = DeliveryContext(
-        workflow_id=workflow_id,
-        use_case_id=use_case_id,
-        state=DeliveryState.INITIALIZED,
-        use_case_data=use_case_data,
-        bi_metadata={},
-        started_at=datetime.now().isoformat(),
-    )
-
-    total_agents = len(DELIVERY_AGENTS)
-    pipeline_ok = True
-
-    for idx, agent_def in enumerate(DELIVERY_AGENTS, 1):
-        agent_name = agent_def["name"]
-        display    = agent_def["display"]
-        target_state = agent_def["state_on_complete"]
-
-        _print_agent_start(idx, total_agents, display)
-        t0 = time.monotonic()
-
-        try:
-            agent_obj = orchestrator.agents[agent_name]
-            output = agent_obj.execute(context, orchestrator.config)
-            output = orchestrator._call_claude(agent_name, output, context)
-            context.agent_outputs[agent_name] = output
-            context.state = target_state
-            elapsed = time.monotonic() - t0
-            _print_agent_done(display, elapsed, bool(output.get("_claude_enhanced")))
-        except Exception as e:
-            _print_agent_fail(display, str(e))
-            context.errors.append(f"{display}: {str(e)}")
-            context.state = DeliveryState.FAILED
-            pipeline_ok = False
-            break
+    ):
+        if isinstance(event, AgentStarted):
+            _print_agent_start(event.index, total_agents, event.display)
+            started_at = time.monotonic()
+        elif isinstance(event, AgentFinished):
+            _print_agent_done(event.display, time.monotonic() - started_at)
+        elif isinstance(event, AgentFailed):
+            _print_agent_fail(event.display, event.error)
+        elif isinstance(event, ArtifactsWritten):
+            artifacts_manifest = event.manifest
+        elif isinstance(event, PipelineFinished):
+            result = event.result
 
     # --- Final progress bar ---
-    print(f"  {_bar(1.0 if pipeline_ok else (total_agents - 1) / total_agents)}  {total_agents}/{total_agents}")
+    done = len(result.state.agent_outputs)
+    print(f"  {_bar(done / total_agents)}  {done}/{total_agents}")
     print()
 
-    if not pipeline_ok:
+    if not result.completed:
         print(f"{RED}Pipeline FAILED:{RESET}")
-        for err in context.errors:
-            print(f"  • {err}")
+        for err in result.state.errors:
+            print(f"  \u2022 {err}")
         sys.exit(1)
 
-    # --- Generate artifacts ---
-    print(f"  Generating artifacts...", end="", flush=True)
-    t0 = time.monotonic()
-    artifacts_manifest = orchestrator._generate_artifacts(context)
-    context.state = DeliveryState.COMPLETED
-    context.completed_at = datetime.now().isoformat()
-    elapsed = time.monotonic() - t0
-    print(f"\r  {GREEN}✓{RESET} Artifacts generated ({elapsed:.1f}s)   ")
+    print(f"  {GREEN}\u2713{RESET} Artifacts generated")
 
     _print_artifact_manifest(artifacts_manifest, args.output_dir, use_case_id)
 

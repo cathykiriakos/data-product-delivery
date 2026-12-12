@@ -13,20 +13,20 @@ import re
 from pathlib import Path
 
 import pytest
-from multi_agent_delivery import MultiAgentDeliveryOrchestrator
+
+from nidata.pipeline import run_pipeline
 
 
 @pytest.fixture(autouse=True)
-def _offline(monkeypatch, in_tmp_cwd):
-    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+def _in_tmp(in_tmp_cwd):
+    """Artifacts are written relative to the working directory."""
 
 
 def _artifacts(use_case: dict, platform: str) -> dict[str, str]:
-    orchestrator = MultiAgentDeliveryOrchestrator(config={}, platform=platform, output_dir="out")
-    results = orchestrator.execute(use_case["use_case_id"], use_case)
+    result = run_pipeline(use_case["use_case_id"], use_case, platform=platform, output_dir="out")
     return {
         f["filename"]: Path(f["path"]).read_text(encoding="utf-8")
-        for f in results["artifacts"]["files"]
+        for f in result.artifacts["files"]
     }
 
 

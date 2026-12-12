@@ -9,21 +9,25 @@ When an agent fails validation or a user provides feedback, the system:
 3. Provides structured improvement signals for future iterations
 
 Supports both Databricks (Unity Catalog) and generic (PostgreSQL / file) backends.
+
+The clock and the identifier source are injected so a run is repeatable.
+Moved from docker/app/feedback_loop.py in slice U3.
 """
 
 import json
+import logging
 import os
 import uuid
-import logging
+from collections.abc import Callable
+from dataclasses import asdict, dataclass
 from datetime import datetime
-from typing import Dict, List, Optional, Any
-from dataclasses import dataclass, field, asdict
-from enum import Enum
+from enum import StrEnum
+from typing import Any
 
 logger = logging.getLogger(__name__)
 
 
-class MissCategory(str, Enum):
+class MissCategory(StrEnum):
     """Categories of misses detected by the feedback loop."""
     VALIDATION_FAILURE = "VALIDATION_FAILURE"
     INCOMPLETE_REQUIREMENT = "INCOMPLETE_REQUIREMENT"
@@ -37,7 +41,7 @@ class MissCategory(str, Enum):
     SDLC_GAP = "SDLC_GAP"
 
 
-class MissSeverity(str, Enum):
+class MissSeverity(StrEnum):
     CRITICAL = "CRITICAL"
     HIGH = "HIGH"
     MEDIUM = "MEDIUM"
@@ -62,10 +66,10 @@ class MissRecord:
     user_feedback: str = ""
     created_at: str = ""
     resolved: bool = False
-    resolved_at: Optional[str] = None
+    resolved_at: str | None = None
     resolution_notes: str = ""
 
-    def to_dict(self) -> Dict:
+    def to_dict(self) -> dict:
         return asdict(self)
 
 
@@ -76,13 +80,23 @@ class FeedbackLoop:
     Records, queries, and summarises miss events across the multi-agent pipeline.
     """
 
-    def __init__(self, config: Dict[str, Any], platform: str = "generic"):
+    def __init__(
+        self,
+        config: dict[str, Any],
+        platform: str = "generic",
+        *,
+        clock: Callable[[], datetime] = datetime.now,
+        new_id: Callable[[], str] | None = None,
+        storage_dir: str | None = None,
+    ):
         self.config = config
         self.platform = platform
-        self.records: List[MissRecord] = []
+        self.records: list[MissRecord] = []
+        self._clock = clock
+        self._new_id = new_id or (lambda: uuid.uuid4().hex)
 
         # File-based storage path
-        self.storage_dir = os.path.join("output", "_feedback_loop")
+        self.storage_dir = storage_dir or os.path.join("output", "_feedback_loop")
         os.makedirs(self.storage_dir, exist_ok=True)
 
         # Databricks
@@ -110,7 +124,7 @@ class FeedbackLoop:
     ) -> MissRecord:
         """Record a new miss event."""
         record = MissRecord(
-            miss_id=f"MISS_{uuid.uuid4().hex[:12].upper()}",
+            miss_id=f"MISS_{self._new_id().replace('-', '')[-12:].upper()}",
             workflow_id=workflow_id,
             use_case_id=use_case_id,
             agent_name=agent_name,
@@ -122,7 +136,7 @@ class FeedbackLoop:
             root_cause=root_cause,
             remediation=remediation,
             user_feedback=user_feedback,
-            created_at=datetime.now().isoformat(),
+            created_at=self._clock().isoformat(),
         )
         self.records.append(record)
         self._persist_record(record)
@@ -182,7 +196,7 @@ class FeedbackLoop:
         for rec in self.records:
             if rec.miss_id == miss_id:
                 rec.resolved = True
-                rec.resolved_at = datetime.now().isoformat()
+                rec.resolved_at = self._clock().isoformat()
                 rec.resolution_notes = resolution_notes
                 self._persist_record(rec)
                 logger.info(f"Miss resolved: {miss_id}")
@@ -193,24 +207,24 @@ class FeedbackLoop:
     # Querying
     # -------------------------------------------------------------------------
 
-    def get_misses_by_use_case(self, use_case_id: str) -> List[MissRecord]:
+    def get_misses_by_use_case(self, use_case_id: str) -> list[MissRecord]:
         return [r for r in self.records if r.use_case_id == use_case_id]
 
-    def get_misses_by_agent(self, agent_name: str) -> List[MissRecord]:
+    def get_misses_by_agent(self, agent_name: str) -> list[MissRecord]:
         return [r for r in self.records if r.agent_name == agent_name]
 
-    def get_unresolved_misses(self) -> List[MissRecord]:
+    def get_unresolved_misses(self) -> list[MissRecord]:
         return [r for r in self.records if not r.resolved]
 
-    def get_miss_summary(self, use_case_id: Optional[str] = None) -> Dict[str, Any]:
+    def get_miss_summary(self, use_case_id: str | None = None) -> dict[str, Any]:
         """Generate a summary of all misses, optionally filtered by use case."""
         subset = self.records
         if use_case_id:
             subset = [r for r in subset if r.use_case_id == use_case_id]
 
-        by_category: Dict[str, int] = {}
-        by_agent: Dict[str, int] = {}
-        by_severity: Dict[str, int] = {}
+        by_category: dict[str, int] = {}
+        by_agent: dict[str, int] = {}
+        by_severity: dict[str, int] = {}
         unresolved = 0
 
         for r in subset:
@@ -233,7 +247,7 @@ class FeedbackLoop:
     # Agent context injection
     # -------------------------------------------------------------------------
 
-    def get_improvement_context(self, agent_name: str, use_case_id: str) -> Dict[str, Any]:
+    def get_improvement_context(self, agent_name: str, use_case_id: str) -> dict[str, Any]:
         """
         Build an improvement context for an agent based on historical misses.
 
@@ -255,10 +269,10 @@ class FeedbackLoop:
             "total_historical_misses": len(historical_misses),
         }
 
-    def _extract_patterns(self, misses: List[MissRecord]) -> List[str]:
+    def _extract_patterns(self, misses: list[MissRecord]) -> list[str]:
         """Extract recurring patterns from historical misses."""
-        patterns: List[str] = []
-        category_counts: Dict[str, int] = {}
+        patterns: list[str] = []
+        category_counts: dict[str, int] = {}
         for m in misses:
             category_counts[m.category] = category_counts.get(m.category, 0) + 1
 
@@ -281,7 +295,7 @@ class FeedbackLoop:
     def _persist_to_file(self, record: MissRecord):
         """Append miss record to JSONL file."""
         filepath = os.path.join(self.storage_dir, f"misses_{record.use_case_id}.jsonl")
-        with open(filepath, "a") as f:
+        with open(filepath, "a", encoding="utf-8") as f:
             f.write(json.dumps(record.to_dict()) + "\n")
 
     def _persist_to_unity_catalog(self, record: MissRecord):
@@ -289,7 +303,10 @@ class FeedbackLoop:
         try:
             from pyspark.sql import SparkSession
             from pyspark.sql.types import (
-                StructType, StructField, StringType, BooleanType,
+                BooleanType,
+                StringType,
+                StructField,
+                StructType,
             )
 
             spark = SparkSession.builder.getOrCreate()
@@ -345,7 +362,7 @@ class FeedbackLoop:
         """Load historical misses from file for a use case."""
         filepath = os.path.join(self.storage_dir, f"misses_{use_case_id}.jsonl")
         if os.path.exists(filepath):
-            with open(filepath, "r") as f:
+            with open(filepath, encoding="utf-8") as f:
                 for line in f:
                     data = json.loads(line.strip())
                     rec = MissRecord(**data)

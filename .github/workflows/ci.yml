@@ -16,3 +16,33 @@ jobs:
       - run: ruff check .
       - run: python -m nidata.contracts.export --check
       - run: python -m pytest
+
+  docker:
+    # The images are not built on a developer machine in every slice, so CI
+    # proves the build context, the copy paths and the package import.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compose file is valid
+        run: docker compose -f docker/docker/docker-compose.yml config --quiet
+      - name: Build the Streamlit image
+        run: docker build -f docker/docker/Dockerfile.streamlit -t nidata-streamlit .
+      - name: Shared package and viewer import inside the image
+        run: >
+          docker run --rm nidata-streamlit python -c
+          "import nidata.pipeline, streamlit_artifact_viewer;
+          from nidata.pipeline.prompts import prompt_files;
+          assert len(prompt_files()) == 7"
+      - name: Pipeline runs inside the image
+        run: >
+          docker run --rm nidata-streamlit
+          python multi_agent_delivery.py --use-case-id UC-SMOKE-001 --platform postgresql
+      - name: Image holds no output, tests or media
+        run: >
+          docker run --rm nidata-streamlit sh -c
+          "! ls /app/tests /app/docs /app/pitchbook 2>/dev/null | grep . &&
+          ! find /app -name '*.mp4' | grep ."
+      - name: Build the worker image
+        run: docker build -f docker/docker/Dockerfile -t nidata-worker .
+      - name: Shared package imports inside the worker image
+        run: docker run --rm nidata-worker python -c "import nidata.pipeline"

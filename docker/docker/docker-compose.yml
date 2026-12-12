@@ -26,8 +26,8 @@ services:
   # Schema setup service - runs once to initialize database
   schema-setup:
     build:
-      context: ..
-      dockerfile: docker/Dockerfile
+      context: ../..
+      dockerfile: docker/docker/Dockerfile
     container_name: nidata-schema-setup
     command: python schema_setup.py --environment standalone
     environment:
@@ -49,8 +49,8 @@ services:
   # CSV bulk loader service
   csv-loader:
     build:
-      context: ..
-      dockerfile: docker/Dockerfile
+      context: ../..
+      dockerfile: docker/docker/Dockerfile
     container_name: nidata-csv-loader
     command: python csv_bulk_loader.py --environment standalone
     environment:
@@ -71,8 +71,8 @@ services:
   # Agent orchestration service
   agent-orchestrator:
     build:
-      context: ..
-      dockerfile: docker/Dockerfile
+      context: ../..
+      dockerfile: docker/docker/Dockerfile
     container_name: nidata-agent-orchestrator
     command: tail -f /dev/null  # Keep container running for manual agent execution
     environment:
@@ -96,8 +96,8 @@ services:
   # Tableau integration service (optional)
   tableau-integration:
     build:
-      context: ..
-      dockerfile: docker/Dockerfile
+      context: ../..
+      dockerfile: docker/docker/Dockerfile
     container_name: nidata-tableau-integration
     command: python tableau_integration.py --environment standalone
     environment:
@@ -123,8 +123,8 @@ services:
   # Streamlit web application
   streamlit-app:
     build:
-      context: ..
-      dockerfile: docker/Dockerfile.streamlit
+      context: ../..
+      dockerfile: docker/docker/Dockerfile.streamlit
     container_name: nidata-streamlit
     command: streamlit run streamlit_app.py --server.port=8501 --server.address=0.0.0.0
     environment:

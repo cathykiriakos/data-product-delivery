@@ -18,22 +18,20 @@ import streamlit as st
 import os
 import json
 import glob
-from datetime import datetime
 from pathlib import Path
 from typing import Dict, List, Optional
 
-# Try to import the delivery orchestrator for live execution
-try:
-    from multi_agent_delivery import MultiAgentDeliveryOrchestrator, DELIVERY_AGENTS
-    DELIVERY_AVAILABLE = True
-except ImportError:
-    DELIVERY_AVAILABLE = False
+import _bootstrap  # noqa: F401  (makes nidata importable from a checkout)
 
-try:
-    from feedback_loop import FeedbackLoop
-    FEEDBACK_AVAILABLE = True
-except ImportError:
-    FEEDBACK_AVAILABLE = False
+from nidata.pipeline import DELIVERY_AGENTS, iter_pipeline
+from nidata.pipeline.events import (
+    AgentFailed,
+    AgentFinished,
+    AgentStarted,
+    ArtifactsWritten,
+    PipelineFinished,
+)
+from nidata.pipeline.feedback import FeedbackLoop
 
 try:
     from graph_explorer import render_graph_explorer
@@ -278,24 +276,21 @@ def _render_feedback_loop(use_case_id: str, config: Optional[Dict]):
     st.markdown("---")
     st.markdown("### Submit Feedback")
     with st.form("feedback_form"):
-        agent_name = st.selectbox("Agent", [a["name"] for a in DELIVERY_AGENTS] if DELIVERY_AVAILABLE else ["general"])
+        agent_name = st.selectbox("Agent", [spec.name for spec in DELIVERY_AGENTS])
         feedback_text = st.text_area("Feedback", placeholder="Describe what needs improvement...")
         severity = st.select_slider("Severity", options=["LOW", "MEDIUM", "HIGH", "CRITICAL"])
         submitted = st.form_submit_button("Submit Feedback")
 
         if submitted and feedback_text:
-            if FEEDBACK_AVAILABLE:
-                fb = FeedbackLoop(config or {}, platform="generic")
-                fb.record_user_feedback(
-                    workflow_id="manual",
-                    use_case_id=use_case_id,
-                    agent_name=agent_name,
-                    feedback_text=feedback_text,
-                    severity=severity,
-                )
-                st.success("Feedback recorded successfully.")
-            else:
-                st.warning("Feedback module not available.")
+            fb = FeedbackLoop(config or {}, platform="generic")
+            fb.record_user_feedback(
+                workflow_id="manual",
+                use_case_id=use_case_id,
+                agent_name=agent_name,
+                feedback_text=feedback_text,
+                severity=severity,
+            )
+            st.success("Feedback recorded successfully.")
 
 
 def _render_pipeline_status(use_case_id: str, uc_dir: str):
@@ -401,10 +396,6 @@ def _render_pipeline_launcher(config: Optional[Dict], output_dir: str):
     st.markdown("---")
     st.markdown("### Launch Multi-Agent Delivery Pipeline")
 
-    if not DELIVERY_AVAILABLE:
-        st.warning("Delivery module not available. Ensure multi_agent_delivery.py is in the app directory.")
-        return
-
     db_url = os.environ.get("DATABASE_URL", "")
     db_use_cases = _list_use_cases_from_db(db_url) if db_url else []
 
@@ -449,86 +440,48 @@ def _render_pipeline_launcher(config: Optional[Dict], output_dir: str):
             }
 
         st.markdown("---")
-        agent_display_names = [
-            ("assessment_discovery",   "Assessment & Discovery"),
-            ("data_architect",         "Data Architect"),
-            ("data_modeling",          "Data Modeling"),
-            ("senior_data_engineering","Senior Data Engineering"),
-            ("quality_engineering",    "Quality Engineering"),
-            ("bsa",                    "BSA"),
-            ("review_summary",         "Review & Summary"),
-        ]
+        run_pipeline_with_progress(use_case_id, use_case_data, platform, output_dir, config)
 
-        try:
-            orchestrator = MultiAgentDeliveryOrchestrator(
-                config=config or {},
-                platform=platform,
-                output_dir=output_dir,
-            )
 
-            # Import internals for step-by-step display
-            from multi_agent_delivery import DELIVERY_AGENTS
-
-            results_placeholder = st.empty()
-            agent_statuses: Dict[str, str] = {}
-
-            # Run each agent and show live progress
-            import multi_agent_delivery as _mad
-            import uuid as _uuid
-            from multi_agent_delivery import DeliveryContext, DeliveryState, MissCategory, MissSeverity
-
-            workflow_id = str(_uuid.uuid4())
-            orchestrator.workflow_id = workflow_id
-            orchestrator.feedback.load_from_file(use_case_id)
-
-            context = DeliveryContext(
-                workflow_id=workflow_id,
-                use_case_id=use_case_id,
-                state=DeliveryState.INITIALIZED,
-                use_case_data=use_case_data,
-                bi_metadata={},
-                started_at=datetime.now().isoformat(),
-            )
-
-            pipeline_ok = True
-            for agent_def in DELIVERY_AGENTS:
-                agent_name = agent_def["name"]
-                display = agent_def["display"]
-                target_state = agent_def["state_on_complete"]
-
-                agent_statuses[agent_name] = "running"
-                with st.status(f"{display}...", expanded=False) as status_widget:
-                    try:
-                        agent_obj = orchestrator.agents[agent_name]
-                        improvement = orchestrator.feedback.get_improvement_context(agent_name, use_case_id)
-                        output = agent_obj.execute(context, orchestrator.config)
-                        output = orchestrator._call_claude(agent_name, output, context)
-                        context.agent_outputs[agent_name] = output
-                        context.state = target_state
-                        agent_statuses[agent_name] = "complete"
-                        claude_tag = " (Claude-enhanced)" if output.get("_claude_enhanced") else ""
-                        status_widget.update(label=f"{display} — COMPLETE{claude_tag}", state="complete")
-                    except Exception as e:
-                        agent_statuses[agent_name] = "error"
-                        context.errors.append(f"{display}: {str(e)}")
-                        context.state = DeliveryState.FAILED
-                        status_widget.update(label=f"{display} — FAILED: {e}", state="error")
-                        pipeline_ok = False
-                        break
-
-            if pipeline_ok:
-                with st.spinner("Generating artifacts..."):
-                    artifacts_manifest = orchestrator._generate_artifacts(context)
-                    context.state = DeliveryState.COMPLETED
-                context.completed_at = datetime.now().isoformat()
-                st.success(f"Pipeline COMPLETED for {use_case_id}. Refresh page to browse artifacts.")
-                if artifacts_manifest:
-                    st.json({k: v for k, v in artifacts_manifest.items() if k != "files"})
-            else:
-                st.error(f"Pipeline failed: {context.errors}")
-
-        except Exception as e:
-            st.error(f"Pipeline execution failed: {e}")
+def run_pipeline_with_progress(
+    use_case_id: str,
+    use_case_data: Dict,
+    platform: str,
+    output_dir: str,
+    config: Optional[Dict],
+):
+    """Run the delivery pipeline and render each event as it arrives."""
+    status_widgets: Dict[str, object] = {}
+    try:
+        for event in iter_pipeline(
+            use_case_id,
+            use_case_data,
+            platform=platform,
+            output_dir=output_dir,
+            config=config or {},
+        ):
+            if isinstance(event, AgentStarted):
+                status_widgets[event.name] = st.status(f"{event.display}...", expanded=False)
+            elif isinstance(event, AgentFinished):
+                widget = status_widgets[event.name]
+                widget.update(label=f"{event.display}: COMPLETE", state="complete")
+                for warning in event.warnings:
+                    widget.write(warning)
+            elif isinstance(event, AgentFailed):
+                status_widgets[event.name].update(
+                    label=f"{event.display}: FAILED: {event.error}", state="error"
+                )
+            elif isinstance(event, ArtifactsWritten):
+                st.json({k: v for k, v in event.manifest.items() if k != "files"})
+            elif isinstance(event, PipelineFinished):
+                if event.result.completed:
+                    st.success(
+                        f"Pipeline COMPLETED for {use_case_id}. Refresh page to browse artifacts."
+                    )
+                else:
+                    st.error(f"Pipeline failed: {event.result.state.errors}")
+    except Exception as e:
+        st.error(f"Pipeline execution failed: {e}")
 
 
 # Standalone entry point

@@ -45,29 +45,32 @@ UPDATE_SNAPSHOTS=1 python -m pytest tests/unit
 docker compose up -d
 docker compose up -d --build
 
-# Seven-agent pipeline from the CLI, from docker/app
-python multi_agent_delivery.py --use-case-id UC-2026-001 --use-case-file data.json --platform postgresql
+# Seven-agent pipeline from the CLI, from the repo root
+python -m nidata.pipeline.cli --use-case-id UC-2026-001 --use-case-file data.json --platform postgresql
+
+# Terminal demo on the seed data, from the repo root
+python docker/app/demo_runner.py --use-case-id UC-CR-2026-001 --platform postgresql
 ```
 
 `--platform` accepts `databricks`, `postgresql` or `generic`. It does not accept `standalone`.
 
-The pipeline needs only the standard library and PyYAML, so the unit tests run without the full `docker/requirements.txt`. Tests that need Streamlit, pandas, Playwright or a Databricks workspace skip and say why.
+The pipeline needs only the standard library, PyYAML and Pydantic, so the unit tests run without the full `docker/requirements.txt`. Tests that need Streamlit, pandas, Playwright or a Databricks workspace skip and say why.
 
 ## What the code does today
 
 This section is the audited state as of 2026-12-12. Earlier documentation claimed more than the code does. Correct this section whenever a slice changes it.
 
-**The seven-agent delivery pipeline is the product.** `docker/app/multi_agent_delivery.py` runs Assessment and Discovery, Data Architect, Data Modeling, Senior Data Engineering, Quality Engineering, BSA, and Review and Summary in sequence, passing a `DeliveryContext`. The agents are deterministic Python. There is one optional Claude call per agent whose output is merged without a schema check. It does not run in the Streamlit image, because the prompt directory is not at the path the code reads.
+**The seven-agent delivery pipeline is the product.** It lives in `nidata/pipeline/`. `runner.py` runs Assessment and Discovery, Data Architect, Data Modeling, Senior Data Engineering, Quality Engineering, BSA, and Review and Summary in sequence. The agents are deterministic Python in `nidata/pipeline/agents/`. The pipeline makes no model call. The prompts in `nidata/pipeline/prompts/` are kept for U10 and nothing sends them anywhere.
 
 **The legacy eight-agent pipeline makes no model calls.** `agent_orchestration.py`, `bi_enhanced_agents.py` and `bi_enhanced_orchestration.py` build prompts and discard them. The generic LLM path raises `NotImplementedError`. There is no LangGraph. It is scheduled for removal in U12.
 
-**There are three copies of the orchestration loop.** `MultiAgentDeliveryOrchestrator.execute`, an inline copy in `streamlit_artifact_viewer.py` (the one the UI runs, which skips validation and feedback recording), and one in `demo_runner.py`. U3 replaces them with one.
+**There is one orchestration loop.** `iter_pipeline` yields progress events and `run_pipeline` drains it. The Streamlit viewer, the CLI (`nidata/pipeline/cli.py`, also reachable as `docker/app/multi_agent_delivery.py`) and `demo_runner.py` all render that event stream. `databricks/app` still has its own older copy until U9.
 
 **The wizard saves nothing.** `save_to_unity_catalog` in `streamlit_app.py` is `pass`, and PostgreSQL mode writes a JSON file. The pipeline reads tables the wizard never writes. U6 and U7 fix this.
 
 **PostgreSQL plumbing is stubbed.** `schema_setup.py` raises `NotImplementedError` for PostgreSQL, `csv_bulk_loader.py` has `pass` in its load path, and graph persistence in `graph_query_layer.py` is `pass` but returns `True`.
 
-**Contracts exist but are not enforced yet.** `nidata/contracts/` holds a Pydantic model for the intake, each agent output, the delivery context and the run record, published as JSON Schema in `docs/contracts/`. Tests prove today's agent output satisfies them. The pipeline does not validate against them until U3. Generated SQL is not parsed. Two known defects are pinned as expected failures in `tests/unit/test_artifact_formatter_characterization.py`.
+**Contracts are enforced at every handoff.** `nidata/contracts/` holds a Pydantic model for the intake, each agent output, the delivery context and the run record, published as JSON Schema in `docs/contracts/`. The runner validates each agent output before the next agent runs. A failure stops the run and names the agent and field. Generated SQL is still not parsed.
 
 **The intake gate is not wired in.** `intake_validator.py`, `completion_scorer.py`, `gatekeeper_summary.py`, `intake_gate_integration.py`, `admin_override.py` and `intake_gate_config.py` are imported by no entrypoint. U5 deletes them.
 
@@ -78,6 +81,10 @@ This section is the audited state as of 2026-12-12. Earlier documentation claime
 ## Architecture rules
 
 - **Deterministic first.** The pipeline must produce complete artifacts with no model call. Model output is never merged without validation.
+- **One loop.** Anything that runs the pipeline calls `iter_pipeline` or `run_pipeline`. Do not copy the loop to get progress updates: render the events. Do not call an agent's `execute` outside the runner except in a test.
+- **Inject the clock and the identifier source.** New code that needs the time or an identifier takes `clock` and `new_id` arguments. Calling `datetime.now()` or `uuid.uuid4()` inside pipeline or artifact code breaks the byte-identical guarantee, and `tests/unit/pipeline/test_determinism.py` will fail.
+- **Contract failures stop the run. Soft checks warn.** Shape belongs in the contract. "Well formed but too thin" belongs in `nidata/pipeline/checks.py`.
+- **The Docker build context is the repo root.** Dockerfile `COPY` paths are relative to the root. Anything the image needs must not be listed in `.dockerignore`. Entry scripts in `docker/app` that import `nidata` import `_bootstrap` first.
 - **Shared code lives in `nidata/`.** `docker/app` and `databricks/app` are entrypoints. Do not add logic to them.
 - **Contracts are strict and versioned.** Every handoff has a model in `nidata/contracts/` that rejects unknown fields. To change an agent's output: change its model, bump `contract_version`, run the export, and commit all three together. No field in an agent output is optional. A sparse intake produces empty lists, not missing keys.
 - **Pydantic is pinned to one exact version** in `docker/requirements.txt` and `requirements-test.txt`. Bump both together and re-run the export, because schema text can change between releases.
@@ -104,6 +111,9 @@ The operating model and its source frameworks are in `docs/program-management/un
 - Legacy modules under `docker/app` and `databricks/app` are excluded from `ruff`. Never auto-fix them: several use `try/except ImportError` flags, and removing an "unused" import changes behavior.
 - Do not wrap an import in `try/except ImportError` to set an availability flag in new code. It hides real import errors.
 - Anchor `.gitignore` patterns with a leading slash. An unanchored `use_case_*.json` once hid a contract schema file, which passed every local check and was missing from the commit. After adding files, confirm `git status` shows them.
+- Docker is verified in CI, not on every developer machine. The `docker` job builds both images and runs the pipeline inside one. A change to a Dockerfile, the Compose file or `.dockerignore` is not verified until that job passes.
+- `subprocess.run` inside a test needs `stdin=subprocess.DEVNULL` on Windows, because pytest's captured stdin cannot be inherited.
+- To test Streamlit code without Streamlit installed, put a stand-in module in `sys.modules` (see `tests/unit/pipeline/test_entrypoints.py`).
 - A Pydantic model whose name starts with `Test` needs `__test__ = False`, or pytest tries to collect it.
 - Multi-line shell heredocs that contain apostrophes fail in Git Bash on Windows. Write files with the editor tools.
 - A strict expected failure that starts passing fails the suite. Convert it to a normal test in the slice that fixes the defect.
@@ -113,6 +123,7 @@ The operating model and its source frameworks are in `docs/program-management/un
 | Service | Port | Purpose |
 |---------|------|---------|
 | `postgres` | 5432 | PostgreSQL, initialized from `schema.sql` on an empty volume only |
+| (all built services) | | Build context is the repo root, so run Compose from `docker/docker` and let it resolve `../..` |
 | `streamlit-app` | 8501 | Main web UI |
 | `agent-orchestrator` | none | Long-running container for manual agent execution |
 | `schema-setup` | none | One-shot schema setup. Broken today: it passes `--environment standalone`, which the script rejects |

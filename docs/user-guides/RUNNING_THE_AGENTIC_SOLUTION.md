@@ -305,21 +305,19 @@ python multi_agent_delivery.py \
 ### Programmatic API
 
 ```python
-from multi_agent_delivery import MultiAgentDeliveryOrchestrator
+from nidata.pipeline import run_pipeline
 
-orchestrator = MultiAgentDeliveryOrchestrator(
-    config=config,
-    platform="databricks",
+result = run_pipeline(
+    "UC-2026-001",
+    use_case_data,
+    platform="databricks",   # or "postgresql", "generic"
     output_dir="output",
+    config=config,
+    bi_metadata=bi_metadata,   # optional
 )
 
-results = orchestrator.execute(
-    use_case_id="UC-2026-001",
-    use_case_data=use_case_data,
-    bi_metadata=bi_metadata,
-)
-
-print(f"Status: {results['status']}")
+print(f"Status: {result.status}")
+print(f"Artifacts: {result.artifacts}")
 print(f"Alignment: {results['agent_outputs']['review_summary']['alignment_score']}%")
 ```
 
