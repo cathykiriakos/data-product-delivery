@@ -3,6 +3,10 @@
 from __future__ import annotations
 
 import json
+import shutil
+import subprocess
+
+import pytest
 
 from nidata.contracts import PUBLISHED, export
 
@@ -11,7 +15,28 @@ def test_committed_schemas_are_current():
     assert export.stale() == [], "Run: python -m nidata.contracts.export"
 
 
-def test_check_mode_exit_codes(tmp_path):
+def test_no_schema_file_is_gitignored():
+    # Regression: a broad ignore pattern once hid use_case_intake.schema.json,
+    # so it passed locally and was missing from the commit.
+    git = shutil.which("git")
+    if git is None:
+        pytest.skip("git is not installed")
+
+    ignored = [
+        name
+        for name in PUBLISHED
+        if subprocess.run(
+            [git, "check-ignore", "-q", str(export.schema_path(name))],
+            cwd=export.SCHEMA_DIR,
+            check=False,
+        ).returncode
+        == 0
+    ]
+
+    assert ignored == []
+
+
+def test_stale_file_is_named(tmp_path):
     export.write(tmp_path)
     assert export.stale(tmp_path) == []
 

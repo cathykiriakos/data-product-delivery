@@ -103,6 +103,7 @@ The operating model and its source frameworks are in `docs/program-management/un
 - Do not commit generated output. `output/` is ignored. Committed files named `test_*.py` under an output folder break collection.
 - Legacy modules under `docker/app` and `databricks/app` are excluded from `ruff`. Never auto-fix them: several use `try/except ImportError` flags, and removing an "unused" import changes behavior.
 - Do not wrap an import in `try/except ImportError` to set an availability flag in new code. It hides real import errors.
+- Anchor `.gitignore` patterns with a leading slash. An unanchored `use_case_*.json` once hid a contract schema file, which passed every local check and was missing from the commit. After adding files, confirm `git status` shows them.
 - A Pydantic model whose name starts with `Test` needs `__test__ = False`, or pytest tries to collect it.
 - Multi-line shell heredocs that contain apostrophes fail in Git Bash on Windows. Write files with the editor tools.
 - A strict expected failure that starts passing fails the suite. Convert it to a normal test in the slice that fixes the defect.

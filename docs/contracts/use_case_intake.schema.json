@@ -1,0 +1,107 @@
+{
+  "additionalProperties": true,
+  "properties": {
+    "data_quality_rules": {
+      "items": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "title": "Data Quality Rules",
+      "type": "array"
+    },
+    "description": {
+      "default": "",
+      "title": "Description",
+      "type": "string"
+    },
+    "functional_requirements": {
+      "items": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "title": "Functional Requirements",
+      "type": "array"
+    },
+    "nonfunctional_requirements": {
+      "items": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "title": "Nonfunctional Requirements",
+      "type": "array"
+    },
+    "source_columns": {
+      "items": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "title": "Source Columns",
+      "type": "array"
+    },
+    "source_systems": {
+      "items": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "title": "Source Systems",
+      "type": "array"
+    },
+    "source_tables": {
+      "items": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "title": "Source Tables",
+      "type": "array"
+    },
+    "stakeholders": {
+      "items": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "title": "Stakeholders",
+      "type": "array"
+    },
+    "target_columns": {
+      "items": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "title": "Target Columns",
+      "type": "array"
+    },
+    "target_tables": {
+      "items": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "title": "Target Tables",
+      "type": "array"
+    },
+    "transformation_rules": {
+      "items": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "title": "Transformation Rules",
+      "type": "array"
+    },
+    "use_case_id": {
+      "minLength": 1,
+      "title": "Use Case Id",
+      "type": "string"
+    },
+    "use_case_name": {
+      "minLength": 1,
+      "title": "Use Case Name",
+      "type": "string"
+    }
+  },
+  "required": [
+    "use_case_id",
+    "use_case_name"
+  ],
+  "title": "UseCaseIntake",
+  "type": "object",
+  "x-contract-version": "1.0.0"
+}
