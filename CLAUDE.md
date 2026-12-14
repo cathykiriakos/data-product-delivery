@@ -112,6 +112,7 @@ The operating model and its source frameworks are in `docs/program-management/un
 - Do not wrap an import in `try/except ImportError` to set an availability flag in new code. It hides real import errors.
 - Anchor `.gitignore` patterns with a leading slash. An unanchored `use_case_*.json` once hid a contract schema file, which passed every local check and was missing from the commit. After adding files, confirm `git status` shows them.
 - Docker is verified in CI, not on every developer machine. The `docker` job builds both images and runs the pipeline inside one. A change to a Dockerfile, the Compose file or `.dockerignore` is not verified until that job passes.
+- Pin transitive dependencies that have a binary coupling. The image once failed at `import streamlit` because an unpinned `pyarrow` moved to NumPy 2 while `pandas==2.1.4` held NumPy at 1.26. `numpy` and `pyarrow` are now pinned in `docker/requirements.txt`. Bump them together with pandas.
 - `subprocess.run` inside a test needs `stdin=subprocess.DEVNULL` on Windows, because pytest's captured stdin cannot be inherited.
 - To test Streamlit code without Streamlit installed, put a stand-in module in `sys.modules` (see `tests/unit/pipeline/test_entrypoints.py`).
 - A Pydantic model whose name starts with `Test` needs `__test__ = False`, or pytest tries to collect it.
