@@ -240,7 +240,7 @@ CREATE TABLE IF NOT EXISTS pii_detection_results (
     source_table_id VARCHAR(50) REFERENCES source_tables(source_table_id),
     column_name VARCHAR(255) NOT NULL,
     table_name VARCHAR(255),
-    pii_type VARCHAR(50) NOT NULL,  -- SSN, EMAIL, PHONE, ADDRESS, CREDIT_CARD, etc.
+    pii_type VARCHAR(50) NOT NULL,  -- a pii_type_code from ref_pii_types
     detection_confidence DECIMAL(5,2) NOT NULL,
     detection_method VARCHAR(100),  -- PATTERN_MATCH, ML_CLASSIFICATION, MANUAL
     masking_strategy VARCHAR(50),  -- HASH, TRUNCATE, REDACT, TOKENIZE, ENCRYPT, GENERALIZE

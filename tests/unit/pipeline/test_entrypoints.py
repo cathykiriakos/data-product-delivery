@@ -58,11 +58,20 @@ def test_cli_fails_loudly_on_a_missing_intake_file():
         cli.main(["--use-case-id", "UC-1", "--use-case-file", "missing.json"])
 
 
-def test_cli_rejects_the_standalone_platform():
+def test_cli_rejects_an_unknown_platform():
     with pytest.raises(SystemExit) as exit_info:
-        cli.main(["--use-case-id", "UC-1", "--platform", "standalone"])
+        cli.main(["--use-case-id", "UC-1", "--platform", "snowflake"])
 
     assert exit_info.value.code == 2
+
+
+def test_cli_accepts_the_legacy_platform_names(capsys):
+    for name in ("standalone", "postgresql", "generic"):
+        assert cli.main(["--use-case-id", "UC-1", "--platform", name]) == 0
+
+    assert '"dialect": "postgres"' in Path("output/UC-1/validation_report.json").read_text(
+        encoding="utf-8"
+    )
 
 
 def test_script_shim_runs_from_a_checkout_without_installing_the_package():

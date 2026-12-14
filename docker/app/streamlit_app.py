@@ -31,12 +31,13 @@ try:
 except ImportError:
     ARTIFACT_VIEWER_AVAILABLE = False
 
-# Import configuration and database utilities
-try:
-    from schema_setup import SchemaSetup
-    DATABRICKS_AVAILABLE = True
-except:
-    DATABRICKS_AVAILABLE = False
+import _bootstrap  # noqa: F401  (makes nidata importable from a checkout)
+
+from nidata.persistence import open_repository
+from nidata.persistence.setup import reference_values
+
+# The Spark branches below run only in databricks mode. U7 removes them from the wizard.
+DATABRICKS_AVAILABLE = True
 
 # Get deployment mode from environment
 DEPLOYMENT_MODE = os.getenv('DEPLOYMENT_MODE', os.getenv('PLATFORM_TYPE', 'standalone')).lower()
@@ -511,97 +512,34 @@ class NiDataApp:
         timestamp = datetime.now().strftime("%Y%m%d%H%M%S")
         return f"UC_{timestamp}"
 
-    def get_reference_data(self, ref_table: str, code_col: str, name_col: str, order_col: str = None) -> List[Dict]:
+    def get_reference_data(self, list_name: str) -> List[Dict]:
         """
-        Fetch reference data from database with caching
+        A pick list as dictionaries with 'code' and 'name' keys, cached per session.
 
-        Args:
-            ref_table: Reference table name (e.g., 'ref_business_domains')
-            code_col: Code column name (e.g., 'domain_code')
-            name_col: Name column name (e.g., 'domain_name')
-            order_col: Optional sort column (e.g., 'sort_order')
-
-        Returns:
-            List of dictionaries with 'code' and 'name' keys
+        The list comes from the repository. When there is no database, or the
+        list is empty there, it comes from reference_data in the config file.
         """
-        cache_key = f"{ref_table}_{code_col}_{name_col}"
+        if list_name in st.session_state.ref_data_cache:
+            return st.session_state.ref_data_cache[list_name]
 
-        # Return cached data if available
-        if cache_key in st.session_state.ref_data_cache:
-            return st.session_state.ref_data_cache[cache_key]
-
-        ref_data = []
-
+        values = []
         try:
-            if DATABRICKS_AVAILABLE and st.session_state.get('databricks_connected'):
-                # Query from Databricks Unity Catalog
-                order_by = f"ORDER BY {order_col}" if order_col else ""
-                query = f"""
-                    SELECT {code_col} as code, {name_col} as name
-                    FROM {ref_table}
-                    WHERE is_active = TRUE
-                    {order_by}
-                """
-                df = self.spark.sql(query).toPandas()
-                ref_data = df.to_dict('records')
-            else:
-                # Fallback to PostgreSQL (Docker deployment)
-                try:
-                    import psycopg2
-                    conn = psycopg2.connect(
-                        host=self.config.get('postgres', {}).get('host', 'postgres'),
-                        port=self.config.get('postgres', {}).get('port', 5432),
-                        database=self.config.get('postgres', {}).get('database', 'nidata'),
-                        user=self.config.get('postgres', {}).get('user', 'nidata'),
-                        password=self.config.get('postgres', {}).get('password', '')
-                    )
-                    cursor = conn.cursor()
-
-                    order_by = f"ORDER BY {order_col}" if order_col else ""
-                    query = f"""
-                        SELECT {code_col} as code, {name_col} as name
-                        FROM {ref_table}
-                        WHERE is_active = TRUE
-                        {order_by}
-                    """
-                    cursor.execute(query)
-                    rows = cursor.fetchall()
-                    ref_data = [{'code': row[0], 'name': row[1]} for row in rows]
-
-                    cursor.close()
-                    conn.close()
-                except ModuleNotFoundError as e:
-                    if 'psycopg2' in str(e):
-                        # Add critical error for missing database driver
-                        if self.error_manager:
-                            self.error_manager.add_error(error_code='DB_DRIVER_MISSING')
-                    # Fallback to config YAML
-                    config_key = ref_table.replace('ref_', '').replace('_', ' ').title().replace(' ', '')
-                    config_key = config_key[0].lower() + config_key[1:] + 's'  # Convert to camelCase plural
-                    values = self.config.get('reference_data', {}).get(config_key, [])
-                    ref_data = [{'code': v.upper().replace(' ', '_'), 'name': v} for v in values]
-                except Exception as e:
-                    # Database connection failed
-                    if self.error_manager and 'DB_CONNECTION_FAILED' not in [
-                        err.get('error_code') for err in st.session_state.get('error_notifications', [])
-                    ]:
-                        self.error_manager.add_error(
-                            error_code='DB_CONNECTION_FAILED',
-                            details=str(e)
-                        )
-                    # Fallback to config YAML if database is not available
-                    config_key = ref_table.replace('ref_', '').replace('_', ' ').title().replace(' ', '')
-                    config_key = config_key[0].lower() + config_key[1:] + 's'  # Convert to camelCase plural
-                    values = self.config.get('reference_data', {}).get(config_key, [])
-                    ref_data = [{'code': v.upper().replace(' ', '_'), 'name': v} for v in values]
-
-            # Cache the result
-            st.session_state.ref_data_cache[cache_key] = ref_data
-
+            repository = open_repository(self.config, os.environ)
+            if repository is not None:
+                values = repository.list_reference(list_name)
         except Exception as e:
-            st.error(f"Error fetching reference data from {ref_table}: {str(e)}")
-            ref_data = []
+            already_reported = 'DB_CONNECTION_FAILED' in [
+                err.get('error_code') for err in st.session_state.get('error_notifications', [])
+            ]
+            if self.error_manager and not already_reported:
+                self.error_manager.add_error(error_code='DB_CONNECTION_FAILED', details=str(e))
 
+        if not values:
+            labels = self.config.get('reference_data', {}).get(list_name, [])
+            values = reference_values(labels)
+
+        ref_data = [{'code': value.code, 'name': value.label} for value in values]
+        st.session_state.ref_data_cache[list_name] = ref_data
         return ref_data
 
     def run(self):
@@ -801,13 +739,8 @@ class NiDataApp:
                     help="Descriptive name for this use case"
                 )
 
-                # Fetch business domains from database
-                business_domains = self.get_reference_data(
-                    'ref_business_domains',
-                    'domain_code',
-                    'domain_name',
-                    'sort_order'
-                )
+                # The units a use case can belong to
+                business_domains = self.get_reference_data('units')
 
                 # Create options for selectbox
                 domain_options = [''] + [d['name'] for d in business_domains]

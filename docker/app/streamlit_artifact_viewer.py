@@ -31,7 +31,8 @@ from nidata.pipeline.events import (
     ArtifactsWritten,
     PipelineFinished,
 )
-from nidata.pipeline.feedback import FeedbackLoop
+from nidata.persistence import open_repository, stored_use_case
+from nidata.pipeline.feedback import FeedbackLoop, FileFeedbackStore
 
 try:
     from graph_explorer import render_graph_explorer
@@ -211,53 +212,43 @@ def _render_feedback_loop(use_case_id: str, config: Optional[Dict]):
     """Render the feedback loop / miss analysis panel."""
     st.markdown("### Feedback Loop / Miss Analysis")
 
-    feedback_file = os.path.join("output", "_feedback_loop", f"misses_{use_case_id}.jsonl")
-    if os.path.exists(feedback_file):
-        records = []
-        with open(feedback_file, "r") as f:
-            for line in f:
-                try:
-                    records.append(json.loads(line.strip()))
-                except json.JSONDecodeError:
-                    continue
+    store = open_repository(config, os.environ) or FileFeedbackStore()
+    records = store.load_feedback(use_case_id)
+    if records:
+        # Summary metrics
+        total = len(records)
+        unresolved = sum(1 for r in records if not r.get("resolved"))
+        col1, col2, col3 = st.columns(3)
+        col1.metric("Total Misses", total)
+        col2.metric("Unresolved", unresolved)
+        col3.metric("Resolved", total - unresolved)
 
-        if records:
-            # Summary metrics
-            total = len(records)
-            unresolved = sum(1 for r in records if not r.get("resolved"))
-            col1, col2, col3 = st.columns(3)
-            col1.metric("Total Misses", total)
-            col2.metric("Unresolved", unresolved)
-            col3.metric("Resolved", total - unresolved)
+        # Breakdown by severity
+        st.markdown("#### By Severity")
+        severities = {}
+        for r in records:
+            sev = r.get("severity", "UNKNOWN")
+            severities[sev] = severities.get(sev, 0) + 1
+        for sev, count in sorted(severities.items()):
+            st.markdown(f"- **{sev}**: {count}")
 
-            # Breakdown by severity
-            st.markdown("#### By Severity")
-            severities = {}
-            for r in records:
-                sev = r.get("severity", "UNKNOWN")
-                severities[sev] = severities.get(sev, 0) + 1
-            for sev, count in sorted(severities.items()):
-                st.markdown(f"- **{sev}**: {count}")
-
-            # Detail table
-            st.markdown("#### Miss Details")
-            for r in records:
-                status_icon = "RESOLVED" if r.get("resolved") else "OPEN"
-                with st.expander(f"[{r.get('severity', '')}] {r.get('description', '')[:80]} - {status_icon}"):
-                    st.markdown(f"**Agent:** {r.get('agent_name', '')}  ")
-                    st.markdown(f"**Category:** {r.get('category', '')}  ")
-                    st.markdown(f"**Expected:** {r.get('expected_outcome', '')}  ")
-                    st.markdown(f"**Actual:** {r.get('actual_outcome', '')}  ")
-                    if r.get("root_cause"):
-                        st.markdown(f"**Root Cause:** {r.get('root_cause', '')}  ")
-                    if r.get("remediation"):
-                        st.markdown(f"**Remediation:** {r.get('remediation', '')}  ")
-                    if r.get("user_feedback"):
-                        st.markdown(f"**User Feedback:** {r.get('user_feedback', '')}  ")
-        else:
-            st.success("No misses recorded for this use case.")
+        # Detail table
+        st.markdown("#### Miss Details")
+        for r in records:
+            status_icon = "RESOLVED" if r.get("resolved") else "OPEN"
+            with st.expander(f"[{r.get('severity', '')}] {r.get('description', '')[:80]} - {status_icon}"):
+                st.markdown(f"**Agent:** {r.get('agent_name', '')}  ")
+                st.markdown(f"**Category:** {r.get('category', '')}  ")
+                st.markdown(f"**Expected:** {r.get('expected_outcome', '')}  ")
+                st.markdown(f"**Actual:** {r.get('actual_outcome', '')}  ")
+                if r.get("root_cause"):
+                    st.markdown(f"**Root Cause:** {r.get('root_cause', '')}  ")
+                if r.get("remediation"):
+                    st.markdown(f"**Remediation:** {r.get('remediation', '')}  ")
+                if r.get("user_feedback"):
+                    st.markdown(f"**User Feedback:** {r.get('user_feedback', '')}  ")
     else:
-        st.info("No feedback data available. Misses will be recorded as the pipeline runs.")
+        st.info("No feedback yet. Misses are recorded as the pipeline runs.")
 
     # User feedback form
     st.markdown("---")
@@ -269,7 +260,7 @@ def _render_feedback_loop(use_case_id: str, config: Optional[Dict]):
         submitted = st.form_submit_button("Submit Feedback")
 
         if submitted and feedback_text:
-            fb = FeedbackLoop(config or {}, platform="generic")
+            fb = FeedbackLoop(config or {}, store=open_repository(config, os.environ))
             fb.record_user_feedback(
                 workflow_id="manual",
                 use_case_id=use_case_id,
@@ -319,69 +310,13 @@ def _render_pipeline_status(use_case_id: str, uc_dir: str):
             st.markdown(f"- `{rel}` ({size:,} bytes)")
 
 
-def _load_use_case_from_db(use_case_id: str, db_url: str) -> Optional[Dict]:
-    """Load a complete use case record from PostgreSQL."""
-    try:
-        import psycopg2
-        import psycopg2.extras
-        conn = psycopg2.connect(db_url)
-        cur = conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
-
-        def _fetch(sql, params):
-            cur.execute(sql, params)
-            return [dict(r) for r in cur.fetchall()]
-
-        uc_rows = _fetch("SELECT * FROM use_case_master WHERE use_case_id = %s", (use_case_id,))
-        if not uc_rows:
-            cur.close(); conn.close()
-            return None
-        uc = dict(uc_rows[0])
-
-        tables = {
-            "source_systems":             "SELECT * FROM source_systems WHERE use_case_id = %s",
-            "source_tables":              "SELECT * FROM source_tables WHERE use_case_id = %s",
-            "source_columns":             "SELECT * FROM source_columns WHERE use_case_id = %s",
-            "target_tables":              "SELECT * FROM target_tables WHERE use_case_id = %s",
-            "target_columns":             "SELECT * FROM target_columns WHERE use_case_id = %s",
-            "functional_requirements":    "SELECT * FROM functional_requirements WHERE use_case_id = %s",
-            "nonfunctional_requirements": "SELECT * FROM nonfunctional_requirements WHERE use_case_id = %s",
-            "data_quality_rules":         "SELECT * FROM data_quality_rules WHERE use_case_id = %s",
-            "transformation_rules":       "SELECT * FROM transformation_rules WHERE use_case_id = %s",
-            "stakeholders":               "SELECT * FROM stakeholders WHERE use_case_id = %s",
-        }
-        for key, sql in tables.items():
-            try:
-                uc[key] = _fetch(sql, (use_case_id,))
-            except Exception:
-                uc[key] = []
-
-        cur.close(); conn.close()
-        return uc
-    except Exception:
-        return None
-
-
-def _list_use_cases_from_db(db_url: str) -> List[str]:
-    """Return list of use_case_id values from the database."""
-    try:
-        import psycopg2
-        conn = psycopg2.connect(db_url)
-        cur = conn.cursor()
-        cur.execute("SELECT use_case_id FROM use_case_master ORDER BY created_at DESC LIMIT 50")
-        ids = [row[0] for row in cur.fetchall()]
-        cur.close(); conn.close()
-        return ids
-    except Exception:
-        return []
-
-
 def _render_pipeline_launcher(config: Optional[Dict], output_dir: str):
     """Render a pipeline launcher for running the delivery pipeline."""
     st.markdown("---")
     st.markdown("### Launch Multi-Agent Delivery Pipeline")
 
-    db_url = os.environ.get("DATABASE_URL", "")
-    db_use_cases = _list_use_cases_from_db(db_url) if db_url else []
+    repository = open_repository(config, os.environ)
+    db_use_cases = [s.use_case_id for s in repository.list_use_cases()] if repository else []
 
     col1, col2 = st.columns([2, 1])
     with col1:
@@ -390,16 +325,16 @@ def _render_pipeline_launcher(config: Optional[Dict], output_dir: str):
         else:
             use_case_id = st.text_input("Use Case ID", placeholder="UC-CR-2026-001")
     with col2:
-        platform = st.selectbox("Platform", ["postgresql", "databricks", "generic"])
+        platform = st.selectbox("Platform", ["postgres", "databricks"])
 
     launch_clicked = st.button("Launch Pipeline", type="primary")
 
     if launch_clicked and use_case_id:
         # Load real use case data from DB (or fall back to minimal stub)
         use_case_data: Dict = {}
-        if db_url:
+        if repository is not None:
             with st.spinner(f"Loading use case {use_case_id} from database..."):
-                loaded = _load_use_case_from_db(use_case_id, db_url)
+                loaded = stored_use_case(repository, use_case_id)
             if loaded:
                 use_case_data = loaded
                 row_counts = {k: len(v) for k, v in use_case_data.items() if isinstance(v, list)}
@@ -424,7 +359,9 @@ def _render_pipeline_launcher(config: Optional[Dict], output_dir: str):
             }
 
         st.markdown("---")
-        run_pipeline_with_progress(use_case_id, use_case_data, platform, output_dir, config)
+        run_pipeline_with_progress(
+            use_case_id, use_case_data, platform, output_dir, config, repository
+        )
 
 
 def run_pipeline_with_progress(
@@ -433,8 +370,12 @@ def run_pipeline_with_progress(
     platform: str,
     output_dir: str,
     config: Optional[Dict],
+    repository=None,
 ):
-    """Run the delivery pipeline and render each event as it arrives."""
+    """Run the delivery pipeline and render each event as it arrives.
+
+    With a repository, the run and its feedback are recorded there.
+    """
     status_widgets: Dict[str, object] = {}
     try:
         for event in iter_pipeline(
@@ -443,6 +384,7 @@ def run_pipeline_with_progress(
             platform=platform,
             output_dir=output_dir,
             config=config or {},
+            repository=repository,
         ):
             if isinstance(event, AgentStarted):
                 status_widgets[event.name] = st.status(f"{event.display}...", expanded=False)

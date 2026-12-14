@@ -8,7 +8,7 @@ When an agent fails validation or a user provides feedback, the system:
 2. Categorises the miss (gap type, agent, severity)
 3. Provides structured improvement signals for future iterations
 
-Supports both Databricks (Unity Catalog) and generic (PostgreSQL / file) backends.
+Records go to a store: a repository when there is a database, files when there is not.
 
 The clock and the identifier source are injected so a run is repeatable.
 Moved from docker/app/feedback_loop.py in slice U3.
@@ -88,21 +88,19 @@ class FeedbackLoop:
         clock: Callable[[], datetime] = datetime.now,
         new_id: Callable[[], str] | None = None,
         storage_dir: str | None = None,
+        store: Any = None,
     ):
+        """``store`` is anything with ``save_feedback`` and ``load_feedback``.
+
+        A repository is one. Without a store, feedback goes to files under
+        ``storage_dir``.
+        """
         self.config = config
         self.platform = platform
         self.records: list[MissRecord] = []
         self._clock = clock
         self._new_id = new_id or (lambda: uuid.uuid4().hex)
-
-        # File-based storage path
-        self.storage_dir = storage_dir or os.path.join("output", "_feedback_loop")
-        os.makedirs(self.storage_dir, exist_ok=True)
-
-        # Databricks
-        if platform == "databricks":
-            self.catalog = config.get("database", {}).get("catalog", "nidata")
-            self.schema = config.get("database", {}).get("schemas", {}).get("orchestration", "orchestration")
+        self.store = store or FileFeedbackStore(storage_dir)
 
     # -------------------------------------------------------------------------
     # Record misses
@@ -286,85 +284,44 @@ class FeedbackLoop:
     # -------------------------------------------------------------------------
 
     def _persist_record(self, record: MissRecord):
-        """Persist a miss record to the backend."""
-        if self.platform == "databricks":
-            self._persist_to_unity_catalog(record)
-        else:
-            self._persist_to_file(record)
+        """Hand a miss record to the store."""
+        self.store.save_feedback(record.to_dict())
 
-    def _persist_to_file(self, record: MissRecord):
-        """Append miss record to JSONL file."""
-        filepath = os.path.join(self.storage_dir, f"misses_{record.use_case_id}.jsonl")
-        with open(filepath, "a", encoding="utf-8") as f:
-            f.write(json.dumps(record.to_dict()) + "\n")
+    def load(self, use_case_id: str):
+        """Load the misses already stored for a use case."""
+        known = {r.miss_id for r in self.records}
+        for data in self.store.load_feedback(use_case_id):
+            if data["miss_id"] not in known:
+                known.add(data["miss_id"])
+                self.records.append(MissRecord(**data))
 
-    def _persist_to_unity_catalog(self, record: MissRecord):
-        """Persist to Unity Catalog table."""
-        try:
-            from pyspark.sql import SparkSession
-            from pyspark.sql.types import (
-                BooleanType,
-                StringType,
-                StructField,
-                StructType,
-            )
 
-            spark = SparkSession.builder.getOrCreate()
+class FileFeedbackStore:
+    """Feedback as one JSON Lines file per use case. Used when there is no database.
 
-            schema = StructType([
-                StructField("miss_id", StringType(), False),
-                StructField("workflow_id", StringType(), False),
-                StructField("use_case_id", StringType(), False),
-                StructField("agent_name", StringType(), False),
-                StructField("category", StringType(), False),
-                StructField("severity", StringType(), False),
-                StructField("description", StringType(), True),
-                StructField("expected_outcome", StringType(), True),
-                StructField("actual_outcome", StringType(), True),
-                StructField("root_cause", StringType(), True),
-                StructField("remediation", StringType(), True),
-                StructField("user_feedback", StringType(), True),
-                StructField("created_at", StringType(), True),
-                StructField("resolved", BooleanType(), True),
-                StructField("resolved_at", StringType(), True),
-                StructField("resolution_notes", StringType(), True),
-            ])
+    A record saved twice, as when a miss is resolved, appears twice in the file,
+    and the later line wins when the file is read.
+    """
 
-            row = [(
-                record.miss_id,
-                record.workflow_id,
-                record.use_case_id,
-                record.agent_name,
-                record.category,
-                record.severity,
-                record.description,
-                record.expected_outcome,
-                record.actual_outcome,
-                record.root_cause,
-                record.remediation,
-                record.user_feedback,
-                record.created_at,
-                record.resolved,
-                record.resolved_at,
-                record.resolution_notes,
-            )]
+    def __init__(self, storage_dir: str | None = None):
+        self.storage_dir = storage_dir or os.path.join("output", "_feedback_loop")
 
-            df = spark.createDataFrame(row, schema=schema)
-            table_name = f"{self.catalog}.{self.schema}.feedback_loop_misses"
-            df.write.mode("append").saveAsTable(table_name)
+    def _path(self, use_case_id: str) -> str:
+        return os.path.join(self.storage_dir, f"misses_{use_case_id}.jsonl")
 
-        except Exception as e:
-            logger.warning(f"Could not persist miss to Unity Catalog: {e}")
-            # Fallback to file
-            self._persist_to_file(record)
+    def save_feedback(self, record: dict[str, Any]) -> None:
+        os.makedirs(self.storage_dir, exist_ok=True)
+        with open(self._path(record["use_case_id"]), "a", encoding="utf-8") as f:
+            f.write(json.dumps(record) + "\n")
 
-    def load_from_file(self, use_case_id: str):
-        """Load historical misses from file for a use case."""
-        filepath = os.path.join(self.storage_dir, f"misses_{use_case_id}.jsonl")
-        if os.path.exists(filepath):
-            with open(filepath, encoding="utf-8") as f:
-                for line in f:
-                    data = json.loads(line.strip())
-                    rec = MissRecord(**data)
-                    if rec.miss_id not in {r.miss_id for r in self.records}:
-                        self.records.append(rec)
+    def load_feedback(self, use_case_id: str) -> list[dict[str, Any]]:
+        path = self._path(use_case_id)
+        if not os.path.exists(path):
+            return []
+        latest: dict[str, dict[str, Any]] = {}
+        with open(path, encoding="utf-8") as f:
+            for line in f:
+                if line.strip():
+                    data = json.loads(line)
+                    latest[data["miss_id"]] = data
+        return list(latest.values())

@@ -1,6 +1,9 @@
 """Command line entry for the delivery pipeline.
 
-    python -m nidata.pipeline.cli --use-case-id UC-1 --use-case-file intake.json --platform postgresql
+    python -m nidata.pipeline.cli --use-case-id UC-1 --use-case-file intake.json --platform postgres
+
+Without ``--use-case-file`` the intake is loaded from the database when one is
+configured (``DATABASE_URL``), and the run is recorded there.
 """
 
 from __future__ import annotations
@@ -8,15 +11,16 @@ from __future__ import annotations
 import argparse
 import json
 import logging
+import os
 import sys
 from pathlib import Path
 from typing import Any
 
 import yaml
 
+from nidata.persistence import open_repository, stored_use_case
 from nidata.pipeline.runner import run_pipeline
-
-PLATFORMS = ["databricks", "postgresql", "generic"]
+from nidata.platform import ACCEPTED_NAMES, resolve_platform
 
 EMPTY_COLLECTIONS = (
     "source_systems",
@@ -43,17 +47,25 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--config", default="config.yaml", help="configuration file, if present")
     parser.add_argument("--use-case-id", required=True)
     parser.add_argument("--use-case-file", help="JSON file with the use-case intake")
-    parser.add_argument("--platform", default="databricks", choices=PLATFORMS)
+    parser.add_argument(
+        "--platform",
+        choices=ACCEPTED_NAMES,
+        help="defaults to DEPLOYMENT_MODE, then the config file, then postgres",
+    )
     parser.add_argument("--output-dir", default="output")
     args = parser.parse_args(argv)
 
     config_path = Path(args.config)
     config = yaml.safe_load(config_path.read_text(encoding="utf-8")) if config_path.exists() else {}
 
+    platform = args.platform or resolve_platform(config, os.environ).value
+    repository = open_repository(config, os.environ)
+
+    use_case = empty_use_case(args.use_case_id)
     if args.use_case_file:
         use_case = json.loads(Path(args.use_case_file).read_text(encoding="utf-8"))
     else:
-        use_case = empty_use_case(args.use_case_id)
+        use_case = stored_use_case(repository, args.use_case_id) or use_case
 
     logging.basicConfig(
         level=logging.INFO, format="%(asctime)s - %(name)s - %(levelname)s - %(message)s"
@@ -62,9 +74,10 @@ def main(argv: list[str] | None = None) -> int:
     result = run_pipeline(
         args.use_case_id,
         use_case,
-        platform=args.platform,
+        platform=platform,
         output_dir=args.output_dir,
         config=config or {},
+        repository=repository,
     )
 
     print(f"\nStatus: {result.status}")

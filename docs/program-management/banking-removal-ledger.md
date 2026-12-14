@@ -16,9 +16,9 @@ Line numbers are from the initial import and will drift. The file path is the st
 | BL04 | `docker/app/gatekeeper_summary.py`, `intake_gate_integration.py`, `intake_gate_config.py` | Unwired gate UI and glue | U5 | removed |
 | BL05 | `docker/app/agent_knowledge_graph.py` | `APPROVER_ASSIGNED` constraint, `APPROVES` edge, `GOVERNANCE_APPROVED` value | U5 | removed |
 | BL06 | `docker/prompts/requirements_analyzer.txt` | Instruction to check `APPROVER_ASSIGNED` | U5 | removed |
-| BL07 | `docker/docker/schema.sql`, `databricks/sql/schema_databricks.sql` | Tables `approvals`, `audit_log`, `workflow_state`, `admin_override_audit`, `admin_override_policy` | U6, U9 | open |
-| BL08 | `docker/docker/schema.sql` | `use_case_implementation.governance_approval_status`, `governance_approver`, `governance_approval_date` | U6 | open |
-| BL09 | `docker/docker/schema.sql`, `databricks/sql/02_seed_reference_data.sql` | `IN_REVIEW` and `APPROVED` lifecycle statuses, `requires_approval` | U6, U9 | open |
+| BL07 | `docker/docker/schema.sql`, `databricks/sql/schema_databricks.sql` | Tables `approvals`, `audit_log`, `workflow_state`, `admin_override_audit`, `admin_override_policy` Removed from the PostgreSQL schema in U6. The Unity Catalog copies remain for U9. | U6, U9 | open |
+| BL08 | `docker/docker/schema.sql` | `use_case_implementation.governance_approval_status`, `governance_approver`, `governance_approval_date` | U6 | removed |
+| BL09 | `docker/docker/schema.sql`, `databricks/sql/02_seed_reference_data.sql` | `IN_REVIEW` and `APPROVED` lifecycle statuses, `requires_approval` Removed from the PostgreSQL schema in U6. Databricks seeds remain for U9. | U6, U9 | open |
 | BL10 | `docker/config/config.yaml`, `config.prod.yaml`, `databricks/config/` | Seven-year audit retention defaults, `use_case_approved` notification Removed from `docker/config` in U5. `databricks/config` remains for U9. | U5, U9 | open |
 | BL11 | `docker/app/streamlit_app.py` | `is_approver` checkbox, "Stakeholders & Approvals" step, completion copy promising approver notification | U7 | open |
 | BL12 | `docs/INTAKE_GATE_IMPLEMENTATION_PLAN.md`, `docs/INTAKE_GATE_CONFIGURATION_GUIDE.md` | Documents for the unwired gate | U5 | removed |
@@ -44,7 +44,7 @@ Line numbers are from the initial import and will drift. The file path is the st
 | BL30 | `nidata/governance/classification.py` | PII types `CREDIT_CARD`, `BANK_ACCOUNT`, `FINANCIAL`. Replaced in the delivery pipeline by student identifier, education record, health and demographic types. `docker/app/bi_enhanced_agents.py` still has them until U12. | U4 | replaced |
 | BL31 | `docker/docker/bi_metadata_schema.sql` | `ref_pii_types` seed rows citing GLBA and PCI-DSS | U5 | replaced |
 | BL32 | `docker/prompts/senior_data_engineering.txt`, `architecture_designer.txt` | Banking PII lines, "(GDPR, CCPA)" | U5 | replaced |
-| BL33 | `docker/config/config.yaml`, `docker/docker/schema.sql`, `databricks/sql/` | Banking business domains and units in seeds `docker/config/config.yaml` done in U5. Schema seeds remain for U6 and U9. | U5, U6, U9 | open |
+| BL33 | `docker/config/config.yaml`, `docker/docker/schema.sql`, `databricks/sql/` | Banking business domains and units in seeds `docker/config/config.yaml` done in U5. Schema seeds remain for U6 and U9. Config done in U5, PostgreSQL schema seeds removed in U6. Databricks seeds remain for U9. | U5, U6, U9 | open |
 | BL34 | `.claude/skills/*/SKILL.md`, `CLAUDE.md` RACI | Certify-and-sign-off model with signed data contracts | U5 | replaced |
 
 ## Build
@@ -54,8 +54,8 @@ A `Build` row is marked `replaced` when the missing capability exists.
 | ID | Item | Slice | Status |
 |---|---|---|---|
 | BL40 | FERPA, IRB, agreement and funding fields at intake and in schema | U5, U6, U7 Intake contract and policy check done in U5. Schema is U6, the wizard is U7. | open |
-| BL41 | Persistence for sensitivity findings | U6 | open |
-| BL42 | Graph persistence, stubbed in `docker/app/graph_query_layer.py` | U12 | open |
+| BL41 | Persistence for sensitivity findings | U6 | replaced |
+| BL42 | Graph persistence, stubbed in `docker/app/graph_query_layer.py` | U12 Lineage nodes and edges are stored per run from U6. The stub in `graph_query_layer.py` remains for U12. | open |
 | BL43 | Cost capture in the delivery pipeline | U10 | open |
 | BL44 | Run record for reproducibility | U4 | replaced |
 | BL45 | Footprint reporting | U11 | open |

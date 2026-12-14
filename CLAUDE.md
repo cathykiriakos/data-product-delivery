@@ -38,6 +38,10 @@ python -m ruff check .
 python -m nidata.contracts.export --check
 python -m nidata.contracts.export
 
+# Platform schema: check the rendered file is current, or rewrite it after a manifest change
+python -m nidata.persistence.render --check
+python -m nidata.persistence.render
+
 # Governance: the banking-term scan and the policy tests
 python -m pytest tests/governance tests/unit/governance
 
@@ -51,6 +55,8 @@ UPDATE_SNAPSHOTS=1 python -m pytest tests/unit
 # Docker target, from docker/docker
 docker compose up -d
 docker compose up -d --build
+docker compose --profile seed run --rm csv-loader                         # store the seed use case
+docker compose run --rm schema-setup python schema_setup.py --recreate    # drops stored data
 
 # Seven-agent pipeline from the CLI, from the repo root
 python -m nidata.pipeline.cli --use-case-id UC-2026-001 --use-case-file data.json --platform postgresql
@@ -59,7 +65,7 @@ python -m nidata.pipeline.cli --use-case-id UC-2026-001 --use-case-file data.jso
 python docker/app/demo_runner.py --use-case-id UC-CR-2026-001 --platform postgresql
 ```
 
-`--platform` accepts `databricks`, `postgresql` or `generic`. It does not accept `standalone`.
+There are two platforms, `postgres` and `databricks`. The older names `postgresql`, `standalone` and `generic` are accepted and mean `postgres`. Without `--use-case-file`, the CLI loads the intake from the database when `DATABASE_URL` is set, and records the run.
 
 The pipeline needs only the standard library, PyYAML, Pydantic, sqlglot and Jinja2, so the unit tests run without the full `docker/requirements.txt`. Tests that need Streamlit, pandas, Playwright or a Databricks workspace skip and say why.
 
@@ -73,9 +79,9 @@ This section is the audited state as of 2026-12-12. Earlier documentation claime
 
 **There is one orchestration loop.** `iter_pipeline` yields progress events and `run_pipeline` drains it. The Streamlit viewer, the CLI (`nidata/pipeline/cli.py`, also reachable as `docker/app/multi_agent_delivery.py`) and `demo_runner.py` all render that event stream. `databricks/app` still has its own older copy until U9.
 
-**The wizard saves nothing.** `save_to_unity_catalog` in `streamlit_app.py` is `pass`, and PostgreSQL mode writes a JSON file. The pipeline reads tables the wizard never writes. U6 and U7 fix this.
+**The wizard does not save yet, but storage exists.** `nidata/persistence/` has a `Repository` port with a PostgreSQL adapter. The viewer, the graph explorer, the demo runner and the CLI load a stored intake through it, and every run is recorded there. `submit_use_case` in `streamlit_app.py` still writes a JSON file. U7 makes it call `save_use_case`. Until then a use case reaches the database through the seed command.
 
-**PostgreSQL plumbing is stubbed.** `schema_setup.py` raises `NotImplementedError` for PostgreSQL, `csv_bulk_loader.py` has `pass` in its load path, and graph persistence in `graph_query_layer.py` is `pass` but returns `True`.
+**PostgreSQL plumbing works.** `schema_setup.py` applies the platform schema and seeds pick lists. `csv_bulk_loader.py` stores use cases from a folder of CSV files. Both are thin entry scripts over `nidata.persistence`. Graph persistence in `docker/app/graph_query_layer.py` is still `pass`, and is dealt with in U12. The wizard's unit admin screen runs raw SQL against a table that no longer exists, until U7.
 
 **Contracts are enforced at every handoff.** `nidata/contracts/` holds a Pydantic model for the intake, each agent output, the delivery context and the run record, published as JSON Schema in `docs/contracts/`. The runner validates each agent output before the next agent runs. A failure stops the run and names the agent and field.
 
@@ -85,7 +91,7 @@ This section is the audited state as of 2026-12-12. Earlier documentation claime
 
 **Governance is a policy check, and it is not wired into the wizard yet.** `nidata.governance.evaluate.evaluate(intake, today)` returns a gap report from `nidata/governance/policy.yaml`. The intake contract carries a typed `governance` block (requestor, owner, ethics review, agreements, classification). Nothing calls the check from the UI until U7, and promotion is U11. The old intake-gate modules and the approver constraint were deleted in U5.
 
-**Schemas have drifted.** PostgreSQL defines 70 tables across `docker/docker/schema.sql` and `bi_metadata_schema.sql` (the second file is never applied). Unity Catalog defines 44. They share 38.
+**The platform schema comes from one manifest.** `nidata/persistence/manifest.yaml` declares nine tables in the `nidata` schema, and `docker/docker/schema.sql` is rendered from it. `bi_metadata_schema.sql` (24 tables, never applied) and the 44 hand-written Unity Catalog tables under `databricks/sql` are still there. U9 renders the Unity Catalog schema from the same manifest.
 
 **The two targets run different pipelines.** The Docker UI runs the seven-agent pipeline. Databricks notebook 05 runs the legacy pipeline by importing modules that exist only under `docker/app`.
 
@@ -104,7 +110,11 @@ This section is the audited state as of 2026-12-12. Earlier documentation claime
 - **Contracts are strict and versioned.** Every handoff has a model in `nidata/contracts/` that rejects unknown fields. To change an agent's output: change its model, bump `contract_version`, run the export, and commit all three together. No field in an agent output is optional. A sparse intake produces empty lists, not missing keys.
 - **Pydantic is pinned to one exact version** in `docker/requirements.txt` and `requirements-test.txt`. Bump both together and re-run the export, because schema text can change between releases.
 - **One definition per fact.** If the same table, prompt or rule exists in two places, one of them will drift. Prefer deleting the copy to syncing it.
-- **Platform branching.** Code reads the platform from config or the `DEPLOYMENT_MODE` / `PLATFORM_TYPE` variables. Do not hardcode either path. Four vocabularies exist today (`databricks`, `generic`, `postgresql`, `standalone`). U6 collapses them to two.
+- **Platform names in one place.** `nidata/platform.py` resolves the platform from `DEPLOYMENT_MODE`, then `PLATFORM_TYPE`, then config. Call `resolve_platform` or `parse_platform`. Never compare platform strings yourself.
+- **Storage only through the port.** UI code, entrypoints and the pipeline call `Repository` methods and write no SQL. `open_repository` is the only place that picks an adapter, and `psycopg2` is imported in exactly one module. A new stored thing needs a table in the manifest, a method on the port, an implementation in `sql.py` and `memory.py`, and a contract test that runs against all of them.
+- **The manifest is the schema.** Edit `nidata/persistence/manifest.yaml`, raise `version`, and run the renderer. Never edit `docker/docker/schema.sql` by hand.
+- **Schema setup never drops or alters.** It creates what is missing. Recreating is the explicit `--recreate` flag. Do not make a start-up path destructive.
+- **The intake is stored as one document.** Do not add a table per intake collection. Add a projected column to `use_case` only when something needs to list or filter by it.
 - **Error manager.** `get_error_manager()` in `utils/error_manager.py` returns a module-level singleton. Every method that touches `st.session_state` calls `_ensure_initialized()`, because the singleton outlives a Streamlit session and `session_state` does not.
 - **Artifacts** are written to `<output_dir>/<use_case_id>/`: `sql/ddl_complete.sql`, `tests/dq_assertions.sql`, `tests/dq_assertions.json`, `delivery_summary.md`, `sdlc_artifacts.md`, `graph.json`, `run_record.json` and `validation_report.json`.
 
@@ -135,6 +145,9 @@ The operating model and its source frameworks are in `docs/program-management/un
 - Docker is verified in CI, not on every developer machine. The `docker` job builds both images and runs the pipeline inside one. A change to a Dockerfile, the Compose file or `.dockerignore` is not verified until that job passes.
 - `tests/governance/test_no_banking_terms.py` scans tracked files for banking vocabulary. Its allowlist names the slice that removes each remaining path, and an allowlist entry with no hits left fails the test, so finished cleanup cannot linger. Do not add an entry for new code.
 - Do not import `nidata.governance.evaluate` from `nidata/governance/__init__.py`. The contracts import the sensitivity types from that package, and the cycle breaks imports.
+- Never put a backtick or an apostrophe inside a shell heredoc, and never use an unquoted heredoc. An unquoted one runs anything in backticks as a command: a note mentioning a file path in backticks once tried to execute that file. Write files with the editor tools and put one-off scripts in a scratch folder.
+- A raw statement on a shared test connection must be committed before the code under test runs, or that code's rollback undoes it and the test passes or fails for the wrong reason.
+- SQLite appears in `tests/unit/persistence` only as a shim to exercise the repository's SQL without a database. It is not a backend. PostgreSQL behavior is proven in the `postgres` and `compose` CI jobs.
 - A parser passing is not proof the SQL runs. sqlglot accepts `STRING` as a PostgreSQL type, and returns a generic `Command` node for some invalid statements. Check those by name, and prove PostgreSQL output on PostgreSQL.
 - An integration test that skips proves nothing. The `postgres` CI job fails if any of its tests skip. When piping pytest through `tee` in a workflow, set `shell: bash` so `pipefail` keeps the exit code.
 - Never match rows with `a.get(key) == b.get(key)` when the key can be missing on both sides. `None == None` once attached every column in the intake to every table without an identifier. Use `columns_of` in `nidata/pipeline/intake_rows.py`.
@@ -150,11 +163,12 @@ The operating model and its source frameworks are in `docs/program-management/un
 
 | Service | Port | Purpose |
 |---------|------|---------|
-| `postgres` | 5432 | PostgreSQL, initialized from `schema.sql` on an empty volume only |
+| `postgres` | 5432 | PostgreSQL. It applies no schema itself. |
 | (all built services) | | Build context is the repo root, so run Compose from `docker/docker` and let it resolve `../..` |
 | `streamlit-app` | 8501 | Main web UI |
 | `agent-orchestrator` | none | Long-running container for manual agent execution |
-| `schema-setup` | none | One-shot schema setup. Broken today: it passes `--environment standalone`, which the script rejects |
+| `schema-setup` | none | One-shot. Creates the platform schema if missing and seeds empty pick lists. Safe on every start. The web app waits for it. |
+| `csv-loader` | none | One-shot seed loader (profile: `seed`) |
 | `adminer` | 8080 | Database management UI |
 | `nginx` | 80/443 | Reverse proxy (profile: `production`) |
 | `tableau-integration` | none | Optional Tableau connector (profile: `tableau`) |
