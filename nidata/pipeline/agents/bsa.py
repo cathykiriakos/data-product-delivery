@@ -131,7 +131,7 @@ class BSAAgent:
                                 "title": "Execute DQ test suite",
                                 "persona": "QA engineer",
                                 "want": "to execute the auto-generated test suite",
-                                "so_that": "data quality is verified before business sign-off",
+                                "so_that": "data quality is verified before the data is shared",
                                 "acceptance_criteria": "All DQ tests pass",
                                 "acceptance_criteria_list": [
                                     "Pytest suite executes without failures",
