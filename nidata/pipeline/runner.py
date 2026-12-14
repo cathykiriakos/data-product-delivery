@@ -19,7 +19,7 @@ from typing import Any
 
 from pydantic import ValidationError
 
-from nidata.artifacts.formatter import ArtifactFormatter
+from nidata.artifacts.writer import ArtifactError, write_artifacts
 from nidata.contracts import AGENT_CONTRACTS, DeliveryState
 from nidata.pipeline.agents import DELIVERY_AGENTS
 from nidata.pipeline.checks import soft_check
@@ -108,7 +108,6 @@ def iter_pipeline(
     """
     config = config or {}
     feedback = feedback or FeedbackLoop(config, platform=platform, clock=clock, new_id=new_id)
-    formatter = ArtifactFormatter(output_base_dir=output_dir, platform=platform, clock=clock)
 
     feedback.load_from_file(use_case_id)
 
@@ -169,12 +168,27 @@ def iter_pipeline(
 
     manifest: dict[str, Any] = {}
     if state.state is not DeliveryState.FAILED:
-        manifest = _write_artifacts(formatter, state)
-        if not state.errors:
+        catalog = (config.get("database") or {}).get("catalog") or "nidata_dev"
+        try:
+            manifest = write_artifacts(
+                state, platform=platform, output_dir=output_dir, clock=clock, catalog=catalog
+            )
+        except ArtifactError as error:
+            logger.error("%s", error)
+            state.errors.append(str(error))
+            state.state = DeliveryState.FAILED
+            for check in error.failed:
+                feedback.record_validation_failure(
+                    workflow_id=state.workflow_id,
+                    use_case_id=use_case_id,
+                    agent_name="artifacts",
+                    validation_rule=check.name,
+                    expected="check passes",
+                    actual=check.detail[:200],
+                )
+        else:
             state.state = DeliveryState.COMPLETED
             yield ArtifactsWritten(manifest)
-        else:
-            state.state = DeliveryState.FAILED
 
     state.completed_at = clock().isoformat()
     yield PipelineFinished(
@@ -194,45 +208,3 @@ def run_pipeline(use_case_id: str, use_case_data: dict[str, Any], **options: Any
             result = event.result
     assert result is not None, "iter_pipeline always ends with PipelineFinished"
     return result
-
-
-def _write_artifacts(formatter: ArtifactFormatter, state: PipelineState) -> dict[str, Any]:
-    """Format every artifact from the validated agent outputs."""
-    use_case_id = state.use_case_id
-    outputs = state.agent_outputs
-    manifest: dict[str, Any] = {"files": []}
-
-    try:
-        formatter.format_ddl(
-            use_case_id=use_case_id,
-            architecture_output=outputs["data_architect"],
-            modeling_output=outputs["data_modeling"],
-            engineering_output=outputs["senior_data_engineering"],
-        )
-        manifest["ddl_script"] = f"output/{use_case_id}/sql/ddl_complete.sql"
-
-        formatter.format_test_suite(
-            use_case_id=use_case_id,
-            quality_output=outputs["quality_engineering"],
-            engineering_output=outputs["senior_data_engineering"],
-        )
-        manifest["test_suite"] = f"output/{use_case_id}/tests/test_suite.py"
-
-        formatter.format_executive_summary(use_case_id=use_case_id, agent_outputs=outputs)
-        manifest["executive_summary"] = f"output/{use_case_id}/delivery_summary.md"
-
-        formatter.format_sdlc_artifacts(use_case_id=use_case_id, bsa_output=outputs["bsa"])
-        manifest["sdlc_artifacts"] = f"output/{use_case_id}/sdlc_artifacts.md"
-
-        formatter.format_lineage_metadata(
-            use_case_id=use_case_id,
-            engineering_output=outputs["senior_data_engineering"],
-        )
-        manifest["lineage_metadata"] = f"output/{use_case_id}/metadata/lineage_metadata.json"
-
-        manifest["files"] = formatter.generated_files
-    except Exception as error:  # reported on the result, like an agent failure
-        logger.error("Artifact generation failed: %s", error)
-        state.errors.append(f"Artifact generation: {error}")
-
-    return manifest

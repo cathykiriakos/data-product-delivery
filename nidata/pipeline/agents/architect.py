@@ -4,6 +4,7 @@ Moved unchanged from docker/app/multi_agent_delivery.py in slice U3."""
 
 from typing import Any
 
+from nidata.pipeline.intake_rows import column_specs, table_name
 from nidata.pipeline.state import PipelineState
 
 
@@ -11,7 +12,7 @@ class DataArchitectAgent:
     """
     Agent 2 - Data Architect.
     Generates a full architectural design: Source to Semantic.
-    Includes Networking, Security, RBAC, PII strategy, NFRs.
+    Includes Networking, Security, RBAC, sensitive-data strategy, NFRs.
     """
 
     def execute(self, context: PipelineState, config: dict) -> dict[str, Any]:
@@ -24,11 +25,15 @@ class DataArchitectAgent:
             "use_case_name": discovery.get("use_case_name", context.use_case_id),
             "pattern": "Medallion Architecture (Bronze / Silver / Gold / Semantic)",
             "bronze_tables": [
-                {"table_name": f"{t.get('table_name', 'unknown')}_raw", "columns": [], "source_system": t.get("source_system_id", "")}
+                {
+                    "table_name": f"{table_name(t)}_raw",
+                    "columns": column_specs(use_case, t),
+                    "source_system": str(t.get("system_id") or t.get("source_system_id") or ""),
+                }
                 for t in source_tables
             ],
             "silver_tables": [
-                {"table_name": f"{t.get('table_name', 'unknown')}_cleaned", "columns": []}
+                {"table_name": f"{table_name(t)}_cleaned", "columns": column_specs(use_case, t)}
                 for t in source_tables
             ],
             "gold_tables": [t.get("table_name", "unknown") for t in target_tables],
@@ -47,21 +52,21 @@ class DataArchitectAgent:
                 {"name": "data_engineer", "description": "Read/write Bronze & Silver, read Gold"},
                 {"name": "data_analyst", "description": "Read Silver & Gold (masked views)"},
                 {"name": "business_user", "description": "Read Gold semantic views only"},
-                {"name": "privileged_user", "description": "Read unmasked PII with audit logging"},
-                {"name": "admin", "description": "Full access with audit trail"},
+                {"name": "privileged_user", "description": "Read unmasked sensitive columns, with access logged"},
+                {"name": "admin", "description": "Full access, logged"},
             ],
-            "pii_strategy": {
-                "detection": "Pattern-based column name + data type analysis at Bronze ingestion",
+            "sensitive_data_strategy": {
+                "detection": "Column-name suggestions at intake, confirmed by the data owner",
                 "masking": "Column-level masking views per access role",
-                "governance": "Unity Catalog tags for PII columns",
-                "audit": "All raw PII access logged to audit table",
+                "governance": "Catalog tags on flagged columns",
+                "access_logging": "Access to unmasked columns is logged",
             },
             "nfrs": [
                 {"name": "Latency", "description": f"Bronze ingestion within {self._get_nfr(use_case, 'latency', '15 minutes')} of source availability"},
                 {"name": "Throughput", "description": f"Support {self._get_nfr(use_case, 'throughput', '1M rows/hour')} throughput"},
                 {"name": "Availability", "description": f"{self._get_nfr(use_case, 'availability', '99.5%')} pipeline uptime SLA"},
                 {"name": "Recovery", "description": f"RPO: {self._get_nfr(use_case, 'rpo', '1 hour')}, RTO: {self._get_nfr(use_case, 'rto', '4 hours')}"},
-                {"name": "Data Retention", "description": f"{self._get_nfr(use_case, 'retention', '7 years')} for compliance"},
+                {"name": "Data Retention", "description": f"{self._get_nfr(use_case, 'retention', 'the project period')}, per the data management plan"},
                 {"name": "Scalability", "description": "Auto-scaling compute with Databricks Serverless"},
             ],
         }

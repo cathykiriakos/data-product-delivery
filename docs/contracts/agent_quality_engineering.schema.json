@@ -51,6 +51,10 @@
         "target_column": {
           "title": "Target Column",
           "type": "string"
+        },
+        "target_table": {
+          "title": "Target Table",
+          "type": "string"
         }
       },
       "required": [
@@ -58,54 +62,21 @@
         "rule_type",
         "rule_sql",
         "severity",
+        "target_table",
         "target_column"
       ],
       "title": "DqRule",
       "type": "object"
     },
-    "PiiMasking": {
-      "additionalProperties": false,
-      "properties": {
-        "access_level": {
-          "title": "Access Level",
-          "type": "string"
-        },
-        "column_name": {
-          "title": "Column Name",
-          "type": "string"
-        },
-        "masking_sql": {
-          "title": "Masking Sql",
-          "type": "string"
-        },
-        "pii_type": {
-          "title": "Pii Type",
-          "type": "string"
-        },
-        "strategy": {
-          "title": "Strategy",
-          "type": "string"
-        },
-        "table_name": {
-          "title": "Table Name",
-          "type": "string"
-        },
-        "view_sql": {
-          "title": "View Sql",
-          "type": "string"
-        }
-      },
-      "required": [
-        "column_name",
-        "table_name",
-        "pii_type",
-        "strategy",
-        "masking_sql",
-        "access_level",
-        "view_sql"
+    "MaskStrategy": {
+      "enum": [
+        "HASH",
+        "REDACT",
+        "YEAR_ONLY",
+        "LAST4"
       ],
-      "title": "PiiMasking",
-      "type": "object"
+      "title": "MaskStrategy",
+      "type": "string"
     },
     "ReconciliationTest": {
       "additionalProperties": false,
@@ -136,6 +107,52 @@
       "title": "ReconciliationTest",
       "type": "object"
     },
+    "SensitiveColumn": {
+      "additionalProperties": false,
+      "description": "A column flagged from its name, and the masking to apply. No SQL.",
+      "properties": {
+        "column_name": {
+          "title": "Column Name",
+          "type": "string"
+        },
+        "label": {
+          "title": "Label",
+          "type": "string"
+        },
+        "sensitivity": {
+          "$ref": "#/$defs/Sensitivity"
+        },
+        "sensitivity_type": {
+          "title": "Sensitivity Type",
+          "type": "string"
+        },
+        "strategy": {
+          "$ref": "#/$defs/MaskStrategy"
+        },
+        "table_name": {
+          "title": "Table Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "column_name",
+        "table_name",
+        "sensitivity_type",
+        "label",
+        "sensitivity",
+        "strategy"
+      ],
+      "title": "SensitiveColumn",
+      "type": "object"
+    },
+    "Sensitivity": {
+      "enum": [
+        "RESTRICTED",
+        "CONFIDENTIAL"
+      ],
+      "title": "Sensitivity",
+      "type": "string"
+    },
     "TestCoverageSummary": {
       "additionalProperties": false,
       "properties": {
@@ -151,8 +168,8 @@
           "title": "Ddl Etl Validation",
           "type": "integer"
         },
-        "pii_masking": {
-          "title": "Pii Masking",
+        "masking": {
+          "title": "Masking",
           "type": "integer"
         }
       },
@@ -160,7 +177,7 @@
         "data_quality",
         "ddl_etl_validation",
         "bi_reconciliation",
-        "pii_masking"
+        "masking"
       ],
       "title": "TestCoverageSummary",
       "type": "object"
@@ -190,13 +207,6 @@
       "title": "Dq Rules",
       "type": "array"
     },
-    "pii_columns": {
-      "items": {
-        "$ref": "#/$defs/PiiMasking"
-      },
-      "title": "Pii Columns",
-      "type": "array"
-    },
     "recon_test_count": {
       "title": "Recon Test Count",
       "type": "integer"
@@ -206,6 +216,13 @@
         "$ref": "#/$defs/ReconciliationTest"
       },
       "title": "Reconciliation Tests",
+      "type": "array"
+    },
+    "sensitive_columns": {
+      "items": {
+        "$ref": "#/$defs/SensitiveColumn"
+      },
+      "title": "Sensitive Columns",
       "type": "array"
     },
     "test_coverage_summary": {
@@ -224,10 +241,10 @@
     "dq_rules",
     "ddl_validations",
     "reconciliation_tests",
-    "pii_columns",
+    "sensitive_columns",
     "test_coverage_summary"
   ],
   "title": "QualityEngineeringOutput",
   "type": "object",
-  "x-contract-version": "1.0.0"
+  "x-contract-version": "2.0.0"
 }

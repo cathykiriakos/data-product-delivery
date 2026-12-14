@@ -5,8 +5,7 @@
       "properties": {
         "columns": {
           "items": {
-            "additionalProperties": true,
-            "type": "object"
+            "$ref": "#/$defs/Column"
           },
           "title": "Columns",
           "type": "array"
@@ -28,6 +27,37 @@
       "title": "BronzeTable",
       "type": "object"
     },
+    "Column": {
+      "additionalProperties": false,
+      "description": "A column in a logical type. The artifact layer picks the physical type.",
+      "properties": {
+        "comment": {
+          "title": "Comment",
+          "type": "string"
+        },
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "nullable": {
+          "title": "Nullable",
+          "type": "boolean"
+        },
+        "type": {
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "type",
+        "nullable",
+        "comment"
+      ],
+      "title": "Column",
+      "type": "object"
+    },
     "NamedItem": {
       "additionalProperties": false,
       "properties": {
@@ -47,11 +77,11 @@
       "title": "NamedItem",
       "type": "object"
     },
-    "PiiStrategy": {
+    "SensitiveDataStrategy": {
       "additionalProperties": false,
       "properties": {
-        "audit": {
-          "title": "Audit",
+        "access_logging": {
+          "title": "Access Logging",
           "type": "string"
         },
         "detection": {
@@ -71,9 +101,9 @@
         "detection",
         "masking",
         "governance",
-        "audit"
+        "access_logging"
       ],
-      "title": "PiiStrategy",
+      "title": "SensitiveDataStrategy",
       "type": "object"
     },
     "SilverTable": {
@@ -81,8 +111,7 @@
       "properties": {
         "columns": {
           "items": {
-            "additionalProperties": true,
-            "type": "object"
+            "$ref": "#/$defs/Column"
           },
           "title": "Columns",
           "type": "array"
@@ -134,9 +163,6 @@
       "title": "Pattern",
       "type": "string"
     },
-    "pii_strategy": {
-      "$ref": "#/$defs/PiiStrategy"
-    },
     "rbac": {
       "items": {
         "$ref": "#/$defs/NamedItem"
@@ -150,6 +176,9 @@
       },
       "title": "Security",
       "type": "array"
+    },
+    "sensitive_data_strategy": {
+      "$ref": "#/$defs/SensitiveDataStrategy"
     },
     "silver_tables": {
       "items": {
@@ -172,10 +201,10 @@
     "networking",
     "security",
     "rbac",
-    "pii_strategy",
+    "sensitive_data_strategy",
     "nfrs"
   ],
   "title": "DataArchitectOutput",
   "type": "object",
-  "x-contract-version": "1.0.0"
+  "x-contract-version": "2.0.0"
 }

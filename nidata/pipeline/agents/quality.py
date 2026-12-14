@@ -20,11 +20,11 @@ class QualityEngineeringAgent:
         bi_meta = context.bi_metadata
 
         dq_rules = use_case.get("data_quality_rules", [])
-        pii_columns = engineering.get("pii_masking", [])
+        sensitive_columns = engineering.get("sensitive_columns", [])
         bi_fields = bi_meta.get("calculated_fields", [])
 
         # Generate all test categories
-        dq_rule_tests = self._generate_dq_tests(dq_rules)
+        dq_rule_tests = self._generate_dq_tests(dq_rules, use_case)
         ddl_validation = self._validate_ddl_against_requirements(modeling, use_case)
         recon_tests = self._generate_reconciliation_tests(bi_fields, modeling)
 
@@ -36,24 +36,38 @@ class QualityEngineeringAgent:
             "dq_rules": dq_rule_tests,
             "ddl_validations": ddl_validation,
             "reconciliation_tests": recon_tests,
-            "pii_columns": pii_columns,
+            "sensitive_columns": sensitive_columns,
             "test_coverage_summary": {
                 "data_quality": len(dq_rule_tests),
                 "ddl_etl_validation": len(ddl_validation),
                 "bi_reconciliation": len(recon_tests),
-                "pii_masking": len(pii_columns),
+                "masking": len(sensitive_columns),
             },
         }
 
-    def _generate_dq_tests(self, rules: list[dict]) -> list[dict]:
+    def _generate_dq_tests(self, rules: list[dict], use_case: dict) -> list[dict]:
+        # A rule points at its table by identifier or by name. Resolve it to a name.
+        names = {
+            str(table[key]): str(table.get("table_name") or "")
+            for table in use_case.get("target_tables", []) + use_case.get("source_tables", [])
+            for key in ("target_table_id", "source_table_id")
+            if table.get(key)
+        }
         tests = []
         for rule in rules:
+            table_ref = str(
+                rule.get("target_table_id") or rule.get("source_table_id") or ""
+            )
+            target_table = names.get(table_ref) or str(
+                rule.get("target_table") or rule.get("table_name") or ""
+            )
             tests.append({
                 "rule_name": rule.get("rule_name", "Unknown"),
                 "rule_type": rule.get("rule_type_code", "VALIDATION"),
                 "rule_sql": rule.get("rule_sql", rule.get("rule_definition", "SELECT 1")),
                 "severity": rule.get("severity_level", "MEDIUM"),
-                "target_column": rule.get("target_column", ""),
+                "target_table": target_table.lower(),
+                "target_column": str(rule.get("target_column") or ""),
             })
         return tests
 

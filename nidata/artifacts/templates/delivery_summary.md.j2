@@ -1,0 +1,157 @@
+# Use Case Delivery Summary: {{ discovery.use_case_name }}
+
+**Use Case ID:** {{ use_case_id }}
+**Status:** {{ review.status }}
+**Alignment Score:** {{ review.alignment_score }}%
+**SQL dialect:** {{ dialect }}
+
+---
+
+## 1. Assessment and Discovery
+
+**Objective:** {{ discovery.business_objective }}
+**Completeness Score:** {{ discovery.completeness_score }}%
+{% if discovery.bi_platforms %}
+**BI Platforms:** {{ discovery.bi_platforms | join(", ") }}
+{% endif %}
+
+{% if discovery.gaps %}
+### Identified Gaps
+
+{% for gap in discovery.gaps %}
+- **{{ gap.severity }}**: {{ gap.description }}
+{% endfor %}
+
+{% endif %}
+## 2. Data Architecture
+
+**Pattern:** {{ architect.pattern }}
+
+{% for title, items in [("Networking", architect.networking), ("Security", architect.security), ("Access Roles", architect.rbac), ("Service Targets", architect.nfrs)] %}
+{% if items %}
+### {{ title }}
+
+{% for item in items %}
+- **{{ item.name }}**: {{ item.description }}
+{% endfor %}
+
+{% endif %}
+{% endfor %}
+## 3. Data Model
+
+{% if modeling.dimensions %}
+### Dimensions ({{ modeling.dimensions | length }})
+
+| Table | SCD Type | Columns | Description |
+|-------|----------|---------|-------------|
+{% for dimension in modeling.dimensions %}
+| {{ dimension.table_name }} | {{ dimension.scd_type }} | {{ dimension.columns | length }} | {{ dimension.description }} |
+{% endfor %}
+
+{% endif %}
+{% if modeling.facts %}
+### Facts ({{ modeling.facts | length }})
+
+| Table | Grain | Measures | Partition |
+|-------|-------|----------|-----------|
+{% for fact in modeling.facts %}
+| {{ fact.table_name }} | {{ fact.grain }} | {{ fact.columns | selectattr("is_measure") | list | length }} | {{ fact.partition_column }} |
+{% endfor %}
+
+{% endif %}
+## 4. Data Engineering Design
+
+### Sensitive Columns ({{ engineering.sensitive_columns | length }})
+
+> {{ disclaimer }}
+
+{% if engineering.sensitive_columns %}
+| Table | Column | Suggested type | Sensitivity | Masking |
+|-------|--------|----------------|-------------|---------|
+{% for column in engineering.sensitive_columns %}
+| {{ column.table_name }} | {{ column.column_name }} | {{ column.label }} | {{ column.sensitivity }} | {{ column.strategy }} |
+{% endfor %}
+{% else %}
+No column name matched a sensitivity type.
+{% endif %}
+
+{% if engineering.pipelines %}
+### Pipeline Configurations ({{ engineering.pipelines | length }})
+
+{% for pipeline in engineering.pipelines %}
+- **{{ pipeline.name }}**: {{ pipeline.description }} ({{ pipeline.schedule }})
+{% endfor %}
+
+{% endif %}
+### Lineage
+
+{{ lineage_nodes }} tables and {{ lineage_edges }} flows. The same graph is in `graph.json`.
+
+```mermaid
+{{ lineage_diagram }}
+```
+
+## 5. Quality Engineering
+
+**Data quality rules:** {{ assertions | length }}
+**Generated assertions:** {{ assertions | selectattr("status", "equalto", "generated") | list | length }}
+**Requirement checks:** {{ quality.ddl_validation_count }}
+
+{% if assertions %}
+| Rule | Type | Severity | Assertion |
+|------|------|----------|-----------|
+{% for assertion in assertions %}
+| {{ assertion.rule_name }} | {{ assertion.rule_type }} | {{ assertion.severity }} | {{ "on " ~ assertion.table if assertion.status == "generated" else "not generated: " ~ assertion.reason }} |
+{% endfor %}
+
+{% endif %}
+## 6. SDLC Artifacts (BSA)
+
+{% for epic in bsa.epics %}
+### Epic: {{ epic.title }}
+
+{% for feature in epic.features %}
+#### Feature: {{ feature.title }}
+
+{% for story in feature.user_stories %}
+- **Story**: {{ story.title }}
+  Acceptance: {{ story.acceptance_criteria }}
+  Points: {{ story.story_points }}
+{% endfor %}
+
+{% endfor %}
+{% endfor %}
+{% if bsa.spikes %}
+### Spikes
+
+{% for spike in bsa.spikes %}
+- **{{ spike.title }}**: {{ spike.description }}
+{% endfor %}
+
+{% endif %}
+## 7. Review and Path to 100% Alignment
+
+**Overall Alignment:** {{ review.alignment_score }}%
+**Review Status:** {{ review.review_status }}
+
+{% if review.review_findings %}
+### Review Findings
+
+{% for finding in review.review_findings %}
+- [{{ finding.severity }}] {{ finding.finding }}
+{% endfor %}
+
+{% endif %}
+{% if review.path_to_100 %}
+### Path to 100% Alignment
+
+| # | Action Item | Owner | Priority |
+|---|-------------|-------|----------|
+{% for item in review.path_to_100 %}
+| {{ loop.index }} | {{ item.action }} | {{ item.owner }} | {{ item.priority }} |
+{% endfor %}
+
+{% endif %}
+---
+
+How this run can be reproduced is recorded in `run_record.json`. The checks these artifacts passed are in `validation_report.json`.

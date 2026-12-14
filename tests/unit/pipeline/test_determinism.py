@@ -52,8 +52,8 @@ def test_results_are_equal_excluding_the_feedback_summary(full_use_case):
 
     for result in (first, second):
         result.pop("feedback_summary")
-        # the manifest lists each file by path, and the two runs wrote to different folders
-        result["artifacts"]["files"] = [f["filename"] for f in result["artifacts"]["files"]]
+        # the manifest holds paths, and the two runs wrote to different folders
+        result["artifacts"] = sorted(f["filename"] for f in result["artifacts"]["files"])
 
     assert first == second
 
@@ -72,7 +72,7 @@ def test_artifacts_are_byte_identical_between_runs(full_use_case, platform):
     _run(full_use_case, "run_b", platform)
 
     first, second = _artifact_bytes("run_a"), _artifact_bytes("run_b")
-    assert len(first) == 5
+    assert len(first) == 8
     assert first == second
 
 

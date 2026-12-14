@@ -38,6 +38,10 @@ python -m ruff check .
 python -m nidata.contracts.export --check
 python -m nidata.contracts.export
 
+# PostgreSQL integration tests. They drop and recreate the bronze, silver, gold and
+# semantic schemas, so point them at a scratch database. Without the variable they skip.
+NIDATA_TEST_DATABASE_URL=postgresql://user:pass@localhost:5432/scratch python -m pytest -m postgres
+
 # Regenerate the characterization snapshot after an intended behavior change
 UPDATE_SNAPSHOTS=1 python -m pytest tests/unit
 
@@ -54,7 +58,7 @@ python docker/app/demo_runner.py --use-case-id UC-CR-2026-001 --platform postgre
 
 `--platform` accepts `databricks`, `postgresql` or `generic`. It does not accept `standalone`.
 
-The pipeline needs only the standard library, PyYAML and Pydantic, so the unit tests run without the full `docker/requirements.txt`. Tests that need Streamlit, pandas, Playwright or a Databricks workspace skip and say why.
+The pipeline needs only the standard library, PyYAML, Pydantic, sqlglot and Jinja2, so the unit tests run without the full `docker/requirements.txt`. Tests that need Streamlit, pandas, Playwright or a Databricks workspace skip and say why.
 
 ## What the code does today
 
@@ -70,7 +74,11 @@ This section is the audited state as of 2026-12-12. Earlier documentation claime
 
 **PostgreSQL plumbing is stubbed.** `schema_setup.py` raises `NotImplementedError` for PostgreSQL, `csv_bulk_loader.py` has `pass` in its load path, and graph persistence in `graph_query_layer.py` is `pass` but returns `True`.
 
-**Contracts are enforced at every handoff.** `nidata/contracts/` holds a Pydantic model for the intake, each agent output, the delivery context and the run record, published as JSON Schema in `docs/contracts/`. The runner validates each agent output before the next agent runs. A failure stops the run and names the agent and field. Generated SQL is still not parsed.
+**Contracts are enforced at every handoff.** `nidata/contracts/` holds a Pydantic model for the intake, each agent output, the delivery context and the run record, published as JSON Schema in `docs/contracts/`. The runner validates each agent output before the next agent runs. A failure stops the run and names the agent and field.
+
+**Artifacts are checked before they are written.** `nidata/artifacts/` renders DDL for PostgreSQL or Databricks, data quality assertions, a lineage graph, two Markdown documents, a run record and a validation report. Seven checks run on the rendered text. If one fails, only the validation report is written and the run fails. The PostgreSQL output is applied to a real database in CI. The Databricks output is checked by a parser only.
+
+**Sensitive columns are suggested from names.** `nidata/governance/classification.py` holds the types (student identifier, likely education record, health, demographic and so on) and the masking strategy for each. A flag is a suggestion, and every spec says so.
 
 **The intake gate is not wired in.** `intake_validator.py`, `completion_scorer.py`, `gatekeeper_summary.py`, `intake_gate_integration.py`, `admin_override.py` and `intake_gate_config.py` are imported by no entrypoint. U5 deletes them.
 
@@ -81,6 +89,10 @@ This section is the audited state as of 2026-12-12. Earlier documentation claime
 ## Architecture rules
 
 - **Deterministic first.** The pipeline must produce complete artifacts with no model call. Model output is never merged without validation.
+- **Agents describe, the artifact layer renders.** An agent never writes SQL and never names a dialect type. It emits logical types (`nidata/logical_types.py`) and structured descriptions. `nidata/artifacts/dialect.py` is the only place that knows how PostgreSQL and Databricks differ.
+- **Render, check, then write.** Every artifact goes through `write_artifacts`. Do not write a file into a use case folder any other way. A new artifact needs a check in `nidata/artifacts/validate.py` and an entry in `ARTIFACTS`.
+- **Only the run record may differ between runs.** No other artifact carries a timestamp, an identifier or a path.
+- **One definition of sensitivity.** Column types, labels and masking strategies come from `nidata/governance/classification.py`. Match on whole name tokens, never substrings.
 - **One loop.** Anything that runs the pipeline calls `iter_pipeline` or `run_pipeline`. Do not copy the loop to get progress updates: render the events. Do not call an agent's `execute` outside the runner except in a test.
 - **Inject the clock and the identifier source.** New code that needs the time or an identifier takes `clock` and `new_id` arguments. Calling `datetime.now()` or `uuid.uuid4()` inside pipeline or artifact code breaks the byte-identical guarantee, and `tests/unit/pipeline/test_determinism.py` will fail.
 - **Contract failures stop the run. Soft checks warn.** Shape belongs in the contract. "Well formed but too thin" belongs in `nidata/pipeline/checks.py`.
@@ -91,11 +103,12 @@ This section is the audited state as of 2026-12-12. Earlier documentation claime
 - **One definition per fact.** If the same table, prompt or rule exists in two places, one of them will drift. Prefer deleting the copy to syncing it.
 - **Platform branching.** Code reads the platform from config or the `DEPLOYMENT_MODE` / `PLATFORM_TYPE` variables. Do not hardcode either path. Four vocabularies exist today (`databricks`, `generic`, `postgresql`, `standalone`). U6 collapses them to two.
 - **Error manager.** `get_error_manager()` in `utils/error_manager.py` returns a module-level singleton. Every method that touches `st.session_state` calls `_ensure_initialized()`, because the singleton outlives a Streamlit session and `session_state` does not.
-- **Artifacts** are written to `<output_dir>/<use_case_id>/` with `sql/`, `tests/` and `metadata/` subfolders, plus `delivery_summary.md` and `sdlc_artifacts.md`.
+- **Artifacts** are written to `<output_dir>/<use_case_id>/`: `sql/ddl_complete.sql`, `tests/dq_assertions.sql`, `tests/dq_assertions.json`, `delivery_summary.md`, `sdlc_artifacts.md`, `graph.json`, `run_record.json` and `validation_report.json`.
 
 ## University governance constraints
 
 - Nothing blocks a prototype. Governance checks advise in the Sandbox tier and block only promotion to Managed.
+- A sensitivity flag is a suggestion from a column name. Never word it as a finding, and never present the absence of a flag as a clearance. Generated documents carry `DISCLAIMER` from `nidata/governance/classification.py`, and a check fails the run if it is missing.
 - The platform records FERPA, IRB and data use agreement facts and routes people to the privacy office or the IRB. It makes no legal determination, and no generated text may read as a clearance.
 - Do not add approver assignment, multi-stage sign-off, admin override, or derivation of regulatory standards from a business domain.
 - Do not introduce banking regulatory vocabulary. Every banking-era item is tracked in `docs/program-management/banking-removal-ledger.md`.
@@ -112,6 +125,10 @@ The operating model and its source frameworks are in `docs/program-management/un
 - Do not wrap an import in `try/except ImportError` to set an availability flag in new code. It hides real import errors.
 - Anchor `.gitignore` patterns with a leading slash. An unanchored `use_case_*.json` once hid a contract schema file, which passed every local check and was missing from the commit. After adding files, confirm `git status` shows them.
 - Docker is verified in CI, not on every developer machine. The `docker` job builds both images and runs the pipeline inside one. A change to a Dockerfile, the Compose file or `.dockerignore` is not verified until that job passes.
+- A parser passing is not proof the SQL runs. sqlglot accepts `STRING` as a PostgreSQL type, and returns a generic `Command` node for some invalid statements. Check those by name, and prove PostgreSQL output on PostgreSQL.
+- An integration test that skips proves nothing. The `postgres` CI job fails if any of its tests skip. When piping pytest through `tee` in a workflow, set `shell: bash` so `pipefail` keeps the exit code.
+- Never match rows with `a.get(key) == b.get(key)` when the key can be missing on both sides. `None == None` once attached every column in the intake to every table without an identifier. Use `columns_of` in `nidata/pipeline/intake_rows.py`.
+- A module that both `nidata.contracts` and `nidata.pipeline` need must not live inside either package. Importing a submodule runs the package `__init__`, which imports the other package, and the import cycles. `nidata/logical_types.py` is at the top level for this reason.
 - Pin transitive dependencies that have a binary coupling. The image once failed at `import streamlit` because an unpinned `pyarrow` moved to NumPy 2 while `pandas==2.1.4` held NumPy at 1.26. `numpy` and `pyarrow` are now pinned in `docker/requirements.txt`. Bump them together with pandas.
 - `subprocess.run` inside a test needs `stdin=subprocess.DEVNULL` on Windows, because pytest's captured stdin cannot be inherited.
 - To test Streamlit code without Streamlit installed, put a stand-in module in `sys.modules` (see `tests/unit/pipeline/test_entrypoints.py`).

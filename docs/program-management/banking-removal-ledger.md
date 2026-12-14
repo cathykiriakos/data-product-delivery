@@ -33,7 +33,7 @@ Line numbers are from the initial import and will drift. The file path is the st
 | BL20 | Wizard, config, schema | Business Owner, Technical Owner, Business Domain, Business Unit, business justification | U5, U7 | open |
 | BL21 | `docker/config/config.yaml` | Stakeholder roles `Data Steward`, `Approver`, `Executive Sponsor` | U5 | open |
 | BL22 | `docker/app/multi_agent_delivery.py` | Enterprise RBAC role names | U5 | open |
-| BL23 | `docker/prompts/review_summary.txt`, `docker/app/artifact_formatter.py` | `audit_status`, `audit_findings`, "Agent Audit". It is an internal quality review. | U4 | open |
+| BL23 | `nidata/pipeline/agents/review.py`, `nidata/artifacts/templates/` | `audit_status`, `audit_findings`, "Agent Audit". It is an internal quality review. Renamed to `review_status` and `review_findings`. The wording in `nidata/pipeline/prompts/review_summary.txt` is still open. | U4 | renamed |
 | BL24 | `README.md`, `pitchbook/index.html` | "Enterprise AI platform" framing | U8 | open |
 | BL25 | `tests/e2e/test_credit_risk_ui.py`, `tests/stress/` | Credit-risk test suites that import no application code | U8 | open |
 
@@ -41,7 +41,7 @@ Line numbers are from the initial import and will drift. The file path is the st
 
 | ID | Location | Item | Slice | Status |
 |---|---|---|---|---|
-| BL30 | `docker/app/multi_agent_delivery.py`, `bi_enhanced_agents.py` | PII types `CREDIT_CARD`, `BANK_ACCOUNT`, `FINANCIAL` | U4 | open |
+| BL30 | `nidata/governance/classification.py` | PII types `CREDIT_CARD`, `BANK_ACCOUNT`, `FINANCIAL`. Replaced in the delivery pipeline by student identifier, education record, health and demographic types. `docker/app/bi_enhanced_agents.py` still has them until U12. | U4 | replaced |
 | BL31 | `docker/docker/bi_metadata_schema.sql` | `ref_pii_types` seed rows citing GLBA and PCI-DSS | U5 | open |
 | BL32 | `docker/prompts/senior_data_engineering.txt`, `architecture_designer.txt` | Banking PII lines, "(GDPR, CCPA)" | U5 | open |
 | BL33 | `docker/config/config.yaml`, `docker/docker/schema.sql`, `databricks/sql/` | Banking business domains and units in seeds | U5, U6, U9 | open |
@@ -49,12 +49,14 @@ Line numbers are from the initial import and will drift. The file path is the st
 
 ## Build
 
+A `Build` row is marked `replaced` when the missing capability exists.
+
 | ID | Item | Slice | Status |
 |---|---|---|---|
 | BL40 | FERPA, IRB, agreement and funding fields at intake and in schema | U5, U6, U7 | open |
 | BL41 | Persistence for sensitivity findings | U6 | open |
 | BL42 | Graph persistence, stubbed in `docker/app/graph_query_layer.py` | U12 | open |
 | BL43 | Cost capture in the delivery pipeline | U10 | open |
-| BL44 | Run record for reproducibility | U4 | open |
+| BL44 | Run record for reproducibility | U4 | replaced |
 | BL45 | Footprint reporting | U11 | open |
 | BL46 | File profiling and file-level provenance | U14 | open |
