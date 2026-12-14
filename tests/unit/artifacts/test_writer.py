@@ -256,9 +256,10 @@ def test_unmasked_flagged_column_fails_the_masking_check():
         'CREATE OR REPLACE VIEW v AS SELECT "student_id", \'[REDACTED]\' AS "gpa" FROM t',
     )
     flags = [
-        {"table_name": "students_cleaned", "column_name": "student_id"},
-        {"table_name": "students_cleaned", "column_name": "gpa"},
-        {"table_name": "advisors_cleaned", "column_name": "email"},
+        {"table_name": "students_cleaned", "column_name": "student_id", "strategy": "HASH"},
+        {"table_name": "students_cleaned", "column_name": "gpa", "strategy": "REDACT"},
+        {"table_name": "advisors_cleaned", "column_name": "email", "strategy": "HASH"},
+        {"table_name": "students_cleaned", "column_name": "notes", "strategy": "NONE"},
     ]
 
     check = validate.check_masking([view], {"sensitive_columns": flags}, target)
@@ -267,6 +268,7 @@ def test_unmasked_flagged_column_fails_the_masking_check():
     assert "students_cleaned.student_id: selected unmasked" in check.detail
     assert "advisors_cleaned.email: no masked view" in check.detail
     assert "gpa" not in check.detail
+    assert "notes" not in check.detail  # no strategy chosen yet, so nothing to verify
 
 
 def test_incomplete_statement_and_misordered_view_do_not_parse():

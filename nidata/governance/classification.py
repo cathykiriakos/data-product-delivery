@@ -10,6 +10,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 from enum import StrEnum
+from typing import Any
 
 DISCLAIMER = (
     "Sensitivity flags are suggestions based on column names. They are not a determination "
@@ -28,6 +29,7 @@ class MaskStrategy(StrEnum):
     REDACT = "REDACT"  # replaced with a fixed marker
     YEAR_ONLY = "YEAR_ONLY"  # a date reduced to its year
     LAST4 = "LAST4"  # all but the last four characters hidden
+    NONE = "NONE"  # left unmasked: no strategy has been chosen
 
 
 @dataclass(frozen=True)
@@ -195,3 +197,64 @@ def classify_column(column_name: str) -> SensitivityType | None:
 def sensitivity_type(code: str) -> SensitivityType:
     """Look a type up by its code. Raises KeyError for an unknown code."""
     return _BY_CODE[code]
+
+
+# --- one column, with what its owner said about it -----------------------------
+
+OWNER_MARKED = "OWNER_MARKED"
+CLEARED = "CLEARED"
+
+SUGGESTED = "suggested"
+OWNER = "owner"
+
+
+@dataclass(frozen=True)
+class ColumnFlag:
+    """The sensitivity of one intake column, after the owner's overrides."""
+
+    column_name: str
+    code: str
+    label: str
+    sensitivity: Sensitivity
+    strategy: MaskStrategy
+    source: str  # "suggested" from the name, or "owner" when the owner marked it
+
+
+def _enum_or_none(enum: type[StrEnum], value: Any) -> Any:
+    text = str(value or "").strip().upper()
+    return enum(text) if text in enum.__members__ else None
+
+
+def flag_column(column: dict[str, Any]) -> ColumnFlag | None:
+    """The flag for one intake column row, or None when it is not sensitive.
+
+    The name gives a suggestion. The owner can override it on the row:
+
+    - ``sensitivity``: ``RESTRICTED`` or ``CONFIDENTIAL`` marks the column
+      whatever its name says. ``CLEARED`` removes a suggestion.
+    - ``masking_strategy``: one of the ``MaskStrategy`` values, replacing the
+      default for the type.
+
+    A column the owner marks that matches no type has no default strategy, so
+    it carries ``NONE`` until one is chosen.
+    """
+    name = str(column.get("column_name") or "").lower()
+    stated = str(column.get("sensitivity") or "").strip().upper()
+    if not name or stated == CLEARED:
+        return None
+
+    suggestion = classify_column(name)
+    marked = _enum_or_none(Sensitivity, stated)
+    if suggestion is None and marked is None:
+        return None
+
+    chosen = _enum_or_none(MaskStrategy, column.get("masking_strategy"))
+    default = suggestion.strategy if suggestion else MaskStrategy.NONE
+    return ColumnFlag(
+        column_name=name,
+        code=suggestion.code if suggestion else OWNER_MARKED,
+        label=suggestion.label if suggestion else "Marked by the data owner",
+        sensitivity=marked or suggestion.sensitivity,
+        strategy=chosen or default,
+        source=OWNER if marked else SUGGESTED,
+    )

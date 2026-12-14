@@ -148,6 +148,49 @@ def student_use_case() -> dict:
 
 
 @pytest.fixture
+def governed_use_case(student_use_case) -> dict:
+    """The student use case with every governance fact recorded and current.
+
+    Evaluated on 2026-12-14 it has no gap of any kind, so a test can remove one
+    fact and assert on exactly the gap that appears.
+    """
+    for column in student_use_case["source_columns"]:
+        if column["column_name"] in {"student_id", "enrollment_id", "response_id"}:
+            is_key = column["column_name"] != "student_id" or column["table_name"] == "students"
+            column["is_primary_key" if is_key else "is_foreign_key"] = "true"
+    student_use_case["governance"] = {
+        "tier": "sandbox",
+        "submitted_on": "2026-12-01",
+        "requestor": {
+            "name": "Mina Okafor",
+            "role": "student_fellow",
+            "unit": "Institutional Research",
+            "sponsoring_faculty": "Prof. Dana Reyes",
+            "access_end_date": "2027-06-15",
+        },
+        "owner": {"name": "Dana Reyes", "email": "dreyes@example.edu"},
+        "technical_contact": {"name": "Sam Lee", "email": "slee@example.edu"},
+        "classification": "RESTRICTED",
+        "deidentification_level": "coded",
+        "data_subjects": ["students"],
+        "contains_education_records": "yes",
+        "ethics": {
+            "human_subjects": "yes",
+            "irb_protocol": "IRB24-0917",
+            "irb_determination": "approved_with_expiry",
+            "irb_expiry": "2027-09-30",
+            "funder": "Spencer Foundation",
+            "award_number": "202500123",
+        },
+        "agreements": [
+            {"reference": "DUA-2026-014", "provider": "Registrar", "expiry": "2027-08-31"}
+        ],
+        "project_end_date": "2027-08-31",
+    }
+    return student_use_case
+
+
+@pytest.fixture
 def in_tmp_cwd(tmp_path, monkeypatch):
     """Run in an empty directory. The feedback loop writes relative to the CWD."""
     monkeypatch.chdir(tmp_path)

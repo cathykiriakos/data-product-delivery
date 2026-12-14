@@ -73,7 +73,8 @@
         "HASH",
         "REDACT",
         "YEAR_ONLY",
-        "LAST4"
+        "LAST4",
+        "NONE"
       ],
       "title": "MaskStrategy",
       "type": "string"
@@ -126,6 +127,10 @@
           "title": "Sensitivity Type",
           "type": "string"
         },
+        "source": {
+          "title": "Source",
+          "type": "string"
+        },
         "strategy": {
           "$ref": "#/$defs/MaskStrategy"
         },
@@ -140,7 +145,8 @@
         "sensitivity_type",
         "label",
         "sensitivity",
-        "strategy"
+        "strategy",
+        "source"
       ],
       "title": "SensitiveColumn",
       "type": "object"
@@ -246,5 +252,5 @@
   ],
   "title": "QualityEngineeringOutput",
   "type": "object",
-  "x-contract-version": "2.0.0"
+  "x-contract-version": "2.1.0"
 }

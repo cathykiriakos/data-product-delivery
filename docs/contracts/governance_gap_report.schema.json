@@ -1,0 +1,96 @@
+{
+  "$defs": {
+    "Gap": {
+      "additionalProperties": false,
+      "properties": {
+        "check": {
+          "title": "Check",
+          "type": "string"
+        },
+        "guidance": {
+          "title": "Guidance",
+          "type": "string"
+        },
+        "issue": {
+          "title": "Issue",
+          "type": "string"
+        },
+        "severity": {
+          "$ref": "#/$defs/Severity"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "check",
+        "severity",
+        "title",
+        "issue",
+        "guidance"
+      ],
+      "title": "Gap",
+      "type": "object"
+    },
+    "Severity": {
+      "enum": [
+        "advisory",
+        "blocks_promotion"
+      ],
+      "title": "Severity",
+      "type": "string"
+    },
+    "Tier": {
+      "enum": [
+        "sandbox",
+        "managed",
+        "expired"
+      ],
+      "title": "Tier",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "What a policy check found. ``ready_for_promotion`` is false if anything blocks.",
+  "properties": {
+    "evaluated_on": {
+      "format": "date",
+      "title": "Evaluated On",
+      "type": "string"
+    },
+    "gaps": {
+      "items": {
+        "$ref": "#/$defs/Gap"
+      },
+      "title": "Gaps",
+      "type": "array"
+    },
+    "policy_version": {
+      "title": "Policy Version",
+      "type": "integer"
+    },
+    "ready_for_promotion": {
+      "title": "Ready For Promotion",
+      "type": "boolean"
+    },
+    "tier": {
+      "$ref": "#/$defs/Tier"
+    },
+    "use_case_id": {
+      "title": "Use Case Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "use_case_id",
+    "tier",
+    "evaluated_on",
+    "policy_version",
+    "ready_for_promotion",
+    "gaps"
+  ],
+  "title": "GapReport",
+  "type": "object",
+  "x-contract-version": "1.0.0"
+}

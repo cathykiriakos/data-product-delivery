@@ -38,6 +38,9 @@ python -m ruff check .
 python -m nidata.contracts.export --check
 python -m nidata.contracts.export
 
+# Governance: the banking-term scan and the policy tests
+python -m pytest tests/governance tests/unit/governance
+
 # PostgreSQL integration tests. They drop and recreate the bronze, silver, gold and
 # semantic schemas, so point them at a scratch database. Without the variable they skip.
 NIDATA_TEST_DATABASE_URL=postgresql://user:pass@localhost:5432/scratch python -m pytest -m postgres
@@ -80,7 +83,7 @@ This section is the audited state as of 2026-12-12. Earlier documentation claime
 
 **Sensitive columns are suggested from names.** `nidata/governance/classification.py` holds the types (student identifier, likely education record, health, demographic and so on) and the masking strategy for each. A flag is a suggestion, and every spec says so.
 
-**The intake gate is not wired in.** `intake_validator.py`, `completion_scorer.py`, `gatekeeper_summary.py`, `intake_gate_integration.py`, `admin_override.py` and `intake_gate_config.py` are imported by no entrypoint. U5 deletes them.
+**Governance is a policy check, and it is not wired into the wizard yet.** `nidata.governance.evaluate.evaluate(intake, today)` returns a gap report from `nidata/governance/policy.yaml`. The intake contract carries a typed `governance` block (requestor, owner, ethics review, agreements, classification). Nothing calls the check from the UI until U7, and promotion is U11. The old intake-gate modules and the approver constraint were deleted in U5.
 
 **Schemas have drifted.** PostgreSQL defines 70 tables across `docker/docker/schema.sql` and `bi_metadata_schema.sql` (the second file is never applied). Unity Catalog defines 44. They share 38.
 
@@ -108,6 +111,11 @@ This section is the audited state as of 2026-12-12. Earlier documentation claime
 ## University governance constraints
 
 - Nothing blocks a prototype. Governance checks advise in the Sandbox tier and block only promotion to Managed.
+- Governance rules are data. Severity and wording live in `nidata/governance/policy.yaml`. A check needs an entry there and a function of the same name in `nidata/governance/evaluate.py`. To change what blocks promotion, edit the YAML and add a decision record.
+- The checks that block promotion are: no individual owner, the human-subjects question unanswered, human-subjects data with no IRB determination, an expired IRB approval, an expired data use agreement, and a restricted column with no masking strategy. Everything else is advisory.
+- "Unsure" is a valid answer to the human-subjects and education-records questions. Accept it, raise the gap, and name who to ask.
+- An exempt determination, an approval without continuing review, and a not-human-subjects determination have no expiry. Never require one.
+- An owner is one named person. A team or a shared mailbox is not.
 - A sensitivity flag is a suggestion from a column name. Never word it as a finding, and never present the absence of a flag as a clearance. Generated documents carry `DISCLAIMER` from `nidata/governance/classification.py`, and a check fails the run if it is missing.
 - The platform records FERPA, IRB and data use agreement facts and routes people to the privacy office or the IRB. It makes no legal determination, and no generated text may read as a clearance.
 - Do not add approver assignment, multi-stage sign-off, admin override, or derivation of regulatory standards from a business domain.
@@ -125,6 +133,8 @@ The operating model and its source frameworks are in `docs/program-management/un
 - Do not wrap an import in `try/except ImportError` to set an availability flag in new code. It hides real import errors.
 - Anchor `.gitignore` patterns with a leading slash. An unanchored `use_case_*.json` once hid a contract schema file, which passed every local check and was missing from the commit. After adding files, confirm `git status` shows them.
 - Docker is verified in CI, not on every developer machine. The `docker` job builds both images and runs the pipeline inside one. A change to a Dockerfile, the Compose file or `.dockerignore` is not verified until that job passes.
+- `tests/governance/test_no_banking_terms.py` scans tracked files for banking vocabulary. Its allowlist names the slice that removes each remaining path, and an allowlist entry with no hits left fails the test, so finished cleanup cannot linger. Do not add an entry for new code.
+- Do not import `nidata.governance.evaluate` from `nidata/governance/__init__.py`. The contracts import the sensitivity types from that package, and the cycle breaks imports.
 - A parser passing is not proof the SQL runs. sqlglot accepts `STRING` as a PostgreSQL type, and returns a generic `Command` node for some invalid statements. Check those by name, and prove PostgreSQL output on PostgreSQL.
 - An integration test that skips proves nothing. The `postgres` CI job fails if any of its tests skip. When piping pytest through `tee` in a workflow, set `shell: bash` so `pipefail` keeps the exit code.
 - Never match rows with `a.get(key) == b.get(key)` when the key can be missing on both sides. `None == None` once attached every column in the intake to every table without an identifier. Use `columns_of` in `nidata/pipeline/intake_rows.py`.
@@ -149,52 +159,29 @@ The operating model and its source frameworks are in `docs/program-management/un
 | `nginx` | 80/443 | Reverse proxy (profile: `production`) |
 | `tableau-integration` | none | Optional Tableau connector (profile: `tableau`) |
 
-## Cross-Domain Agent RACI
+## Agent skills and decision rights
 
-Four domain-scoped subagent skills govern enterprise data work. Each has a `SKILL.md` under `.claude/skills/`:
+Four skills under `.claude/skills/` cover the domains of data work. Each has a `SKILL.md`.
 
-| Skill directory | Agent |
-|----------------|-------|
-| `.claude/skills/data-governance/` | Data Governance Agent |
-| `.claude/skills/data-engineering/` | Data Engineering Agent |
-| `.claude/skills/business-intelligence/` | Business Intelligence Agent |
-| `.claude/skills/machine-learning/` | Machine Learning Agent |
+| Skill directory | Agent | Final say on |
+|----------------|-------|--------------|
+| `.claude/skills/data-governance/` | Data Governance | Sensitivity types, the promotion policy, DQ rule definitions |
+| `.claude/skills/data-engineering/` | Data Engineering | Pipeline, contracts, DDL, dialect rendering |
+| `.claude/skills/business-intelligence/` | Business Intelligence | Report tiers and metric definitions |
+| `.claude/skills/machine-learning/` | Machine Learning | Feature definitions and model inputs and outputs |
 
-### Conflict Resolution Priority
+When two skills overlap, Governance decides what must be recorded and what blocks promotion, and Engineering decides how it is built. Neither one approves the other's work: the checks in `nidata/governance/policy.yaml` and `nidata/artifacts/validate.py` do that.
 
-When agent responsibilities overlap, this precedence applies:
+### Who decides what
 
-1. **Data Governance** — final authority on classification, DQ rule definitions, PII strategy, and data contract terms
-2. **Data Engineering** — final authority on pipeline implementation, DDL, table design, and performance
-3. **Business Intelligence** — sign-off authority on data contract consumption requirements and report metric definitions
-4. **Machine Learning** — sign-off authority on feature definitions and model data contracts
+These are people at the university, not agents. The platform records their answers and does not make them.
 
-### RACI Matrix
-
-| Decision | Governance | Engineering | BI | ML |
-|----------|-----------|-------------|----|----|
-| PII classification | **R/A** | C | I | I |
-| DQ rule definition | **R/A** | C | C | C |
-| Schema / DDL | C | **R/A** | I | I |
-| Pipeline implementation | I | **R/A** | I | I |
-| Semantic layer metrics | C | **R/A** | C | C |
-| Report certification | C | I | **R/A** | I |
-| Model data contract | C | C | **C** | **R/A** |
-| Feature Store schema | C | **R** | I | **A** |
-| Platform routing / dialect translation | I | **R/A** | I | I |
-
-> R = Responsible, A = Accountable, C = Consulted, I = Informed
-
-### Codebase Mapping
-
-SKILL.md files speak in abstract layers. Map each abstract layer to the active NiData codebase equivalent:
-
-| Abstract Layer | NiData codebase equivalent |
-|---|---|
-| **Governance Control Plane** | Unity Catalog (`TBLPROPERTIES`) or PostgreSQL comments + `pii_detection_results` table |
-| **Semantic Layer** | `docker/docker/schema.sql` Gold views / Databricks semantic tables |
-| **Compute Engine / Transformation** | SQL in `docker/output/{use_case_id}/sql/` generated by delivery pipeline |
-| **Orchestration Engine** | `multi_agent_delivery.py` sequential agent chain or `bi_enhanced_orchestration.py` |
-| **Model Registry** | MLflow standalone or Databricks-managed; target integration in `databricks/` notebooks |
-| **Feature Store** | Databricks Feature Store (Delta) or PostgreSQL feature tables (`docker/`) |
-| **BI Visualization Layer** | Tableau + Power BI (backend-agnostic; same tools for both platforms) |
+| Decision | Who decides | What the platform does |
+|----------|-------------|------------------------|
+| Whether work is human-subjects research, and the determination | The IRB | Records the protocol, determination and expiry. Blocks promotion when none is recorded or an expiry has passed. |
+| Whether records are education records, and the basis for using them | The registrar or the privacy office | Suggests from column names, records the answer, raises an advisory gap while it is unanswered. |
+| Whether an agreement permits a use | The data provider and the owner | Records the agreement and its expiry. Blocks promotion when it has expired. |
+| Data classification | The data owner, with the privacy office | Records it. Advisory gap when missing. |
+| Which columns are masked and how | The data owner | Suggests a strategy per column. The owner can mark, clear or change it. |
+| Promotion from Sandbox to Managed | The owner | Runs the policy check. Built in U11. |
+| Schema, DDL and pipeline design | Whoever is building the data product | Renders and validates it. |

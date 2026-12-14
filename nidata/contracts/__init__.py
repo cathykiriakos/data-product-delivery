@@ -3,6 +3,7 @@
 from nidata.contracts.agents import AGENT_CONTRACTS
 from nidata.contracts.base import Contract
 from nidata.contracts.context import DeliveryContext, DeliveryState
+from nidata.contracts.governance import GapReport, Governance
 from nidata.contracts.intake import UseCaseIntake
 from nidata.contracts.run_record import RunRecord
 
@@ -11,6 +12,7 @@ PUBLISHED: dict[str, type[Contract]] = {
     "use_case_intake": UseCaseIntake,
     **{f"agent_{name}": model for name, model in AGENT_CONTRACTS.items()},
     "delivery_context": DeliveryContext,
+    "governance_gap_report": GapReport,
     "run_record": RunRecord,
 }
 
@@ -20,6 +22,8 @@ __all__ = [
     "Contract",
     "DeliveryContext",
     "DeliveryState",
+    "GapReport",
+    "Governance",
     "RunRecord",
     "UseCaseIntake",
 ]

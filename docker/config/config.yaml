@@ -214,22 +214,24 @@ tableau:
   # Data mapping
   mapping:
     report_type_code: "TABLEAU"
-    default_business_domain: "Analytics"
+    default_unit: "Institutional Research"
 
 # Reference Data
 reference_data:
-  business_domains:
-    - Sales
-    - Marketing
-    - Finance
-    - HR
-    - Operations
-    - IT
-    - Customer Service
-    - Supply Chain
-    - Risk Management
+  # Units a use case can belong to. Edit this list for your institution.
+  units:
+    - School or College
+    - Academic Department
+    - Research Center or Institute
+    - Lab
+    - Institutional Research
+    - Registrar
+    - Admissions and Financial Aid
+    - Student Affairs
+    - Research Computing
+    - Library
     - Other
-  
+
   connection_types:
     - JDBC
     - ODBC
@@ -268,16 +270,22 @@ reference_data:
     - Type 6 - Hybrid
   
   stakeholder_roles:
-    - Business Owner
-    - Technical Owner
+    - Owner (PI or unit head)
+    - Technical Contact
+    - Co-Investigator
+    - Institutional Researcher
     - Data Steward
-    - Architect
-    - Developer
+    - Research Computing
+    - Sponsoring Faculty
+    - Student Fellow
     - Analyst
-    - QA Tester
-    - Project Manager
-    - Approver
     - Viewer
+
+  requestor_roles:
+    - pi
+    - institutional_researcher
+    - administrative_unit
+    - student_fellow
 
 # Validation Rules
 validation:
@@ -291,7 +299,7 @@ notifications:
   webhook_url: null  # Set in environment config
   events:
     - use_case_created
-    - use_case_approved
+    - use_case_promoted
     - agent_completed
     - agent_failed
 
@@ -317,8 +325,8 @@ logging:
     - console
     - unity_catalog
   
-  # Audit retention
-  audit_retention_days: 2555  # 7 years
+  # How long run and access logs are kept
+  log_retention_days: 365
 
 # Feature Flags
 features:

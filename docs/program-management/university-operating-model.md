@@ -2,7 +2,7 @@
 
 This document records how the platform's governance is meant to work for a university, and which frameworks from `Data_Program_Management_Resources` it adopts, lightens or drops. It is the reference for slices U5, U7, U11 and U14 in the refactor plan.
 
-Status on 2026-12-12: this is the target model. None of it is implemented yet. `CLAUDE.md` describes what the code does today.
+Status on 2026-12-14: the sensitivity types (U4) and the policy check with its intake fields (U5) are implemented. The wizard (U7), promotion and expiry (U11), and file provenance (U14) are not. `CLAUDE.md` describes what the code does today.
 
 ## Principles
 

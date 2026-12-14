@@ -85,9 +85,9 @@ def _masked_views(
     """One masked view per silver table that has a flagged column."""
     strategies: dict[str, dict[str, MaskStrategy]] = {}
     for flag in engineering["sensitive_columns"]:
-        strategies.setdefault(flag["table_name"], {})[flag["column_name"]] = MaskStrategy(
-            flag["strategy"]
-        )
+        strategy = MaskStrategy(flag["strategy"])
+        if strategy is not MaskStrategy.NONE:  # the owner has chosen no masking yet
+            strategies.setdefault(flag["table_name"], {})[flag["column_name"]] = strategy
 
     views = []
     for table in architect["silver_tables"]:

@@ -22,7 +22,7 @@ from nidata.artifacts.ddl import Statement
 from nidata.artifacts.dialect import Dialect, Target
 from nidata.artifacts.lineage import LineageGraph, parse_graph_json, parse_mermaid
 from nidata.contracts import RunRecord
-from nidata.governance import DISCLAIMER
+from nidata.governance import DISCLAIMER, MaskStrategy
 
 # Tokens that are valid on Databricks and wrong in PostgreSQL. The parser
 # accepts some of them for PostgreSQL, so they are checked by name.
@@ -99,15 +99,19 @@ def check_masking(
     """Every flagged column is replaced by an expression in its table's masked view."""
     views = {s.name: s.sql for s in statements if s.kind == "masked_view"}
     failures = []
-    for flag in engineering["sensitive_columns"]:
+    masked = [f for f in engineering["sensitive_columns"] if f["strategy"] != MaskStrategy.NONE]
+    for flag in masked:
         view = views.get(f"silver.{flag['table_name']}_masked")
         quoted = target.quote(flag["column_name"])
         if view is None:
             failures.append(f"{flag['table_name']}.{flag['column_name']}: no masked view")
         elif f" AS {quoted}" not in view:
             failures.append(f"{flag['table_name']}.{flag['column_name']}: selected unmasked")
-    count = len(engineering["sensitive_columns"])
-    detail = "; ".join(failures) or f"{count} flagged columns masked in {len(views)} views"
+    unmasked = len(engineering["sensitive_columns"]) - len(masked)
+    summary = f"{len(masked)} flagged columns masked in {len(views)} views"
+    if unmasked:
+        summary += f"; {unmasked} left unmasked with no strategy chosen"
+    detail = "; ".join(failures) or summary
     return Check("masking_complete", "sql/ddl_complete.sql", not failures, detail)
 
 

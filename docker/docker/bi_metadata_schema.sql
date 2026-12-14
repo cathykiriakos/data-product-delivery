@@ -561,34 +561,35 @@ VALUES
     ('LOOKML_MEASURE', 'LookML Measure', 'LOOKER', 3, FALSE, TRUE, 'Looker measure definition')
 ON CONFLICT (calc_type_code) DO NOTHING;
 
--- PII Types Reference
+-- Sensitivity types reference.
+-- These rows mirror nidata/governance/classification.py, and a test fails if
+-- they drift. A type is a suggestion made from a column name. It is not a
+-- determination under FERPA or any other rule.
 CREATE TABLE IF NOT EXISTS ref_pii_types (
     pii_type_code VARCHAR(50) PRIMARY KEY,
     pii_type_name VARCHAR(100) NOT NULL,
-    sensitivity_level VARCHAR(20) NOT NULL,  -- CRITICAL, HIGH, MEDIUM, LOW
-    default_masking_strategy VARCHAR(50),
-    regulatory_references TEXT,  -- JSON array: ["GDPR", "CCPA", "HIPAA"]
-    detection_patterns TEXT,  -- JSON array of regex patterns
+    sensitivity_level VARCHAR(20) NOT NULL,  -- RESTRICTED, CONFIDENTIAL
+    default_masking_strategy VARCHAR(50),    -- HASH, REDACT, YEAR_ONLY, LAST4
+    regulatory_references TEXT,  -- JSON array of rules that may apply; confirm with the privacy office
+    detection_patterns TEXT,  -- JSON array of column-name phrases
     description TEXT,
     is_active BOOLEAN DEFAULT TRUE,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
--- Seed PII Types
+-- Seed sensitivity types
 INSERT INTO ref_pii_types (pii_type_code, pii_type_name, sensitivity_level, default_masking_strategy, regulatory_references, detection_patterns, description)
 VALUES
-    ('SSN', 'Social Security Number', 'CRITICAL', 'HASH', '["GDPR", "CCPA"]', '["ssn", "social_security", "ss_number"]', 'US Social Security Number'),
-    ('EMAIL', 'Email Address', 'HIGH', 'TOKENIZE', '["GDPR", "CCPA", "CAN-SPAM"]', '["email", "e_mail", "email_address"]', 'Personal email address'),
-    ('PHONE', 'Phone Number', 'HIGH', 'TRUNCATE', '["GDPR", "TCPA"]', '["phone", "telephone", "mobile", "cell"]', 'Personal phone number'),
-    ('ADDRESS', 'Physical Address', 'MEDIUM', 'GENERALIZE', '["GDPR", "CCPA"]', '["address", "street", "city", "zip"]', 'Physical mailing address'),
-    ('CREDIT_CARD', 'Credit Card Number', 'CRITICAL', 'HASH', '["PCI-DSS"]', '["credit_card", "cc_num", "card_number"]', 'Payment card number'),
-    ('BANK_ACCOUNT', 'Bank Account Number', 'CRITICAL', 'ENCRYPT', '["GLBA"]', '["bank_account", "account_num", "routing"]', 'Bank account information'),
-    ('DOB', 'Date of Birth', 'MEDIUM', 'GENERALIZE', '["GDPR", "CCPA"]', '["dob", "date_of_birth", "birthdate"]', 'Date of birth'),
-    ('NAME', 'Personal Name', 'MEDIUM', 'TOKENIZE', '["GDPR", "CCPA"]', '["first_name", "last_name", "full_name"]', 'Personal name'),
-    ('PASSPORT', 'Passport Number', 'CRITICAL', 'HASH', '["GDPR"]', '["passport", "passport_num"]', 'Government passport number'),
-    ('DRIVER_LICENSE', 'Driver License', 'CRITICAL', 'HASH', '["CCPA"]', '["driver_license", "dl_num"]', 'Driver license number'),
-    ('HEALTH_INFO', 'Health Information', 'CRITICAL', 'REDACT', '["HIPAA", "GDPR"]', '["diagnosis", "patient", "medical"]', 'Protected health information'),
-    ('FINANCIAL', 'Financial Information', 'HIGH', 'GENERALIZE', '["GLBA", "GDPR"]', '["salary", "income", "tax_id"]', 'Personal financial data')
+    ('GOVERNMENT_ID', 'Government identifier', 'RESTRICTED', 'HASH', '[]', '["ssn", "social_security", "tax_id", "passport"]', 'Social Security number, tax identifier, passport or visa number'),
+    ('STUDENT_ID', 'Student or campus identifier', 'CONFIDENTIAL', 'HASH', '["FERPA"]', '["student_id", "netid", "campus_id", "emplid"]', 'Identifier that points to one student or campus member'),
+    ('EDUCATION_RECORD', 'Likely education record', 'RESTRICTED', 'REDACT', '["FERPA"]', '["grade", "gpa", "transcript", "financial_aid", "conduct"]', 'Grades, standing, aid, conduct or test scores'),
+    ('HEALTH', 'Health or disability information', 'RESTRICTED', 'REDACT', '["HIPAA"]', '["diagnosis", "medical", "health", "disability", "accommodation"]', 'Health, disability or accommodation information'),
+    ('DATE_OF_BIRTH', 'Date of birth', 'CONFIDENTIAL', 'YEAR_ONLY', '[]', '["dob", "date_of_birth", "birth_date"]', 'Date of birth'),
+    ('EMAIL', 'Email address', 'CONFIDENTIAL', 'HASH', '[]', '["email", "e_mail"]', 'Personal or campus email address'),
+    ('PHONE', 'Phone number', 'CONFIDENTIAL', 'LAST4', '[]', '["phone", "telephone", "mobile", "cell"]', 'Phone number'),
+    ('NAME', 'Personal name', 'CONFIDENTIAL', 'HASH', '[]', '["first_name", "last_name", "full_name", "preferred_name"]', 'Personal name'),
+    ('ADDRESS', 'Postal address', 'CONFIDENTIAL', 'REDACT', '[]', '["address", "street", "zip", "postal"]', 'Postal address'),
+    ('DEMOGRAPHIC', 'Demographic attribute', 'CONFIDENTIAL', 'REDACT', '[]', '["race", "ethnicity", "gender", "citizenship", "first_generation", "pell"]', 'Demographic attribute')
 ON CONFLICT (pii_type_code) DO NOTHING;
 
 -- ============================================================================

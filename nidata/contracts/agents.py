@@ -173,6 +173,7 @@ class SensitiveColumn(Part):
     label: str
     sensitivity: Sensitivity
     strategy: MaskStrategy
+    source: str  # "suggested" from the name, or "owner" when the owner marked it
 
 
 class LayerTransform(Part):
@@ -231,7 +232,7 @@ class ValidityMetadata(Part):
 
 
 class SeniorDataEngineeringOutput(Contract):
-    contract_version = "2.0.0"
+    contract_version = "2.1.0"
 
     sensitive_columns: list[SensitiveColumn]
     layer_transforms: LayerTransforms
@@ -278,7 +279,7 @@ class TestCoverageSummary(Part):
 
 
 class QualityEngineeringOutput(Contract):
-    contract_version = "2.0.0"
+    contract_version = "2.1.0"
 
     total_tests: int
     dq_rule_count: int

@@ -1,0 +1,105 @@
+# The promotion policy, as data.
+#
+# Nothing here blocks a prototype. Every check is advisory while a use case is
+# in the Sandbox tier. A check with severity `blocks_promotion` stops a move
+# from Sandbox to Managed until it is resolved.
+#
+# The platform records what the requester said and points to who decides. It
+# makes no determination under FERPA, the Common Rule or an agreement.
+#
+# To change what blocks: edit `severity`. To change the wording: edit `title`
+# or `guidance`. Each `id` is implemented in nidata/governance/evaluate.py, and
+# a test fails if an id here has no implementation or the reverse.
+
+version: 1
+
+sandbox_expiry_days: 90
+
+checks:
+  # --- block promotion ---------------------------------------------------------
+  - id: owner_named
+    severity: blocks_promotion
+    title: An individual owner is named
+    guidance: >-
+      Name the PI or unit head who answers for this data. A team or a shared
+      mailbox is not an owner.
+
+  - id: human_subjects_answered
+    severity: blocks_promotion
+    title: The human-subjects question is answered
+    guidance: >-
+      If you are unsure whether this work is human-subjects research, ask the
+      IRB office. They make that call, not this platform.
+
+  - id: irb_determination_recorded
+    severity: blocks_promotion
+    title: Human-subjects data has a recorded IRB determination
+    guidance: >-
+      Record the protocol number and the determination from the IRB: approved
+      with an expiry, approved without continuing review, exempt, or not
+      human-subjects research.
+
+  - id: irb_current
+    severity: blocks_promotion
+    title: The IRB approval has not expired
+    guidance: >-
+      Renew the protocol with the IRB, then record the new expiry date. Exempt
+      determinations and approvals without continuing review have no expiry.
+
+  - id: agreements_current
+    severity: blocks_promotion
+    title: No data use agreement has expired
+    guidance: >-
+      Renew the agreement with the data provider, or stop using and return or
+      destroy the data as the agreement requires.
+
+  - id: restricted_columns_masked
+    severity: blocks_promotion
+    title: Every restricted column has a masking strategy
+    guidance: >-
+      Choose HASH, REDACT, YEAR_ONLY or LAST4 for each restricted column, or
+      ask the data owner whether the column belongs in this use case.
+
+  # --- advisory ------------------------------------------------------------------
+  - id: classification_recorded
+    severity: advisory
+    title: A data classification is recorded
+    guidance: >-
+      Record the classification your institution assigns to this data. The
+      data owner or the privacy office can confirm it.
+
+  - id: education_records_confirmed
+    severity: advisory
+    title: The education-records question is answered
+    guidance: >-
+      Column names suggest education records. Confirm with the registrar or the
+      privacy office whether FERPA applies and under what basis you may use them.
+
+  - id: irb_protocol_recorded
+    severity: advisory
+    title: The IRB protocol number is recorded
+    guidance: Record the protocol number so the determination can be looked up.
+
+  - id: fellow_access_end_date
+    severity: advisory
+    title: A student fellow has an access end date
+    guidance: >-
+      Record when the fellow's access ends, usually the end of the term or the
+      appointment.
+
+  - id: primary_keys_defined
+    severity: advisory
+    title: Each source table has a key
+    guidance: >-
+      Mark a key column on each source table when you know it. Surveys and
+      spreadsheets often have none, and that is fine for a prototype.
+
+  - id: foreign_keys_documented
+    severity: advisory
+    title: Links between source tables are documented
+    guidance: Mark the columns that join your source tables when you know them.
+
+  - id: quality_rule_present
+    severity: advisory
+    title: At least one data quality rule is defined
+    guidance: Add a rule such as a required column or a unique identifier.
