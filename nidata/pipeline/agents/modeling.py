@@ -4,6 +4,8 @@ Moved unchanged from docker/app/multi_agent_delivery.py in slice U3."""
 
 from typing import Any
 
+from nidata.logical_types import is_numeric
+from nidata.pipeline.intake_rows import column_spec, columns_of
 from nidata.pipeline.state import PipelineState
 
 
@@ -18,11 +20,11 @@ class DataModelingAgent:
         context.agent_outputs.get("data_architect", {})
         source_tables = use_case.get("source_tables", [])
         target_tables = use_case.get("target_tables", [])
-        source_columns = use_case.get("source_columns", [])
 
         # Infer dimensions and facts
-        dimensions = self._infer_dimensions(source_tables, source_columns, target_tables)
-        facts = self._infer_facts(source_tables, source_columns, target_tables)
+        dimensions = self._infer_dimensions(use_case, source_tables, target_tables)
+        dimension_sources = {d["description"].removeprefix("Dimension table for ") for d in dimensions}
+        facts = self._infer_facts(use_case, source_tables, target_tables, dimension_sources)
 
         return {
             "conceptual_model": {
@@ -36,24 +38,27 @@ class DataModelingAgent:
             ],
         }
 
-    def _infer_dimensions(self, source_tables, source_columns, target_tables) -> list[dict]:
+    DIM_PATTERNS = ("customer", "product", "location", "time", "date", "employee", "account", "org", "department", "category", "status", "region", "student", "course", "term", "program", "instructor", "advisor")
+    FACT_PATTERNS = ("transaction", "event", "order", "sale", "payment", "claim", "trade", "metric", "activity", "log", "enrollment", "registration", "grade", "attendance", "response", "submission")
+
+    def _infer_dimensions(self, use_case: dict, source_tables, target_tables) -> list[dict]:
+        """Dimensions: tables named dim_*, then tables whose name suggests one."""
         dims = []
-        dim_patterns = ["customer", "product", "location", "time", "date", "employee", "account", "org", "department", "category", "status", "region"]
         seen = set()
 
         for tbl in target_tables + source_tables:
             tname = tbl.get("table_name", "").lower()
-            for pattern in dim_patterns:
-                if pattern in tname and tname not in seen:
-                    seen.add(tname)
-                    cols = [c for c in source_columns if c.get("source_table_id") == tbl.get("source_table_id")]
-                    dims.append({
-                        "table_name": f"dim_{tname.replace('dim_', '')}",
-                        "scd_type": "Type 2" if any(p in tname for p in ["customer", "employee", "account"]) else "Type 1",
-                        "description": f"Dimension table for {tname}",
-                        "columns": self._build_dim_columns(tname, cols),
-                    })
-                    break
+            if tname in seen or tname.startswith("fact_"):
+                continue
+            if tname.startswith("dim_") or any(pattern in tname for pattern in self.DIM_PATTERNS):
+                seen.add(tname)
+                base = tname.removeprefix("dim_")
+                dims.append({
+                    "table_name": f"dim_{base}",
+                    "scd_type": "Type 2" if any(p in tname for p in ["customer", "employee", "account", "student"]) else "Type 1",
+                    "description": f"Dimension table for {tname}",
+                    "columns": self._build_dim_columns(base, columns_of(use_case, tbl)),
+                })
 
         # Always include a date dimension
         if not any("date" in d["table_name"] or "time" in d["table_name"] for d in dims):
@@ -75,23 +80,29 @@ class DataModelingAgent:
             })
         return dims
 
-    def _infer_facts(self, source_tables, source_columns, target_tables) -> list[dict]:
+    def _infer_facts(self, use_case: dict, source_tables, target_tables, dimension_sources: set) -> list[dict]:
+        """Facts: tables named fact_*, then tables whose name suggests one.
+
+        A table already modeled as a dimension is not also modeled as a fact.
+        """
         facts = []
-        fact_patterns = ["transaction", "event", "order", "sale", "payment", "claim", "trade", "metric", "activity", "log"]
+        seen = set()
 
         for tbl in target_tables + source_tables:
             tname = tbl.get("table_name", "").lower()
-            for pattern in fact_patterns:
-                if pattern in tname:
-                    cols = [c for c in source_columns if c.get("source_table_id") == tbl.get("source_table_id")]
-                    facts.append({
-                        "table_name": f"fact_{tname.replace('fact_', '')}",
-                        "grain": f"One row per {pattern}",
-                        "description": f"Fact table for {tname}",
-                        "partition_column": "event_date",
-                        "columns": self._build_fact_columns(tname, cols),
-                    })
-                    break
+            if tname in seen or tname.startswith("dim_") or tname in dimension_sources:
+                continue
+            pattern = next((p for p in self.FACT_PATTERNS if p in tname), None)
+            if tname.startswith("fact_") or pattern:
+                seen.add(tname)
+                base = tname.removeprefix("fact_")
+                facts.append({
+                    "table_name": f"fact_{base}",
+                    "grain": f"One row per {pattern}" if pattern else f"One row per {base} record",
+                    "description": f"Fact table for {tname}",
+                    "partition_column": "event_date",
+                    "columns": self._build_fact_columns(base, columns_of(use_case, tbl)),
+                })
 
         # Default fact if none inferred
         if not facts:
@@ -116,15 +127,13 @@ class DataModelingAgent:
             {"name": f"{tname}_key", "type": "STRING", "nullable": False, "comment": "Surrogate key"},
             {"name": f"{tname}_id", "type": "STRING", "nullable": False, "comment": "Natural key"},
         ]
+        taken = {column["name"] for column in columns}
         for col in source_cols[:15]:
-            cname = col.get("column_name", "unknown").lower()
-            ctype = col.get("data_type", "STRING").upper()
-            columns.append({
-                "name": cname,
-                "type": ctype if ctype in ("STRING", "INT", "BIGINT", "DATE", "TIMESTAMP", "BOOLEAN", "DECIMAL(18,2)", "DOUBLE") else "STRING",
-                "nullable": True,
-                "comment": col.get("description", ""),
-            })
+            spec = column_spec(col)
+            if spec["name"] in taken:
+                continue
+            taken.add(spec["name"])
+            columns.append({**spec, "nullable": True})
         # SCD columns
         columns.extend([
             {"name": "_effective_from", "type": "TIMESTAMP", "nullable": False, "comment": "SCD effective start"},
@@ -139,18 +148,13 @@ class DataModelingAgent:
             {"name": "event_date", "type": "DATE", "nullable": False, "comment": "Event date", "is_measure": False},
             {"name": "event_timestamp", "type": "TIMESTAMP", "nullable": True, "comment": "Event timestamp", "is_measure": False},
         ]
-        numeric_types = {"int", "integer", "bigint", "decimal", "numeric", "float", "double", "real"}
+        taken = {column["name"] for column in columns}
         for col in source_cols[:20]:
-            cname = col.get("column_name", "unknown").lower()
-            ctype = col.get("data_type", "string").lower()
-            is_measure = any(t in ctype for t in numeric_types)
-            columns.append({
-                "name": cname,
-                "type": ctype.upper() if ctype.upper() in ("STRING", "INT", "BIGINT", "DATE", "TIMESTAMP", "BOOLEAN", "DECIMAL(18,2)", "DOUBLE") else "STRING",
-                "nullable": True,
-                "comment": col.get("description", ""),
-                "is_measure": is_measure,
-            })
+            spec = column_spec(col)
+            if spec["name"] in taken:
+                continue
+            taken.add(spec["name"])
+            columns.append({**spec, "nullable": True, "is_measure": is_numeric(spec["type"])})
         return columns
 
     def _infer_relationships(self, dims: list[dict], facts: list[dict]) -> list[dict]:

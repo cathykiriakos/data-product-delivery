@@ -49,7 +49,8 @@ def test_cli_reads_the_intake_file(minimal_use_case, capsys):
     )
 
     assert exit_code == 0
-    assert "enrollment" in Path("out/UC-MIN-001/sql/ddl_complete.sql").read_text(encoding="utf-8")
+    ddl = Path("out/UC-MIN-001/sql/ddl_complete.sql").read_text(encoding="utf-8")
+    assert '"bronze"."enrollment_raw"' in ddl
 
 
 def test_cli_fails_loudly_on_a_missing_intake_file():

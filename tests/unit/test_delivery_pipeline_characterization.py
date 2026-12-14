@@ -33,10 +33,13 @@ AGENT_ORDER = [
 
 ARTIFACT_NAMES = {
     "ddl_complete.sql",
-    "test_suite.py",
+    "dq_assertions.sql",
+    "dq_assertions.json",
     "delivery_summary.md",
     "sdlc_artifacts.md",
-    "lineage_metadata.json",
+    "graph.json",
+    "run_record.json",
+    "validation_report.json",
 }
 
 

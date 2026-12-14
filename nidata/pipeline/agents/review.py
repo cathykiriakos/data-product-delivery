@@ -10,7 +10,7 @@ from nidata.pipeline.state import PipelineState
 class ReviewSummaryAgent:
     """
     Agent 7 - Review & Summary.
-    Provides final use-case summary, audits prior agents, defines Path to 100% Alignment.
+    Provides final use-case summary, reviews prior agents, defines Path to 100% Alignment.
     """
 
     def execute(self, context: PipelineState, config: dict) -> dict[str, Any]:
@@ -21,21 +21,21 @@ class ReviewSummaryAgent:
         quality = context.agent_outputs.get("quality_engineering", {})
         context.agent_outputs.get("bsa", {})
 
-        # Audit each agent
-        audit_findings = self._audit_agents(context)
+        # Review each agent
+        review_findings = self._review_agents(context)
 
         # Calculate alignment score
         alignment = self._calculate_alignment(context)
 
         # Build path to 100%
-        path_items = self._build_path_to_100(audit_findings, alignment)
+        path_items = self._build_path_to_100(review_findings, alignment)
 
         return {
             "status": "COMPLETE" if alignment["score"] >= 80 else "NEEDS_REVIEW",
             "alignment_score": alignment["score"],
             "alignment_breakdown": alignment["breakdown"],
-            "audit_status": "PASS" if not any(f["severity"] == "CRITICAL" for f in audit_findings) else "FAIL",
-            "audit_findings": audit_findings,
+            "review_status": "PASS" if not any(f["severity"] == "CRITICAL" for f in review_findings) else "FAIL",
+            "review_findings": review_findings,
             "path_to_100": path_items,
             "executive_summary": (
                 f"Use case '{discovery.get('use_case_name', '')}' has been processed through "
@@ -50,7 +50,7 @@ class ReviewSummaryAgent:
             },
         }
 
-    def _audit_agents(self, context: PipelineState) -> list[dict]:
+    def _review_agents(self, context: PipelineState) -> list[dict]:
         findings = []
         discovery = context.agent_outputs.get("assessment_discovery", {})
         modeling = context.agent_outputs.get("data_modeling", {})
@@ -99,7 +99,7 @@ class ReviewSummaryAgent:
 
         # Engineering
         eng = context.agent_outputs.get("senior_data_engineering", {})
-        eng_score = 80 if eng.get("pipelines") and eng.get("pii_masking") is not None else 40
+        eng_score = 80 if eng.get("pipelines") and eng.get("sensitive_columns") is not None else 40
         breakdown["engineering_design"] = eng_score
         total += eng_score
         count += 1
@@ -145,7 +145,7 @@ class ReviewSummaryAgent:
             "assessment_discovery": f"Completeness: {output.get('completeness_score', 'N/A')}%",
             "data_architect": "Layers: Bronze/Silver/Gold/Semantic",
             "data_modeling": f"Dims: {len(output.get('dimensions', []))}, Facts: {len(output.get('facts', []))}",
-            "senior_data_engineering": f"Pipelines: {len(output.get('pipelines', []))}, PII: {len(output.get('pii_masking', []))} cols",
+            "senior_data_engineering": f"Pipelines: {len(output.get('pipelines', []))}, Sensitive: {len(output.get('sensitive_columns', []))} cols",
             "quality_engineering": f"Tests: {output.get('total_tests', 0)}",
             "bsa": f"Epics: {len(output.get('epics', []))}",
         }

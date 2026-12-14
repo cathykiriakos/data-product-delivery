@@ -90,9 +90,10 @@ def _render_artifact_tabs(use_case_id: str, uc_dir: str, config: Optional[Dict])
     tab_labels = [
         "Summary",
         "DDL Script",
-        "Test Suite",
+        "Quality Assertions",
         "SDLC Artifacts",
         "Lineage",
+        "Validation",
         "Feedback Loop",
         "Pipeline Status",
         "🕸️ Graph Explorer",
@@ -107,9 +108,10 @@ def _render_artifact_tabs(use_case_id: str, uc_dir: str, config: Optional[Dict])
     with tabs[1]:
         _render_sql_file(uc_dir, "sql/ddl_complete.sql", "DDL Script")
 
-    # Tab 3: Test Suite
+    # Tab 3: Data quality assertions
     with tabs[2]:
-        _render_python_file(uc_dir, "tests/test_suite.py", "Test Suite")
+        _render_sql_file(uc_dir, "tests/dq_assertions.sql", "Data Quality Assertions")
+        _render_json_file(uc_dir, "tests/dq_assertions.json", "Assertion Index")
 
     # Tab 4: SDLC
     with tabs[3]:
@@ -117,18 +119,23 @@ def _render_artifact_tabs(use_case_id: str, uc_dir: str, config: Optional[Dict])
 
     # Tab 5: Lineage
     with tabs[4]:
-        _render_json_file(uc_dir, "metadata/lineage_metadata.json", "Lineage Metadata")
+        _render_json_file(uc_dir, "graph.json", "Lineage Graph")
 
-    # Tab 6: Feedback Loop
+    # Tab 6: Validation report and run record
     with tabs[5]:
+        _render_json_file(uc_dir, "validation_report.json", "Validation Report")
+        _render_json_file(uc_dir, "run_record.json", "Run Record")
+
+    # Tab 7: Feedback Loop
+    with tabs[6]:
         _render_feedback_loop(use_case_id, config)
 
-    # Tab 7: Pipeline Status
-    with tabs[6]:
+    # Tab 8: Pipeline Status
+    with tabs[7]:
         _render_pipeline_status(use_case_id, uc_dir)
 
-    # Tab 8: Graph Explorer
-    with tabs[7]:
+    # Tab 9: Graph Explorer
+    with tabs[8]:
         if GRAPH_EXPLORER_AVAILABLE:
             render_graph_explorer(use_case_id, config)
         else:
@@ -143,7 +150,7 @@ def _render_markdown_file(uc_dir: str, rel_path: str, title: str):
     """Render a Markdown artifact."""
     filepath = os.path.join(uc_dir, rel_path)
     if os.path.exists(filepath):
-        with open(filepath, "r") as f:
+        with open(filepath, "r", encoding="utf-8") as f:
             content = f.read()
         st.markdown(content)
 
@@ -162,7 +169,7 @@ def _render_sql_file(uc_dir: str, rel_path: str, title: str):
     """Render a SQL artifact with syntax highlighting."""
     filepath = os.path.join(uc_dir, rel_path)
     if os.path.exists(filepath):
-        with open(filepath, "r") as f:
+        with open(filepath, "r", encoding="utf-8") as f:
             content = f.read()
 
         st.markdown(f"**{title}** ({len(content)} characters, {content.count(chr(10))} lines)")
@@ -178,31 +185,11 @@ def _render_sql_file(uc_dir: str, rel_path: str, title: str):
         st.warning(f"{title} not found. Run the delivery pipeline to generate.")
 
 
-def _render_python_file(uc_dir: str, rel_path: str, title: str):
-    """Render a Python artifact with syntax highlighting."""
-    filepath = os.path.join(uc_dir, rel_path)
-    if os.path.exists(filepath):
-        with open(filepath, "r") as f:
-            content = f.read()
-
-        st.markdown(f"**{title}** ({len(content)} characters, {content.count(chr(10))} lines)")
-        st.code(content, language="python")
-
-        st.download_button(
-            label=f"Download {title}",
-            data=content,
-            file_name=os.path.basename(rel_path),
-            mime="text/x-python",
-        )
-    else:
-        st.warning(f"{title} not found. Run the delivery pipeline to generate.")
-
-
 def _render_json_file(uc_dir: str, rel_path: str, title: str):
     """Render a JSON artifact with expandable tree."""
     filepath = os.path.join(uc_dir, rel_path)
     if os.path.exists(filepath):
-        with open(filepath, "r") as f:
+        with open(filepath, "r", encoding="utf-8") as f:
             content = f.read()
         try:
             data = json.loads(content)
@@ -314,9 +301,6 @@ def _render_pipeline_status(use_case_id: str, uc_dir: str):
             files_present.add(f)
 
     has_summary = "delivery_summary.md" in files_present
-    has_ddl = "ddl_complete.sql" in files_present
-    has_tests = "test_suite.py" in files_present
-    has_sdlc = "sdlc_artifacts.md" in files_present
 
     for i, (display, name) in enumerate(agents, 1):
         # Simple heuristic: if final artifacts exist, all agents completed

@@ -1,48 +1,35 @@
-"""Senior data engineering: masking, pipelines, lineage.
+"""Senior data engineering: sensitive columns, pipelines, lineage and views.
 
-Moved unchanged from docker/app/multi_agent_delivery.py in slice U3."""
+The agent describes what to build as data. It writes no SQL. The artifact layer
+renders SQL for the target dialect from this output, so the same run can
+produce valid PostgreSQL or valid Databricks SQL.
+"""
 
 from typing import Any
 
+from nidata.governance import classify_column
+from nidata.pipeline.intake_rows import columns_of, table_name
 from nidata.pipeline.state import PipelineState
 
 
 class SeniorDataEngineeringAgent:
     """
     Agent 4 - Senior Data Engineering.
-    Metadata-driven patterns, PII masking, transformation logic, pipeline configs.
+    Metadata-driven patterns, sensitive-column masking, transformation logic, pipeline configs.
     Ensures lineage, accuracy, and validity metadata are captured.
     """
 
     def execute(self, context: PipelineState, config: dict) -> dict[str, Any]:
         use_case = context.use_case_data
-        architecture = context.agent_outputs.get("data_architect", {})
         modeling = context.agent_outputs.get("data_modeling", {})
-
-        source_columns = use_case.get("source_columns", [])
         transformations = use_case.get("transformation_rules", [])
 
-        # PII detection and masking
-        pii_masking = self._detect_and_mask_pii(source_columns)
-
-        # Transformation logic across layers
-        layer_transforms = self._build_layer_transforms(source_columns, transformations, modeling)
-
-        # Pipeline configurations
-        pipelines = self._build_pipeline_configs(use_case, architecture)
-
-        # Lineage chains
-        lineage_chains = self._build_lineage(use_case, modeling)
-
-        # Semantic views
-        semantic_views = self._build_semantic_views(modeling, use_case)
-
         return {
-            "pii_masking": pii_masking,
-            "layer_transforms": layer_transforms,
-            "pipelines": pipelines,
-            "lineage_chains": lineage_chains,
-            "semantic_views": semantic_views,
+            "sensitive_columns": self._flag_sensitive_columns(use_case),
+            "layer_transforms": self._build_layer_transforms(transformations),
+            "pipelines": self._build_pipeline_configs(),
+            "lineage_chains": self._build_lineage(use_case, modeling),
+            "semantic_views": self._build_semantic_views(modeling),
             "accuracy_metadata": {
                 "validation_approach": "Row count reconciliation + checksum",
                 "tolerance_percent": 0.01,
@@ -51,69 +38,37 @@ class SeniorDataEngineeringAgent:
             "validity_metadata": {
                 "schema_validation": "Enforce NOT NULL / type checks at Silver",
                 "business_rule_validation": "Apply DQ rules before Gold promotion",
-                "freshness_check": "Monitor ingestion lag vs SLA",
+                "freshness_check": "Monitor ingestion lag against the agreed refresh window",
             },
-            "pipeline_tests": self._generate_pipeline_tests(pipelines),
         }
 
-    PII_PATTERNS = {
-        "SSN": ["ssn", "social_security", "social_sec"],
-        "EMAIL": ["email", "e_mail", "email_address"],
-        "PHONE": ["phone", "telephone", "mobile", "cell"],
-        "ADDRESS": ["address", "addr", "street", "zip", "postal"],
-        "CREDIT_CARD": ["credit_card", "cc_num", "card_number"],
-        "BANK_ACCOUNT": ["bank_account", "account_num", "acct_num", "routing", "iban"],
-        "DATE_OF_BIRTH": ["dob", "date_of_birth", "birth_date", "birthdate"],
-        "NAME": ["first_name", "last_name", "full_name", "customer_name", "fname", "lname"],
-        "HEALTH_INFO": ["diagnosis", "patient", "medical", "health", "prescription"],
-        "FINANCIAL": ["salary", "income", "tax_id", "wage", "compensation"],
-    }
+    def _flag_sensitive_columns(self, use_case: dict) -> list[dict]:
+        """Columns whose names suggest sensitive data, with the masking to apply.
 
-    MASKING_SQL = {
-        "SSN": ("HASH", "SHA2({col} || current_timestamp(), 256)"),
-        "EMAIL": ("TOKENIZE", "MD5({col})"),
-        "PHONE": ("TRUNCATE", "CONCAT('***-***-', RIGHT({col}, 4))"),
-        "ADDRESS": ("GENERALIZE", "'[GENERALIZED]'"),
-        "CREDIT_CARD": ("HASH", "SHA2({col}, 256)"),
-        "BANK_ACCOUNT": ("ENCRYPT", "AES_ENCRYPT({col}, secret('pii_key'))"),
-        "DATE_OF_BIRTH": ("GENERALIZE", "YEAR({col})"),
-        "NAME": ("TOKENIZE", "MD5({col})"),
-        "HEALTH_INFO": ("REDACT", "'[REDACTED]'"),
-        "FINANCIAL": ("GENERALIZE", "CASE WHEN {col} < 50000 THEN 'Under 50K' WHEN {col} < 100000 THEN '50K-100K' ELSE 'Over 100K' END"),
-    }
+        Each flag names the silver table the column lands in, so the artifact
+        layer can build one masked view per table.
+        """
+        flagged = []
+        for table in use_case.get("source_tables", []):
+            silver_table = f"{table_name(table)}_cleaned"
+            seen: set[str] = set()
+            for column in columns_of(use_case, table):
+                name = str(column.get("column_name") or "").lower()
+                match = classify_column(name)
+                if match is None or name in seen:
+                    continue
+                seen.add(name)
+                flagged.append({
+                    "column_name": name,
+                    "table_name": silver_table,
+                    "sensitivity_type": match.code,
+                    "label": match.label,
+                    "sensitivity": match.sensitivity.value,
+                    "strategy": match.strategy.value,
+                })
+        return flagged
 
-    def _detect_and_mask_pii(self, columns: list[dict]) -> list[dict]:
-        results = []
-        for col in columns:
-            cname = col.get("column_name", "").lower()
-            for pii_type, patterns in self.PII_PATTERNS.items():
-                if any(p in cname for p in patterns):
-                    strategy, sql_template = self.MASKING_SQL.get(pii_type, ("REDACT", "'[REDACTED]'"))
-                    masking_sql = sql_template.format(col=col.get("column_name", ""))
-                    results.append({
-                        "column_name": col.get("column_name", ""),
-                        "table_name": col.get("table_name", col.get("source_table_id", "unknown")),
-                        "pii_type": pii_type,
-                        "strategy": strategy,
-                        "masking_sql": masking_sql,
-                        "access_level": "RESTRICTED" if pii_type in ("SSN", "CREDIT_CARD", "HEALTH_INFO") else "PRIVILEGED",
-                    })
-
-                    # Generate masked view SQL
-                    tbl = col.get("table_name", col.get("source_table_id", "unknown"))
-                    results[-1]["view_sql"] = (
-                        f"-- Masked view for {tbl}.{col.get('column_name', '')}\n"
-                        f"-- PII Type: {pii_type} | Strategy: {strategy}\n"
-                        f"CREATE OR REPLACE VIEW silver.{tbl}_masked AS\n"
-                        f"SELECT\n"
-                        f"    * EXCEPT ({col.get('column_name', '')}),\n"
-                        f"    {masking_sql} AS {col.get('column_name', '')}_masked\n"
-                        f"FROM silver.{tbl};\n"
-                    )
-                    break
-        return results
-
-    def _build_layer_transforms(self, columns, transformations, modeling) -> dict[str, Any]:
+    def _build_layer_transforms(self, transformations: list[dict]) -> dict[str, Any]:
         return {
             "bronze_to_silver": {
                 "pattern": "Metadata-driven schema enforcement + DQ validation",
@@ -122,7 +77,7 @@ class SeniorDataEngineeringAgent:
                     "Apply schema enforcement (cast types)",
                     "Null handling and default values",
                     "Deduplication by natural key",
-                    "PII column masking for restricted views",
+                    "Mask sensitive columns in the shared views",
                     "Set _is_valid flag based on DQ rules",
                 ],
             },
@@ -137,19 +92,19 @@ class SeniorDataEngineeringAgent:
                 ],
             },
             "gold_to_semantic": {
-                "pattern": "Business-friendly views for BI consumption",
+                "pattern": "Reader-friendly views for analysis",
                 "steps": [
                     "Create denormalized views joining dims to facts",
                     "Pre-aggregate common metrics",
-                    "Apply business naming conventions",
-                    "Register in Unity Catalog with documentation",
+                    "Apply plain naming conventions",
+                    "Register the views in the catalog with documentation",
                 ],
             },
             "transformation_count": len(transformations),
         }
 
-    def _build_pipeline_configs(self, use_case: dict, architecture: dict) -> list[dict]:
-        pipelines = [
+    def _build_pipeline_configs(self) -> list[dict]:
+        return [
             {
                 "name": "bronze_ingestion",
                 "description": "Ingest raw data from source systems to Bronze layer",
@@ -178,12 +133,11 @@ class SeniorDataEngineeringAgent:
                 "cluster_type": "serverless",
             },
         ]
-        return pipelines
 
     def _build_lineage(self, use_case: dict, modeling: dict) -> list[dict]:
         chains = []
         for st in use_case.get("source_tables", []):
-            sname = st.get("table_name", "unknown")
+            sname = table_name(st)
             for dim in modeling.get("dimensions", []):
                 chains.append({
                     "source": f"source.{sname}",
@@ -202,32 +156,24 @@ class SeniorDataEngineeringAgent:
                 })
         return chains
 
-    def _build_semantic_views(self, modeling: dict, use_case: dict) -> list[dict]:
+    def _build_semantic_views(self, modeling: dict) -> list[dict]:
+        """One detail view per fact, joined to each dimension it can reach.
+
+        A join is listed only when the key column exists on both the fact and
+        the dimension. A view that names a missing column would not run.
+        """
         views = []
         for fact in modeling.get("facts", []):
-            dims = modeling.get("dimensions", [])
-            join_clauses = []
-            for dim in dims:
-                dk = dim["table_name"].replace("dim_", "") + "_key"
-                join_clauses.append(f"LEFT JOIN gold.{dim['table_name']} {dim['table_name']} ON f.{dk} = {dim['table_name']}.{dk}")
-            joins = "\n    ".join(join_clauses) if join_clauses else "-- No dimension joins"
+            fact_columns = {column["name"] for column in fact.get("columns", [])}
+            joins = []
+            for dim in modeling.get("dimensions", []):
+                key = dim["table_name"].replace("dim_", "") + "_key"
+                dim_columns = {column["name"] for column in dim.get("columns", [])}
+                if key in fact_columns and key in dim_columns:
+                    joins.append({"dimension": dim["table_name"], "key": key})
             views.append({
-                "view_name": f"semantic.vw_{fact['table_name']}_detail",
-                "view_sql": (
-                    f"CREATE OR REPLACE VIEW semantic.vw_{fact['table_name']}_detail AS\n"
-                    f"SELECT f.*\n"
-                    f"    {joins}\n"
-                    f"FROM gold.{fact['table_name']} f\n;"
-                ),
+                "view_name": f"vw_{fact['table_name']}_detail",
+                "fact_table": fact["table_name"],
+                "joins": joins,
             })
         return views
-
-    def _generate_pipeline_tests(self, pipelines: list[dict]) -> list[dict]:
-        tests = []
-        for p in pipelines:
-            tests.append({
-                "name": f"test_{p['name']}_row_count",
-                "description": f"Verify row count for {p['name']} pipeline",
-                "sql": f"SELECT COUNT(*) as cnt FROM {p['target'].lower().replace(' ', '_')}.* WHERE _processed_ts >= CURRENT_DATE",
-            })
-        return tests

@@ -8,11 +8,11 @@ optional.
 
 from __future__ import annotations
 
-from typing import Any
-
-from pydantic import ConfigDict, Field
+from pydantic import ConfigDict, Field, field_validator
 
 from nidata.contracts.base import Contract, Part
+from nidata.governance.classification import MaskStrategy, Sensitivity
+from nidata.logical_types import is_logical_type
 
 # --- shared parts ------------------------------------------------------------
 
@@ -20,6 +20,22 @@ from nidata.contracts.base import Contract, Part
 class NamedItem(Part):
     name: str
     description: str
+
+
+class Column(Part):
+    """A column in a logical type. The artifact layer picks the physical type."""
+
+    name: str = Field(min_length=1)
+    type: str
+    nullable: bool
+    comment: str
+
+    @field_validator("type")
+    @classmethod
+    def _logical_type_only(cls, value: str) -> str:
+        if not is_logical_type(value):
+            raise ValueError(f"{value!r} is not a logical type; agents never emit dialect types")
+        return value
 
 
 # --- 1. assessment and discovery ---------------------------------------------
@@ -64,23 +80,25 @@ class AssessmentDiscoveryOutput(Contract):
 
 class BronzeTable(Part):
     table_name: str
-    columns: list[dict[str, Any]]
+    columns: list[Column]
     source_system: str
 
 
 class SilverTable(Part):
     table_name: str
-    columns: list[dict[str, Any]]
+    columns: list[Column]
 
 
-class PiiStrategy(Part):
+class SensitiveDataStrategy(Part):
     detection: str
     masking: str
     governance: str
-    audit: str
+    access_logging: str
 
 
 class DataArchitectOutput(Contract):
+    contract_version = "2.0.0"
+
     use_case_name: str
     pattern: str
     bronze_tables: list[BronzeTable]
@@ -89,7 +107,7 @@ class DataArchitectOutput(Contract):
     networking: list[NamedItem]
     security: list[NamedItem]
     rbac: list[NamedItem]
-    pii_strategy: PiiStrategy
+    sensitive_data_strategy: SensitiveDataStrategy
     nfrs: list[NamedItem]
 
 
@@ -110,14 +128,7 @@ class ConceptualModel(Part):
     relationships: list[Relationship]
 
 
-class DimensionColumn(Part):
-    name: str
-    type: str
-    nullable: bool
-    comment: str
-
-
-class FactColumn(DimensionColumn):
+class FactColumn(Column):
     is_measure: bool
 
 
@@ -125,7 +136,7 @@ class Dimension(Part):
     table_name: str
     scd_type: str
     description: str
-    columns: list[DimensionColumn]
+    columns: list[Column]
 
 
 class Fact(Part):
@@ -142,6 +153,8 @@ class GrainDefinition(Part):
 
 
 class DataModelingOutput(Contract):
+    contract_version = "1.1.0"
+
     conceptual_model: ConceptualModel
     dimensions: list[Dimension]
     facts: list[Fact]
@@ -151,14 +164,15 @@ class DataModelingOutput(Contract):
 # --- 4. senior data engineering ----------------------------------------------
 
 
-class PiiMasking(Part):
+class SensitiveColumn(Part):
+    """A column flagged from its name, and the masking to apply. No SQL."""
+
     column_name: str
-    table_name: str
-    pii_type: str
-    strategy: str
-    masking_sql: str
-    access_level: str
-    view_sql: str
+    table_name: str  # the silver table the column lands in
+    sensitivity_type: str
+    label: str
+    sensitivity: Sensitivity
+    strategy: MaskStrategy
 
 
 class LayerTransform(Part):
@@ -191,9 +205,17 @@ class LineageChain(Part):
     type: str
 
 
+class SemanticJoin(Part):
+    dimension: str
+    key: str
+
+
 class SemanticView(Part):
+    """A view described as data. The artifact layer renders the SQL."""
+
     view_name: str
-    view_sql: str
+    fact_table: str
+    joins: list[SemanticJoin]
 
 
 class AccuracyMetadata(Part):
@@ -208,21 +230,16 @@ class ValidityMetadata(Part):
     freshness_check: str
 
 
-class PipelineTest(Part):
-    name: str
-    description: str
-    sql: str
-
-
 class SeniorDataEngineeringOutput(Contract):
-    pii_masking: list[PiiMasking]
+    contract_version = "2.0.0"
+
+    sensitive_columns: list[SensitiveColumn]
     layer_transforms: LayerTransforms
     pipelines: list[Pipeline]
     lineage_chains: list[LineageChain]
     semantic_views: list[SemanticView]
     accuracy_metadata: AccuracyMetadata
     validity_metadata: ValidityMetadata
-    pipeline_tests: list[PipelineTest]
 
 
 # --- 5. quality engineering --------------------------------------------------
@@ -233,6 +250,7 @@ class DqRule(Part):
     rule_type: str
     rule_sql: str
     severity: str
+    target_table: str  # by name, or empty when the rule names none
     target_column: str
 
 
@@ -256,10 +274,12 @@ class TestCoverageSummary(Part):
     data_quality: int
     ddl_etl_validation: int
     bi_reconciliation: int
-    pii_masking: int
+    masking: int
 
 
 class QualityEngineeringOutput(Contract):
+    contract_version = "2.0.0"
+
     total_tests: int
     dq_rule_count: int
     recon_test_count: int
@@ -267,7 +287,7 @@ class QualityEngineeringOutput(Contract):
     dq_rules: list[DqRule]
     ddl_validations: list[DdlValidation]
     reconciliation_tests: list[ReconciliationTest]
-    pii_columns: list[PiiMasking]
+    sensitive_columns: list[SensitiveColumn]
     test_coverage_summary: TestCoverageSummary
 
 
@@ -341,11 +361,13 @@ class AgentSummary(Part):
 
 
 class ReviewSummaryOutput(Contract):
+    contract_version = "2.0.0"
+
     status: str
     alignment_score: float
     alignment_breakdown: AlignmentBreakdown
-    audit_status: str
-    audit_findings: list[ReviewFinding]
+    review_status: str
+    review_findings: list[ReviewFinding]
     path_to_100: list[PathStep]
     executive_summary: str
     agent_summary: dict[str, AgentSummary]
