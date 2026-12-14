@@ -19,7 +19,7 @@ from sqlglot.errors import SqlglotError
 
 from nidata.artifacts.assertions import GENERATED, Assertion
 from nidata.artifacts.ddl import Statement
-from nidata.artifacts.dialect import REDACTED, Dialect, Target
+from nidata.artifacts.dialect import Dialect, Target
 from nidata.artifacts.lineage import LineageGraph, parse_graph_json, parse_mermaid
 from nidata.contracts import RunRecord
 from nidata.governance import DISCLAIMER
@@ -138,16 +138,3 @@ def check_run_record(run_record_json: str) -> Check:
     detail = "satisfies the run record contract" if passed else "input_hash is not a SHA-256"
     return Check("run_record_valid", "run_record.json", passed, detail)
 
-
-__all__ = [
-    "REDACTED",
-    "Check",
-    "check_assertions_parse",
-    "check_ddl_dialect",
-    "check_ddl_parses",
-    "check_disclaimer",
-    "check_lineage",
-    "check_masking",
-    "check_run_record",
-    "parse_error",
-]
