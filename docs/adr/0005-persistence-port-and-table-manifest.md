@@ -46,6 +46,8 @@ The schema had drifted: 70 tables on PostgreSQL, 44 on Unity Catalog, 38 shared.
 
 ## Consequences and known limits
 
+The three wizard limits below were closed in U7 (ADR 0006).
+
 - A manifest change is a version bump, and existing databases must be recreated. That is acceptable only while there is no data to keep.
 - The wizard still does not save. U7 calls `save_use_case` on submit. Until then a use case reaches the database through the seed command.
 - The wizard's unit admin screen still runs raw SQL against a table that no longer exists, and will show an error. U7 rebuilds it on the port. `docs/user-guides/operations/MANAGING_REFERENCE_DATA.md` is marked out of date.

@@ -138,10 +138,22 @@ def viewer(monkeypatch):
     sys.modules.pop("graph_explorer", None)
 
 
+def _stored(use_case: dict):
+    """A repository that holds the use case, as the viewer's launcher expects."""
+    from nidata.contracts import UseCaseIntake
+    from nidata.persistence import InMemoryRepository
+
+    repository = InMemoryRepository()
+    repository.save_use_case(UseCaseIntake.model_validate(use_case))
+    return repository
+
+
 def test_viewer_renders_one_completed_status_per_agent(viewer, minimal_use_case):
     module, fake = viewer
 
-    module.run_pipeline_with_progress("UC-MIN-001", minimal_use_case, "postgresql", "out", None)
+    module.run_pipeline_with_progress(
+        _stored(minimal_use_case), "UC-MIN-001", "postgresql", "out", None
+    )
 
     assert len(fake.statuses) == 7
     assert all(widget.state == "complete" for widget in fake.statuses)
@@ -168,11 +180,24 @@ def test_viewer_shows_a_failed_agent_and_the_error(viewer, minimal_use_case, mon
     )
     monkeypatch.setattr(runner_module, "DELIVERY_AGENTS", specs)
 
-    module.run_pipeline_with_progress("UC-MIN-001", minimal_use_case, "postgresql", "out", None)
+    module.run_pipeline_with_progress(
+        _stored(minimal_use_case), "UC-MIN-001", "postgresql", "out", None
+    )
 
     assert [widget.state for widget in fake.statuses] == ["complete", "error"]
     assert "failed its contract" in fake.statuses[1].label
     assert [kind for kind, _ in fake.messages] == ["error"]
+
+
+def test_viewer_reports_a_use_case_that_is_not_stored_and_runs_nothing(viewer):
+    module, fake = viewer
+    from nidata.persistence import InMemoryRepository
+
+    module.run_pipeline_with_progress(InMemoryRepository(), "UC-NOPE", "postgresql", "out", None)
+
+    assert fake.statuses == []
+    assert fake.messages == [("error", "use case 'UC-NOPE' was not found")]
+    assert not Path("out").exists()
 
 
 def test_viewer_does_not_reach_into_runner_internals():

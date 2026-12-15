@@ -130,7 +130,7 @@ except Exception as e:
 
 try:
     import streamlit
-    from streamlit_app import NiDataApp
+    from streamlit_app import main
     print('  ✅ streamlit_app.py')
 except Exception as e:
     if 'streamlit' in str(e):

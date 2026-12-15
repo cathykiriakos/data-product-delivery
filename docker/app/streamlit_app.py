@@ -1,1601 +1,1056 @@
-"""
-NiData Streamlit Application
-Simplified 9-step wizard for use case capture
+"""The NiData intake wizard.
 
-This is a clean, production-ready version integrating with the configuration system.
+Screens only. Every action is a call into ``nidata.services``: this file holds
+no SQL, no storage code and no pipeline logic. The draft being edited is the
+intake as a dictionary in ``st.session_state.draft``, in the shape of the
+intake contract, so saving and reloading it restores every step.
+
+Every button acts through an ``on_click`` callback, which Streamlit runs before
+it redraws the page. A callback reads the widgets by key, changes the draft or
+the view, and returns. Nothing here calls ``st.rerun``.
+
+    streamlit run streamlit_app.py
 """
 
-import streamlit as st
-import yaml
-import sys
+from __future__ import annotations
+
 import os
-from typing import Dict, List, Optional
-from datetime import datetime, date
-import json
+from datetime import date, datetime
+from enum import StrEnum
 from pathlib import Path
-
-# Add parent directory to path for imports
-sys.path.append('.')
-
-# Import error manager
-try:
-    from utils.error_manager import get_error_manager, ErrorSeverity
-    ERROR_MANAGER_AVAILABLE = True
-except ImportError:
-    ERROR_MANAGER_AVAILABLE = False
-
-# Import artifact viewer for multi-agent delivery artifacts
-try:
-    from streamlit_artifact_viewer import render_artifact_viewer
-    ARTIFACT_VIEWER_AVAILABLE = True
-except ImportError:
-    ARTIFACT_VIEWER_AVAILABLE = False
+from typing import Any
 
 import _bootstrap  # noqa: F401  (makes nidata importable from a checkout)
+import streamlit as st
+import yaml
+from streamlit_artifact_viewer import render_artifact_viewer
+from utils.error_manager import get_error_manager
 
-from nidata.persistence import open_repository
-from nidata.persistence.setup import reference_values
+from nidata.contracts.governance import (
+    Answer,
+    Classification,
+    DeidentificationLevel,
+    EducationRecordsBasis,
+    Gap,
+    GapReport,
+    Group,
+    IrbDetermination,
+    RequestorRole,
+)
+from nidata.governance import DISCLAIMER, NOT_SENSITIVE, MaskStrategy
+from nidata.persistence import Repository, UseCaseNotFound, open_repository
+from nidata.services import intake as intake_service
+from nidata.services import reference as reference_service
 
-# The Spark branches below run only in databricks mode. U7 removes them from the wizard.
-DATABRICKS_AVAILABLE = True
+APP_DIR = Path(__file__).resolve().parent
+WIDGET = "w_"  # every wizard widget key starts with this, so a loaded draft can reset them
 
-# Get deployment mode from environment
-DEPLOYMENT_MODE = os.getenv('DEPLOYMENT_MODE', os.getenv('PLATFORM_TYPE', 'standalone')).lower()
+STEPS = (
+    "Project",
+    "People",
+    "Data sources",
+    "Sensitivity and ethics",
+    "Requirements and quality (optional)",
+    "Model and refresh (optional)",
+    "Review and submit",
+)
+VIEWS = {"wizard": "Project intake", "artifacts": "Designs", "admin": "Units"}
+
+NOT_RECORDED = "Not recorded"
+ANSWERS = {Answer.YES: "Yes", Answer.NO: "No", Answer.UNSURE: "Not sure yet"}
+ROLES = {
+    RequestorRole.PI: "Faculty PI",
+    RequestorRole.INSTITUTIONAL_RESEARCHER: "Institutional researcher",
+    RequestorRole.ADMINISTRATIVE_UNIT: "Administrative unit",
+    RequestorRole.STUDENT_FELLOW: "Student fellow",
+}
+IRB_DECISIONS = {
+    IrbDetermination.APPROVED_WITH_EXPIRY: "Approved, with an expiration date",
+    IrbDetermination.APPROVED_NO_CONTINUING_REVIEW: "Approved, no continuing review",
+    IrbDetermination.EXEMPT: "Exempt",
+    IrbDetermination.NOT_HUMAN_SUBJECTS_RESEARCH: "Not human subjects research",
+    IrbDetermination.RELIED_ON_EXTERNAL_IRB: "Reviewed by another institution's IRB",
+    IrbDetermination.PENDING: "Submitted, waiting for a decision",
+}
+BASES = {
+    EducationRecordsBasis.SCHOOL_OFFICIAL: "School official with a legitimate educational interest",
+    EducationRecordsBasis.STUDIES_EXCEPTION: "Studies exception, with a written agreement",
+    EducationRecordsBasis.CONSENT: "Student consent",
+    EducationRecordsBasis.DEIDENTIFIED: "De-identified by the office that holds the records",
+    EducationRecordsBasis.OTHER: "Another basis",
+}
+LEVELS = {level: level.value.title() for level in Classification}
+DEIDENTIFICATION = {
+    item: item.value.replace("_", " ").capitalize() for item in DeidentificationLevel
+}
+DECISIONS = {
+    "": "No decision yet",
+    MaskStrategy.REMOVE.value: "Remove it from the design",
+    MaskStrategy.REDACT.value: "Mask: replace with a fixed marker",
+    MaskStrategy.HASH.value: "Mask: one-way hash, still joinable",
+    MaskStrategy.YEAR_ONLY.value: "Mask: keep only the year of a date",
+    MaskStrategy.LAST4.value: "Mask: keep only the last four characters",
+    MaskStrategy.KEEP.value: "Keep it in clear (needs a name and a reason)",
+    NOT_SENSITIVE: "Not sensitive (a restricted type needs a name and a reason)",
+}
+GROUPS = {Group.ETHICS_AND_PRIVACY: "Ethics and privacy", Group.DATA_DESIGN: "Data design"}
+RULE_TYPES = ("NOT_NULL", "UNIQUE", "RANGE_CHECK", "OTHER")
+SEVERITIES = ("CRITICAL", "HIGH", "MEDIUM", "LOW")
+REFRESH = ("On demand", "Each term", "Monthly", "Weekly", "Daily")
+
+st.set_page_config(page_title="NiData - Project Intake", page_icon="🎯", layout="wide")
 
 
-# Page configuration
-# Check if logo exists for page icon
-logo_path = Path(__file__).parent / 'assets' / 'NiData_Logo.png' if Path(__file__).parent.exists() else None
-page_icon = str(logo_path) if logo_path and logo_path.exists() else "🎯"
+# --- setup -------------------------------------------------------------------------------
 
-st.set_page_config(
-    page_title="NiData - Use Case Capture",
-    page_icon=page_icon,
-    layout="wide",
-    initial_sidebar_state="expanded"
+
+def load_config() -> dict[str, Any]:
+    """The base configuration file, or an empty configuration when there is none."""
+    candidates = (
+        os.environ.get("NIDATA_CONFIG", ""),
+        "config/config.yaml",
+        "/app/config/config.yaml",
+        str(APP_DIR.parent / "config" / "config.yaml"),
+    )
+    for candidate in candidates:
+        if candidate and Path(candidate).is_file():
+            return yaml.safe_load(Path(candidate).read_text(encoding="utf-8")) or {}
+    get_error_manager().add_error(error_code="CONFIG_FILE_MISSING")
+    return {}
+
+
+def connect(config: dict[str, Any]) -> Repository | None:
+    """The repository for this deployment, or None when there is no database."""
+    try:
+        return open_repository(config, os.environ)
+    except Exception as error:  # a driver or connection problem is shown, not raised
+        get_error_manager().add_error(error_code="DB_CONNECTION_FAILED", details=str(error))
+        return None
+
+
+class App:
+    """What the screens and their callbacks need: configuration, storage and the date."""
+
+    def __init__(
+        self, config: dict[str, Any], repository: Repository | None, today: date | None = None
+    ):
+        self.config = config
+        self.repository = repository
+        self._today = today
+
+    @property
+    def today(self) -> date:
+        return self._today or date.today()
+
+    def pick_list(self, list_name: str) -> list[Any]:
+        return reference_service.pick_list(self.repository, self.config, list_name)
+
+
+# --- state -------------------------------------------------------------------------------
+
+
+def start_draft(draft: dict[str, Any]) -> None:
+    """Make ``draft`` the one being edited, from the first step."""
+    for key in [key for key in st.session_state if str(key).startswith(WIDGET)]:
+        del st.session_state[key]
+    st.session_state.draft = draft
+    st.session_state.step = 0
+    st.session_state.view = "wizard"
+    st.session_state.pop("submission", None)
+
+
+def _draft() -> dict[str, Any]:
+    return st.session_state.draft
+
+
+def _governance() -> dict[str, Any]:
+    return _draft().setdefault("governance", {})
+
+
+def _section(name: str) -> dict[str, Any]:
+    """A nested block of the governance facts, created empty if missing."""
+    block = _governance().get(name)
+    if not isinstance(block, dict):
+        block = _governance()[name] = {}
+    return block
+
+
+def _value(key: str) -> Any:
+    """What a widget holds, by its short key. Text comes back stripped."""
+    value = st.session_state.get(WIDGET + key, "")
+    return value.strip() if isinstance(value, str) else value
+
+
+def _picked(key: str, labels: dict[Any, str]) -> str:
+    """The stored value behind the label a pick list or a radio holds, or empty."""
+    shown = _value(key)
+    for item, label in labels.items():
+        if label == shown:
+            return str(item.value if isinstance(item, StrEnum) else item)
+    return ""
+
+
+def _flash(kind: str, text: str) -> None:
+    st.session_state.flash = (kind, text)
+
+
+def _advance() -> None:
+    st.session_state.step = min(st.session_state.step + 1, len(STEPS) - 1)
+
+
+def _go_to_step(position: int) -> None:
+    st.session_state.step = position
+
+
+def _show(view: str) -> None:
+    st.session_state.view = view
+
+
+def _new_project() -> None:
+    start_draft(intake_service.new_draft(datetime.now()))
+
+
+# --- widgets -------------------------------------------------------------------------------
+
+
+def _text(label: str, key: str, value: Any, **options: Any) -> None:
+    st.text_input(label, value=str(value or ""), key=WIDGET + key, **options)
+
+
+def _date(label: str, key: str, value: Any, help: str | None = None) -> None:
+    _text(label, key, value, placeholder="YYYY-MM-DD", help=help)
+
+
+def _stored(item: Any) -> str:
+    return str(item.value if isinstance(item, StrEnum) else item)
+
+
+def _choice(label: str, key: str, labels: dict[Any, str], value: Any, **options: Any) -> None:
+    """A pick from an optional list. The widget holds the label it shows.
+
+    ``_picked`` turns the label back into the stored value. Holding the label,
+    and not the value behind it, keeps the widget readable by Streamlit's
+    ``AppTest``.
+    """
+    current = next((text for item, text in labels.items() if _stored(item) == value), None)
+    shown = [NOT_RECORDED, *labels.values()]
+    st.selectbox(
+        label,
+        options=shown,
+        index=shown.index(current) if current else 0,
+        key=WIDGET + key,
+        **options,
+    )
+
+
+def _answer(label: str, key: str, value: Any, help: str | None = None) -> None:
+    current = Answer(value) if value in [a.value for a in Answer] else Answer.UNSURE
+    st.radio(
+        label,
+        options=list(ANSWERS.values()),
+        index=list(ANSWERS).index(current),
+        horizontal=True,
+        key=WIDGET + key,
+        help=help,
+    )
+
+
+def _remove_row(rows: list[Any], position: int) -> None:
+    rows.pop(position)
+
+
+def _removable(name: str, rows: list[dict[str, Any]], label_of: Any) -> None:
+    """List rows of the draft, each with a remove button."""
+    for position, row in enumerate(rows):
+        left, right = st.columns([6, 1])
+        left.write(label_of(row))
+        right.button(
+            "Remove",
+            key=f"{WIDGET}remove_{name}_{position}",
+            on_click=_remove_row,
+            args=(rows, position),
+        )
+
+
+# --- step 1: project -----------------------------------------------------------------------
+
+
+def save_project() -> None:
+    if not _value("project_name"):
+        _flash("error", "Give the project a name.")
+        return
+    _draft().update(
+        use_case_name=_value("project_name"),
+        unit=_value("project_unit"),
+        description=_value("project_question"),
+    )
+    _governance().update(
+        project_end_date=_value("project_end"), fund_account=_value("project_fund")
+    )
+    _section("ethics").update(
+        funder=_value("project_funder"), award_number=_value("project_award")
+    )
+    _advance()
+
+
+def step_project(app: App) -> None:
+    st.header("Project")
+    st.write("Say what you want to build and the question it answers. Rough is fine.")
+    draft, governance, ethics = _draft(), _governance(), _section("ethics")
+    units = [value.label for value in app.pick_list("units")]
+
+    with st.form("project"):
+        _text("Project name *", "project_name", draft.get("use_case_name"))
+        current_unit = draft.get("unit") or ""
+        st.selectbox(
+            "Unit",
+            options=["", *units],
+            index=units.index(current_unit) + 1 if current_unit in units else 0,
+            key=WIDGET + "project_unit",
+            help="The school, department, lab or office this work belongs to.",
+        )
+        st.text_area(
+            "Research or operational question",
+            value=draft.get("description") or "",
+            key=WIDGET + "project_question",
+            help="What you want to learn or report, in a sentence or two.",
+        )
+        left, right = st.columns(2)
+        with left:
+            _date("Project end date", "project_end", governance.get("project_end_date"))
+            _text("Funder", "project_funder", ethics.get("funder"))
+        with right:
+            _text(
+                "Fund or account for compute and storage",
+                "project_fund",
+                governance.get("fund_account"),
+            )
+            _text("Award number", "project_award", ethics.get("award_number"))
+        st.form_submit_button("Save and continue", on_click=save_project)
+
+
+# --- step 2: people ------------------------------------------------------------------------
+
+
+def save_people() -> None:
+    _section("requestor").update(
+        name=_value("requestor_name"),
+        role=_picked("requestor_role", ROLES),
+        unit=_draft().get("unit") or "",
+        sponsoring_faculty=_value("requestor_sponsor"),
+        access_end_date=_value("requestor_end"),
+    )
+    _section("owner").update(name=_value("owner_name"), email=_value("owner_email"))
+    _section("technical_contact").update(
+        name=_value("technical_name"), email=_value("technical_email")
+    )
+    _advance()
+
+
+def add_person() -> None:
+    if _value("person_name"):
+        _draft()["stakeholders"].append(
+            {
+                "name": _value("person_name"),
+                "email": _value("person_email"),
+                "role": _value("person_role"),
+            }
+        )
+
+
+def step_people(app: App) -> None:
+    st.header("People")
+    st.write(
+        "Who is asking, who is responsible for how the data is used, and who to call "
+        "about the technical side. Nobody here approves anything."
+    )
+    requestor = _section("requestor")
+    owner, technical = _section("owner"), _section("technical_contact")
+
+    with st.form("people"):
+        st.subheader("Requester")
+        left, right = st.columns(2)
+        with left:
+            _text("Your name", "requestor_name", requestor.get("name"))
+            _choice("Your role", "requestor_role", ROLES, requestor.get("role"))
+        with right:
+            _text(
+                "Sponsoring faculty member",
+                "requestor_sponsor",
+                requestor.get("sponsoring_faculty"),
+                help="Required for a student fellow.",
+            )
+            _date(
+                "Date a fellow should stop working with this data",
+                "requestor_end",
+                requestor.get("access_end_date"),
+                help="Usually the end of the term or appointment. "
+                "The platform does not grant or remove access.",
+            )
+
+        st.subheader("Responsible person")
+        st.caption(
+            "The PI or unit head responsible for how this project uses the data. One person, "
+            "not a team or a shared mailbox. This is not the owner of the source data."
+        )
+        left, right = st.columns(2)
+        with left:
+            _text("Name", "owner_name", owner.get("name"))
+        with right:
+            _text("Email", "owner_email", owner.get("email"))
+
+        st.subheader("Technical contact")
+        left, right = st.columns(2)
+        with left:
+            _text("Name", "technical_name", technical.get("name"))
+        with right:
+            _text("Email", "technical_email", technical.get("email"))
+        st.form_submit_button("Save and continue", on_click=save_people)
+
+    with st.expander("Add another person involved"):
+        with st.form("add_person", clear_on_submit=True):
+            st.text_input("Name", key=WIDGET + "person_name")
+            st.text_input("Email", key=WIDGET + "person_email")
+            st.selectbox(
+                "Role",
+                options=[value.label for value in app.pick_list("stakeholder_roles")],
+                key=WIDGET + "person_role",
+            )
+            st.form_submit_button("Add person", on_click=add_person)
+    _removable(
+        "person",
+        _draft()["stakeholders"],
+        lambda row: f"{row['name']} ({row.get('role') or 'no role'})",
+    )
+
+
+# --- step 3: data sources -------------------------------------------------------------------
+
+
+def add_table() -> None:
+    if not _value("table_name"):
+        _flash("error", "Give the table a name.")
+        return
+    intake_service.add_source_table(
+        _draft(), _value("table_system"), _value("table_name"), _value("table_columns")
+    )
+
+
+def step_data(app: App) -> None:
+    st.header("Data sources")
+    st.write(
+        "List each table, file or sheet you plan to use and its columns. Column names are "
+        "enough to start: types and keys can come later."
+    )
+    with st.form("add_table", clear_on_submit=True):
+        left, right = st.columns(2)
+        left.text_input(
+            "Where it comes from",
+            key=WIDGET + "table_system",
+            help="A system, an office or a file share. For example: registrar, survey.",
+        )
+        right.text_input("Table, file or sheet name *", key=WIDGET + "table_name")
+        st.text_area(
+            "Columns, one per line",
+            key=WIDGET + "table_columns",
+            height=180,
+            help="Write each line as: name, type, key. The type and the last word are "
+            "optional. Use 'key' for the table's key and 'join' for a column that links "
+            "to another table. Example: student_id, varchar, key",
+        )
+        st.form_submit_button("Add table", on_click=add_table)
+
+    counts: dict[str, int] = {}
+    for column in _draft()["source_columns"]:
+        counts[column["table_name"]] = counts.get(column["table_name"], 0) + 1
+    for position, row in enumerate(_draft()["source_tables"]):
+        left, right = st.columns([6, 1])
+        source = f" from {row['schema_name']}" if row.get("schema_name") else ""
+        left.write(f"**{row['table_name']}**{source}: {counts.get(row['table_name'], 0)} columns")
+        right.button(
+            "Remove",
+            key=f"{WIDGET}remove_table_{position}",
+            on_click=intake_service.remove_source_table,
+            args=(_draft(), row["table_name"]),
+        )
+    st.button("Continue", key=WIDGET + "data_continue", on_click=_advance)
+
+
+# --- step 4: sensitivity and ethics -----------------------------------------------------------
+
+
+def save_ethics() -> None:
+    subjects = [part.strip() for part in _value("data_subjects").split(",") if part.strip()]
+    _governance().update(
+        classification=_picked("classification", LEVELS),
+        data_subjects=subjects,
+        deidentification_level=_picked("deidentification_level", DEIDENTIFICATION),
+        deidentification_determined_by=_value("deidentification_by"),
+        contains_education_records=_picked("education_records", ANSWERS),
+        education_records_basis=_picked("education_basis", BASES),
+        education_records_confirmed_by=_value("education_by"),
+        from_covered_component=_picked("covered_component", ANSWERS),
+    )
+    _section("ethics").update(
+        human_subjects=_picked("human_subjects", ANSWERS),
+        human_subjects_determined_by=_value("human_subjects_by"),
+        human_subjects_determined_on=_value("human_subjects_on"),
+        irb_determination=_picked("irb_determination", IRB_DECISIONS),
+        irb_protocol=_value("irb_protocol"),
+        reviewing_irb=_value("reviewing_irb"),
+        irb_expiry=_value("irb_expiry"),
+    )
+    _advance()
+
+
+def add_agreement() -> None:
+    if _value("agreement_reference"):
+        _governance().setdefault("agreements", []).append(
+            {
+                "reference": _value("agreement_reference"),
+                "provider": _value("agreement_provider"),
+                "expiry": _value("agreement_expiry"),
+            }
+        )
+
+
+def save_column_decisions() -> None:
+    for position, candidate in enumerate(intake_service.sensitive_candidates(_draft())):
+        intake_service.record_decision(
+            candidate.row,
+            _picked(f"decision_{position}", DECISIONS),
+            _value(f"decision_by_{position}"),
+            _value(f"decision_reason_{position}"),
+        )
+    _flash("success", "Column decisions saved.")
+
+
+def step_sensitivity(app: App) -> None:
+    st.header("Sensitivity and ethics")
+    st.info(
+        "The platform records your answers and points to the office that decides. It makes "
+        "no determination under FERPA, HIPAA or the Common Rule, and it checks no answer "
+        "with the office that gave it. 'Not sure yet' is a fine answer for a prototype."
+    )
+    governance, ethics = _governance(), _section("ethics")
+
+    with st.form("ethics"):
+        st.subheader("About the data")
+        left, right = st.columns(2)
+        with left:
+            _choice(
+                "Data classification level",
+                "classification",
+                LEVELS,
+                governance.get("classification"),
+                help="The level from the university's data classification policy.",
+            )
+            _text(
+                "Who the data is about",
+                "data_subjects",
+                ", ".join(governance.get("data_subjects") or []),
+                help="For example: students, employees, applicants. Leave empty if the "
+                "data is not about people.",
+            )
+        with right:
+            _choice(
+                "De-identification level",
+                "deidentification_level",
+                DEIDENTIFICATION,
+                governance.get("deidentification_level"),
+            )
+            _text(
+                "Who confirmed that level",
+                "deidentification_by",
+                governance.get("deidentification_determined_by"),
+                help="Needed for de-identified data and for a limited data set.",
+            )
+
+        st.subheader("Student records and health sources")
+        _answer(
+            "Does this data include student education records?",
+            "education_records",
+            governance.get("contains_education_records"),
+            help="Enrollment, grades, aid or conduct records. Ask the registrar or the "
+            "privacy office if you are not sure.",
+        )
+        left, right = st.columns(2)
+        with left:
+            _choice(
+                "Why you may use them",
+                "education_basis",
+                BASES,
+                governance.get("education_records_basis"),
+            )
+        with right:
+            _text(
+                "Who confirmed that",
+                "education_by",
+                governance.get("education_records_confirmed_by"),
+            )
+        _answer(
+            "Does any data come from a clinic, hospital or health plan unit?",
+            "covered_component",
+            governance.get("from_covered_component"),
+        )
+
+        st.subheader("Human subjects research")
+        _answer(
+            "Is this work human subjects research?",
+            "human_subjects",
+            ethics.get("human_subjects"),
+            help="The IRB office makes that call, not you and not this platform.",
+        )
+        left, right = st.columns(2)
+        with left:
+            _text(
+                "If no: who told you so",
+                "human_subjects_by",
+                ethics.get("human_subjects_determined_by"),
+            )
+            _choice(
+                "The IRB's decision, as written in its letter",
+                "irb_determination",
+                IRB_DECISIONS,
+                ethics.get("irb_determination"),
+            )
+            _text("The other institution's IRB", "reviewing_irb", ethics.get("reviewing_irb"))
+        with right:
+            _date("If no: when", "human_subjects_on", ethics.get("human_subjects_determined_on"))
+            _text("Protocol or determination number", "irb_protocol", ethics.get("irb_protocol"))
+            _date("IRB expiration date", "irb_expiry", ethics.get("irb_expiry"))
+        st.form_submit_button("Save and continue", on_click=save_ethics)
+
+    st.subheader("Data use agreements")
+    with st.form("add_agreement", clear_on_submit=True):
+        left, middle, right = st.columns(3)
+        left.text_input("Agreement reference", key=WIDGET + "agreement_reference")
+        middle.text_input("Data provider", key=WIDGET + "agreement_provider")
+        right.text_input("End date", placeholder="YYYY-MM-DD", key=WIDGET + "agreement_expiry")
+        st.form_submit_button("Add agreement", on_click=add_agreement)
+    _removable(
+        "agreement",
+        governance.setdefault("agreements", []),
+        lambda row: f"{row['reference']} ({row.get('provider') or 'no provider'}"
+        + (f", ends {row['expiry']})" if row.get("expiry") else ")"),
+    )
+    column_decisions()
+
+
+def column_decisions() -> None:
+    st.subheader("Columns that look sensitive")
+    st.caption(DISCLAIMER)
+    candidates = intake_service.sensitive_candidates(_draft())
+    if not candidates:
+        st.write("No column name matched a sensitive type.")
+        return
+    st.write(
+        "Until you record a decision, the generated design protects the column for you: "
+        "a column flagged from its name is masked, and a government identifier or a column "
+        "marked restricted is left out. Nothing here stops a run."
+    )
+    shown = list(DECISIONS.values())
+    with st.form("column_decisions"):
+        for position, candidate in enumerate(candidates):
+            flag = candidate.flag
+            suggested = candidate.suggestion.label if candidate.suggestion else "Marked by hand"
+            level = f", {flag.sensitivity.value.lower()}" if flag else ""
+            st.markdown(f"**{candidate.label}** ({suggested}{level})")
+            if flag and not flag.decided:
+                applied = DECISIONS[flag.strategy.value]
+                st.caption(
+                    f"No decision yet. For now the design applies: {applied}."
+                    + (f" {flag.problem}" if flag.problem else "")
+                )
+            left, middle, right = st.columns([2, 1, 2])
+            current = intake_service.recorded_decision(candidate.row)
+            left.selectbox(
+                "Decision",
+                options=shown,
+                index=shown.index(DECISIONS.get(current, DECISIONS[""])),
+                key=f"{WIDGET}decision_{position}",
+            )
+            middle.text_input(
+                "Decided by",
+                value=candidate.row.get("decision_by") or "",
+                key=f"{WIDGET}decision_by_{position}",
+            )
+            right.text_input(
+                "Reason",
+                value=candidate.row.get("decision_reason") or "",
+                key=f"{WIDGET}decision_reason_{position}",
+            )
+        st.form_submit_button("Save column decisions", on_click=save_column_decisions)
+
+
+# --- step 5: requirements and quality rules ----------------------------------------------------
+
+
+def add_requirement() -> None:
+    if _value("requirement"):
+        rows = _draft()["functional_requirements"]
+        rows.append(
+            {
+                "requirement_id": f"FR-{len(rows) + 1:03d}",
+                "requirement_description": _value("requirement"),
+            }
+        )
+
+
+def add_rule() -> None:
+    if _value("rule_name") and _value("rule_table"):
+        _draft()["data_quality_rules"].append(
+            {
+                "rule_name": _value("rule_name"),
+                "rule_type_code": _value("rule_type"),
+                "target_table": _value("rule_table"),
+                "target_column": _value("rule_column"),
+                "severity_level": _value("rule_severity"),
+                "rule_sql": "",
+            }
+        )
+
+
+def step_rules(app: App) -> None:
+    st.header("Requirements and quality rules")
+    st.write("Optional. Add what you already know and skip the rest.")
+    draft = _draft()
+
+    with st.form("add_requirement", clear_on_submit=True):
+        st.text_area(
+            "Something the data product must do", height=80, key=WIDGET + "requirement"
+        )
+        st.form_submit_button("Add requirement", on_click=add_requirement)
+    _removable(
+        "requirement",
+        draft["functional_requirements"],
+        lambda row: f"{row['requirement_id']}: {row['requirement_description']}",
+    )
+
+    with st.form("add_rule", clear_on_submit=True):
+        left, right = st.columns(2)
+        left.text_input("Rule name", key=WIDGET + "rule_name")
+        right.selectbox("Kind of rule", options=RULE_TYPES, key=WIDGET + "rule_type")
+        left.selectbox(
+            "Table",
+            options=[row["table_name"] for row in draft["source_tables"]],
+            key=WIDGET + "rule_table",
+        )
+        right.text_input("Column", key=WIDGET + "rule_column")
+        left.selectbox("Severity", options=SEVERITIES, index=2, key=WIDGET + "rule_severity")
+        st.form_submit_button("Add rule", on_click=add_rule)
+    _removable(
+        "rule",
+        draft["data_quality_rules"],
+        lambda row: f"{row['rule_name']}: {row['rule_type_code']} on "
+        f"{row['target_table']}.{row['target_column']}",
+    )
+    st.button("Continue", key=WIDGET + "rules_continue", on_click=_advance)
+
+
+# --- step 6: model and refresh -----------------------------------------------------------------
+
+
+def save_model() -> None:
+    name = _value("target_name")
+    draft = _draft()
+    draft["target_tables"] = [{"table_name": name, "grain": _value("target_grain")}] if name else []
+    draft["refresh_frequency"] = _value("refresh")
+    _governance()["storage_estimate_gb"] = _value("storage") or None
+    _advance()
+
+
+def step_model(app: App) -> None:
+    st.header("Model and refresh")
+    st.write(
+        "Optional. If you leave this empty, the design proposes tables from your sources "
+        "and you can change them later."
+    )
+    draft, governance = _draft(), _governance()
+    target = draft["target_tables"][0] if draft["target_tables"] else {}
+    refresh = draft.get("refresh_frequency")
+
+    with st.form("model"):
+        left, right = st.columns(2)
+        with left:
+            _text(
+                "Table you want at the end",
+                "target_name",
+                target.get("table_name"),
+                help="Start the name with fact_ for events or measures, dim_ for a list of things.",
+            )
+            st.selectbox(
+                "How often it should refresh",
+                options=REFRESH,
+                index=REFRESH.index(refresh) if refresh in REFRESH else 0,
+                key=WIDGET + "refresh",
+            )
+        with right:
+            _text(
+                "What one row stands for",
+                "target_grain",
+                target.get("grain"),
+                help="For example: one student per term.",
+            )
+            st.number_input(
+                "Storage estimate in GB",
+                min_value=0.0,
+                value=float(governance.get("storage_estimate_gb") or 0.0),
+                key=WIDGET + "storage",
+            )
+        st.form_submit_button("Save and continue", on_click=save_model)
+
+
+# --- step 7: review and submit -----------------------------------------------------------------
+
+
+def _show_gaps(title: str, gaps: list[Gap]) -> None:
+    if not gaps:
+        return
+    st.markdown(f"**{title}**")
+    for gap in gaps:
+        st.markdown(f"- {gap.title}. {gap.issue}")
+        st.caption(gap.guidance)
+
+
+def show_gap_report(report: GapReport) -> None:
+    """The gap report, ethics and privacy apart from data design."""
+    if not report.gaps:
+        st.success("No gaps recorded.")
+        return
+    for group, heading in GROUPS.items():
+        blocking = [gap for gap in report.blocking if gap.group is group]
+        advisory = [gap for gap in report.advisory if gap.group is group]
+        if not blocking and not advisory:
+            continue
+        st.subheader(heading)
+        _show_gaps("Needed before this project can move from Sandbox to Managed", blocking)
+        _show_gaps("Worth doing", advisory)
+    if report.ready_for_promotion:
+        st.caption(
+            "No blocking gaps recorded. That reflects what was entered here on "
+            f"{report.evaluated_on.isoformat()}. It is not a clearance to share the data."
+        )
+
+
+def submit(app: App) -> None:
+    try:
+        submission = intake_service.submit(app.repository, _draft(), app.today)
+    except (intake_service.NoStorage, intake_service.IntakeRejected) as error:
+        _flash("error", str(error))
+        return
+    st.session_state.submission = {
+        "use_case_id": submission.intake.use_case_id,
+        "expires_on": submission.expires_on.isoformat(),
+        "report": submission.report.model_dump_json(),
+    }
+    st.session_state.view = "done"
+
+
+def step_review(app: App) -> None:
+    st.header("Review and submit")
+    review = intake_service.review(_draft(), app.today)
+    if review.problems:
+        st.error("Fix these before you submit:")
+        for problem in review.problems:
+            st.write(f"- {problem}")
+        return
+
+    draft = _draft()
+    st.write(
+        f"**{draft['use_case_name']}**: {len(draft['source_tables'])} source tables, "
+        f"{len(draft['source_columns'])} columns, {len(draft['data_quality_rules'])} quality "
+        "rules."
+    )
+    st.info(
+        "Nothing below stops you from submitting or from generating a design. A submitted "
+        "project starts in the Sandbox tier, which expires after 90 days unless renewed."
+    )
+    show_gap_report(review.report)
+    st.button("Submit", type="primary", key=WIDGET + "submit", on_click=submit, args=(app,))
+
+
+STEP_SCREENS = (
+    step_project,
+    step_people,
+    step_data,
+    step_sensitivity,
+    step_rules,
+    step_model,
+    step_review,
 )
 
-# Custom CSS for Lovable-inspired clean, modern UI
-st.markdown("""
-<style>
-    /* Import modern sans-serif fonts */
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
 
-    /* Root variables for theming */
-    :root {
-        --primary-bg: #ffffff;
-        --secondary-bg: #f8f9fa;
-        --text-primary: #1a1a1a;
-        --text-secondary: #6b6b6b;
-        --accent-color: #000000;
-        --border-color: #e5e5e5;
-        --hover-bg: #f0f0f0;
-        --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.12);
-        --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.1);
-        --shadow-lg: 0 10px 20px rgba(0, 0, 0, 0.15);
-    }
-
-    /* Dark mode variables */
-    [data-theme="dark"] {
-        --primary-bg: #1a1a1a;
-        --secondary-bg: #2d2d2d;
-        --text-primary: #ffffff;
-        --text-secondary: #b0b0b0;
-        --accent-color: #ffffff;
-        --border-color: #404040;
-        --hover-bg: #3a3a3a;
-        --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.3);
-        --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.4);
-        --shadow-lg: 0 10px 20px rgba(0, 0, 0, 0.5);
-    }
-
-    /* Override Streamlit default fonts and colors */
-    .stApp {
-        font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-        background-color: var(--primary-bg);
-        color: var(--text-primary);
-    }
-
-    /* Headers */
-    h1, h2, h3, h4, h5, h6 {
-        font-family: 'Inter', sans-serif;
-        font-weight: 600;
-        color: var(--text-primary);
-        letter-spacing: -0.02em;
-    }
-
-    .main-header {
-        font-size: 3rem;
-        font-weight: 700;
-        text-align: center;
-        color: var(--accent-color);
-        padding: 2rem 0 0.5rem 0;
-        margin: 0;
-        letter-spacing: -0.03em;
-    }
-
-    .sub-header {
-        font-size: 1.1rem;
-        font-weight: 400;
-        text-align: center;
-        color: var(--text-secondary);
-        padding-bottom: 2rem;
-        margin: 0;
-    }
-
-    /* Step indicator */
-    .step-indicator {
-        background: var(--accent-color);
-        color: var(--primary-bg);
-        padding: 1.2rem 2rem;
-        border-radius: 12px;
-        margin: 1.5rem 0;
-        text-align: center;
-        font-weight: 600;
-        font-size: 1.1rem;
-        letter-spacing: -0.01em;
-        box-shadow: var(--shadow-md);
-        transition: all 0.3s ease;
-    }
-
-    /* Cards and containers */
-    .stForm, .stExpander {
-        background-color: var(--primary-bg);
-        border: 1px solid var(--border-color);
-        border-radius: 12px;
-        padding: 1.5rem;
-        margin: 1rem 0;
-        box-shadow: var(--shadow-sm);
-        transition: all 0.3s ease;
-    }
-
-    .stForm:hover, .stExpander:hover {
-        box-shadow: var(--shadow-md);
-    }
-
-    /* Buttons */
-    .stButton > button {
-        font-family: 'Inter', sans-serif;
-        font-weight: 500;
-        border-radius: 8px;
-        padding: 0.6rem 1.5rem;
-        border: 1px solid var(--border-color);
-        background-color: var(--primary-bg);
-        color: var(--text-primary);
-        transition: all 0.2s ease;
-        box-shadow: var(--shadow-sm);
-    }
-
-    .stButton > button:hover {
-        background-color: var(--hover-bg);
-        border-color: var(--accent-color);
-        box-shadow: var(--shadow-md);
-        transform: translateY(-1px);
-    }
-
-    .stButton > button[kind="primary"] {
-        background-color: var(--accent-color);
-        color: var(--primary-bg);
-        border: none;
-    }
-
-    .stButton > button[kind="primary"]:hover {
-        opacity: 0.9;
-        transform: translateY(-1px);
-    }
-
-    /* Input fields */
-    .stTextInput > div > div > input,
-    .stTextArea > div > div > textarea,
-    .stSelectbox > div > div > select {
-        font-family: 'Inter', sans-serif;
-        border-radius: 8px;
-        border: 1px solid var(--border-color);
-        background-color: var(--primary-bg);
-        color: var(--text-primary);
-        padding: 0.6rem 1rem;
-        transition: all 0.2s ease;
-    }
-
-    .stTextInput > div > div > input:focus,
-    .stTextArea > div > div > textarea:focus,
-    .stSelectbox > div > div > select:focus {
-        border-color: var(--accent-color);
-        box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.1);
-    }
-
-    /* Sidebar */
-    [data-testid="stSidebar"] {
-        background-color: var(--secondary-bg);
-        border-right: 1px solid var(--border-color);
-    }
-
-    [data-testid="stSidebar"] .stButton > button {
-        width: 100%;
-        margin: 0.3rem 0;
-    }
-
-    /* Progress bar */
-    .stProgress > div > div > div > div {
-        background-color: var(--accent-color);
-    }
-
-    /* Alert boxes */
-    .success-box {
-        background-color: #f0fdf4;
-        border: 1px solid #86efac;
-        color: #166534;
-        padding: 1rem 1.5rem;
-        border-radius: 8px;
-        margin: 1rem 0;
-        font-weight: 500;
-    }
-
-    [data-theme="dark"] .success-box {
-        background-color: #14532d;
-        border-color: #166534;
-        color: #86efac;
-    }
-
-    .error-box {
-        background-color: #fef2f2;
-        border: 1px solid #fca5a5;
-        color: #991b1b;
-        padding: 1rem 1.5rem;
-        border-radius: 8px;
-        margin: 1rem 0;
-        font-weight: 500;
-    }
-
-    [data-theme="dark"] .error-box {
-        background-color: #7f1d1d;
-        border-color: #991b1b;
-        color: #fca5a5;
-    }
-
-    .info-box {
-        background-color: #f0f9ff;
-        border: 1px solid #93c5fd;
-        color: #1e40af;
-        padding: 1rem 1.5rem;
-        border-radius: 8px;
-        margin: 1rem 0;
-        font-weight: 500;
-    }
-
-    [data-theme="dark"] .info-box {
-        background-color: #1e3a8a;
-        border-color: #1e40af;
-        color: #93c5fd;
-    }
-
-    /* Tabs */
-    .stTabs [data-baseweb="tab-list"] {
-        gap: 1rem;
-        border-bottom: 1px solid var(--border-color);
-    }
-
-    .stTabs [data-baseweb="tab"] {
-        font-family: 'Inter', sans-serif;
-        font-weight: 500;
-        color: var(--text-secondary);
-        border-radius: 8px 8px 0 0;
-        padding: 0.8rem 1.5rem;
-        transition: all 0.2s ease;
-    }
-
-    .stTabs [data-baseweb="tab"]:hover {
-        background-color: var(--hover-bg);
-        color: var(--text-primary);
-    }
-
-    .stTabs [aria-selected="true"] {
-        background-color: transparent;
-        color: var(--accent-color);
-        border-bottom: 2px solid var(--accent-color);
-    }
-
-    /* Expanders */
-    .streamlit-expanderHeader {
-        font-family: 'Inter', sans-serif;
-        font-weight: 500;
-        color: var(--text-primary);
-        background-color: var(--secondary-bg);
-        border-radius: 8px;
-        padding: 1rem;
-        transition: all 0.2s ease;
-    }
-
-    .streamlit-expanderHeader:hover {
-        background-color: var(--hover-bg);
-    }
-
-    /* Dark mode toggle button */
-    .theme-toggle {
-        position: fixed;
-        top: 1rem;
-        right: 1rem;
-        z-index: 999999;
-        background-color: var(--secondary-bg);
-        border: 1px solid var(--border-color);
-        border-radius: 50%;
-        width: 48px;
-        height: 48px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        cursor: pointer;
-        box-shadow: var(--shadow-md);
-        transition: all 0.3s ease;
-    }
-
-    .theme-toggle:hover {
-        transform: scale(1.1);
-        box-shadow: var(--shadow-lg);
-    }
-
-    /* Smooth transitions */
-    * {
-        transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease;
-    }
-
-    /* Remove Streamlit branding adjustments */
-    #MainMenu {visibility: hidden;}
-    footer {visibility: hidden;}
-
-    /* Scrollbar styling */
-    ::-webkit-scrollbar {
-        width: 8px;
-        height: 8px;
-    }
-
-    ::-webkit-scrollbar-track {
-        background: var(--secondary-bg);
-    }
-
-    ::-webkit-scrollbar-thumb {
-        background: var(--border-color);
-        border-radius: 4px;
-    }
-
-    ::-webkit-scrollbar-thumb:hover {
-        background: var(--text-secondary);
-    }
-</style>
-""", unsafe_allow_html=True)
-
-
-class NiDataApp:
-    """Main application class for NiData Streamlit app"""
-    
-    def __init__(self):
-        """Initialize application with configuration"""
-        # Initialize error manager first
-        if ERROR_MANAGER_AVAILABLE:
-            self.error_manager = get_error_manager()
-        else:
-            self.error_manager = None
-
-        self.load_configuration()
-        self.initialize_session_state()
-
-        # Only initialize Databricks if in databricks deployment mode
-        if DATABRICKS_AVAILABLE and DEPLOYMENT_MODE == 'databricks':
-            self.init_databricks()
-        elif DATABRICKS_AVAILABLE and DEPLOYMENT_MODE == 'standalone':
-            # Add info notification about standalone mode
-            if self.error_manager:
-                self.error_manager.add_error(error_code='DATABRICKS_STANDALONE')
-
-    def load_configuration(self):
-        """Load configuration from YAML"""
-        # Try multiple config file locations
-        config_paths = [
-            'config.yaml',
-            'config/config.yaml',
-            '/app/config/config.yaml',
-            Path(__file__).parent / 'config' / 'config.yaml'
-        ]
-
-        config_loaded = False
-        for config_path in config_paths:
-            try:
-                with open(config_path, 'r') as f:
-                    self.config = yaml.safe_load(f)
-                config_loaded = True
-                break
-            except FileNotFoundError:
-                continue
-            except Exception as e:
-                if self.error_manager:
-                    self.error_manager.add_error(
-                        severity=ErrorSeverity.WARNING,
-                        message=f"Error loading config from {config_path}",
-                        details=str(e)
-                    )
-
-        if not config_loaded:
-            if self.error_manager:
-                self.error_manager.add_error(error_code='CONFIG_FILE_MISSING')
-            self.config = self._default_config()
-
-        # Add PostgreSQL connection info from environment
-        if not self.config.get('postgres'):
-            database_url = os.getenv('DATABASE_URL', '')
-            if database_url:
-                # Parse DATABASE_URL: postgresql://user:pass@host:port/db
-                try:
-                    from urllib.parse import urlparse
-                    parsed = urlparse(database_url)
-                    self.config['postgres'] = {
-                        'host': parsed.hostname or 'postgres',
-                        'port': parsed.port or 5432,
-                        'database': parsed.path.lstrip('/') or 'nidata',
-                        'user': parsed.username or 'nidata',
-                        'password': parsed.password or ''
-                    }
-                except Exception:
-                    # Fallback to defaults
-                    self.config['postgres'] = {
-                        'host': 'postgres',
-                        'port': 5432,
-                        'database': 'nidata',
-                        'user': 'nidata',
-                        'password': os.getenv('POSTGRES_PASSWORD', '')
-                    }
-            else:
-                # Use defaults
-                self.config['postgres'] = {
-                    'host': 'postgres',
-                    'port': 5432,
-                    'database': 'nidata',
-                    'user': 'nidata',
-                    'password': os.getenv('POSTGRES_PASSWORD', 'secure_password_change_me')
-                }
-    
-    def _default_config(self) -> Dict:
-        """Return default configuration"""
-        return {
-            'application': {
-                'name': 'NiData',
-                'page_title': 'NiData - Data Ingestion Use Case Capture',
-                'total_steps': 9
-            },
-            'database': {
-                'catalog': 'nidata',
-                'schemas': {'use_cases': 'use_cases'}
-            }
-        }
-    
-    def init_databricks(self):
-        """Initialize Databricks connection"""
-        try:
-            from pyspark.sql import SparkSession
-            self.spark = SparkSession.builder.getOrCreate()
-            self.spark.sql(f"USE CATALOG {self.config['database']['catalog']}")
-            self.spark.sql(f"USE SCHEMA {self.config['database']['schemas']['use_cases']}")
-            st.session_state.databricks_connected = True
-        except Exception as e:
-            st.session_state.databricks_connected = False
-            st.session_state.connection_error = str(e)
-
-            # Add error notification
-            if self.error_manager:
-                self.error_manager.add_error(error_code='DATABRICKS_CONNECTION_ERROR')
-    
-    def initialize_session_state(self):
-        """Initialize session state variables"""
-        if 'current_step' not in st.session_state:
-            st.session_state.current_step = 1
-
-        if 'use_case_data' not in st.session_state:
-            st.session_state.use_case_data = {}
-
-        if 'use_case_id' not in st.session_state:
-            st.session_state.use_case_id = None
-
-        if 'form_completed' not in st.session_state:
-            st.session_state.form_completed = False
-
-        if 'show_admin' not in st.session_state:
-            st.session_state.show_admin = False
-
-        if 'dark_mode' not in st.session_state:
-            st.session_state.dark_mode = False
-
-        # Cache for reference data
-        if 'ref_data_cache' not in st.session_state:
-            st.session_state.ref_data_cache = {}
-    
-    def generate_use_case_id(self) -> str:
-        """Generate unique use case ID"""
-        timestamp = datetime.now().strftime("%Y%m%d%H%M%S")
-        return f"UC_{timestamp}"
-
-    def get_reference_data(self, list_name: str) -> List[Dict]:
-        """
-        A pick list as dictionaries with 'code' and 'name' keys, cached per session.
-
-        The list comes from the repository. When there is no database, or the
-        list is empty there, it comes from reference_data in the config file.
-        """
-        if list_name in st.session_state.ref_data_cache:
-            return st.session_state.ref_data_cache[list_name]
-
-        values = []
-        try:
-            repository = open_repository(self.config, os.environ)
-            if repository is not None:
-                values = repository.list_reference(list_name)
-        except Exception as e:
-            already_reported = 'DB_CONNECTION_FAILED' in [
-                err.get('error_code') for err in st.session_state.get('error_notifications', [])
-            ]
-            if self.error_manager and not already_reported:
-                self.error_manager.add_error(error_code='DB_CONNECTION_FAILED', details=str(e))
-
-        if not values:
-            labels = self.config.get('reference_data', {}).get(list_name, [])
-            values = reference_values(labels)
-
-        ref_data = [{'code': value.code, 'name': value.label} for value in values]
-        st.session_state.ref_data_cache[list_name] = ref_data
-        return ref_data
-
-    def run(self):
-        """Main application entry point"""
-        self.render_header()
-        self.render_sidebar()
-
-        # Main content area
-        if st.session_state.get('show_artifacts') and ARTIFACT_VIEWER_AVAILABLE:
-            render_artifact_viewer(config=self.config)
-        elif st.session_state.show_admin:
-            self.render_admin_panel()
-        elif st.session_state.form_completed:
-            self.render_completion_page()
-        else:
-            self.render_current_step()
-    
-    def render_header(self):
-        """Render application header"""
-        # Dark mode toggle
-        theme_attr = 'data-theme="dark"' if st.session_state.dark_mode else ''
-        st.markdown(f'<div {theme_attr} id="theme-root"></div>', unsafe_allow_html=True)
-
-        # Apply theme to document
-        if st.session_state.dark_mode:
-            st.markdown("""
-            <script>
-                document.documentElement.setAttribute('data-theme', 'dark');
-            </script>
-            """, unsafe_allow_html=True)
-        else:
-            st.markdown("""
-            <script>
-                document.documentElement.removeAttribute('data-theme');
-            </script>
-            """, unsafe_allow_html=True)
-
-        # Header content
-        col1, col2, col3 = st.columns([1, 6, 1])
-
-        with col1:
-            # Display logo if available
-            logo_path = Path(__file__).parent / 'assets' / 'NiData_Logo.png'
-            if logo_path.exists():
-                st.image(str(logo_path), width=80)
-
-        with col2:
-            # Check if logo exists for header display
-            logo_path = Path(__file__).parent / 'assets' / 'NiData_Logo.png'
-            if logo_path.exists():
-                # Use logo in header
-                header_col1, header_col2 = st.columns([1, 8])
-                with header_col1:
-                    st.image(str(logo_path), width=100)
-                with header_col2:
-                    st.markdown('<div class="main-header" style="text-align: left;">NiData</div>', unsafe_allow_html=True)
-                    st.markdown('<div class="sub-header" style="text-align: left;">Data Ingestion Use Case Capture Platform</div>', unsafe_allow_html=True)
-            else:
-                # Use emoji fallback
-                st.markdown('<div class="main-header">🎯 NiData</div>', unsafe_allow_html=True)
-                st.markdown('<div class="sub-header">Data Ingestion Use Case Capture Platform</div>', unsafe_allow_html=True)
-
-        with col3:
-            # Dark mode toggle button
-            if st.button("🌙" if not st.session_state.dark_mode else "☀️",
-                        key="theme_toggle",
-                        help="Toggle dark mode"):
-                st.session_state.dark_mode = not st.session_state.dark_mode
-                st.rerun()
-
-        # Connection status - only show in Databricks mode
-        if DEPLOYMENT_MODE == 'databricks':
-            if DATABRICKS_AVAILABLE and st.session_state.get('databricks_connected'):
-                st.success("✅ Connected to Databricks Unity Catalog")
-            elif DATABRICKS_AVAILABLE:
-                st.error(f"❌ Databricks connection failed: {st.session_state.get('connection_error', 'Unknown error')}")
-        elif DEPLOYMENT_MODE == 'standalone':
-            # Show deployment mode indicator
-            st.info("ℹ️ Running in Standalone Mode (PostgreSQL)")
-
-        # Render error notifications
-        if self.error_manager:
-            self.error_manager.render_notification_widget()
-
-        st.markdown("---")
-    
-    def render_sidebar(self):
-        """Render navigation sidebar"""
-        with st.sidebar:
-            st.title("Navigation")
-
-            # Admin toggle
-            if st.button("⚙️ Admin Settings" if not st.session_state.show_admin else "📋 Back to Form", use_container_width=True):
-                st.session_state.show_admin = not st.session_state.show_admin
-                st.session_state.show_artifacts = False
-                st.rerun()
-
-            # Delivery artifacts viewer
-            if ARTIFACT_VIEWER_AVAILABLE:
-                if st.button("📊 Delivery Artifacts" if not st.session_state.get('show_artifacts') else "📋 Back to Form", use_container_width=True):
-                    st.session_state.show_artifacts = not st.session_state.get('show_artifacts', False)
-                    st.session_state.show_admin = False
-                    st.rerun()
-
-            st.markdown("---")
-
-            # Progress indicator (only show when not in admin mode)
-            if not st.session_state.show_admin:
-                total_steps = self.config['application'].get('total_steps', 9)
-                progress = (st.session_state.current_step - 1) / total_steps
-                st.progress(progress)
-                st.write(f"Step {st.session_state.current_step} of {total_steps}")
-
-                st.markdown("---")
-
-            # Step navigation
-            if not st.session_state.show_admin:
-                st.subheader("Form Steps")
-            
-            steps = [
-                "1️⃣ Basic Information",
-                "2️⃣ Source Systems",
-                "3️⃣ Functional Requirements",
-                "4️⃣ Data Quality Rules",
-                "5️⃣ Technical Requirements",
-                "6️⃣ Transformation Rules",
-                "7️⃣ Dimensional Model",
-                "8️⃣ Performance & SLA",
-                "9️⃣ Stakeholders"
-            ]
-            
-            for i, step_name in enumerate(steps, 1):
-                if i == st.session_state.current_step:
-                    st.markdown(f"**➡️ {step_name}**")
-                elif i < st.session_state.current_step:
-                    st.markdown(f"✅ {step_name}")
-                else:
-                    st.markdown(f"⚪ {step_name}")
-            
-            # Quick actions (only show when not in admin mode)
-            if not st.session_state.show_admin:
-                st.markdown("---")
-
-                st.subheader("Quick Actions")
-
-                if st.button("💾 Save Draft", use_container_width=True):
-                    self.save_draft()
-
-                if st.button("🔄 Load Draft", use_container_width=True):
-                    self.load_draft()
-
-                if st.button("🗑️ Clear Form", use_container_width=True):
-                    if st.confirm("Are you sure you want to clear the form?"):
-                        self.clear_form()
-    
-    def render_current_step(self):
-        """Render the current form step"""
-        step = st.session_state.current_step
-        
-        st.markdown(f'<div class="step-indicator">Step {step} of 9</div>', unsafe_allow_html=True)
-        
-        # Route to appropriate step
-        if step == 1:
-            self.render_step1_basic_info()
-        elif step == 2:
-            self.render_step2_source_systems()
-        elif step == 3:
-            self.render_step3_functional_requirements()
-        elif step == 4:
-            self.render_step4_data_quality()
-        elif step == 5:
-            self.render_step5_technical_requirements()
-        elif step == 6:
-            self.render_step6_transformations()
-        elif step == 7:
-            self.render_step7_dimensional_model()
-        elif step == 8:
-            self.render_step8_performance_sla()
-        elif step == 9:
-            self.render_step9_stakeholders()
-        
-        # Navigation buttons
-        self.render_navigation_buttons()
-    
-    def render_step1_basic_info(self):
-        """Step 1: Basic Information"""
-        st.header("📋 Basic Information")
-        st.write("Provide the core details about this data ingestion use case.")
-        
-        with st.form("step1_form"):
-            col1, col2 = st.columns(2)
-            
-            with col1:
-                use_case_name = st.text_input(
-                    "Use Case Name *",
-                    value=st.session_state.use_case_data.get('use_case_name', ''),
-                    help="Descriptive name for this use case"
-                )
-
-                # The units a use case can belong to
-                business_domains = self.get_reference_data('units')
-
-                # Create options for selectbox
-                domain_options = [''] + [d['name'] for d in business_domains]
-                domain_codes = {d['name']: d['code'] for d in business_domains}
-
-                # Get current value for selection
-                current_domain_code = st.session_state.use_case_data.get('business_domain_code', '')
-                current_domain_name = next(
-                    (d['name'] for d in business_domains if d['code'] == current_domain_code),
-                    ''
-                )
-                current_index = domain_options.index(current_domain_name) if current_domain_name in domain_options else 0
-
-                business_domain = st.selectbox(
-                    "Business Domain *",
-                    options=domain_options,
-                    index=current_index,
-                    help="Select the business domain for this use case"
-                )
-
-                priority = st.selectbox(
-                    "Priority Level *",
-                    options=['', 'CRITICAL', 'HIGH', 'MEDIUM', 'LOW'],
-                    index=0
-                )
-                
-                use_case_type = st.selectbox(
-                    "Use Case Type *",
-                    options=['', 'NEW_INGESTION', 'ENHANCEMENT', 'MIGRATION', 'INTEGRATION'],
-                    index=0
-                )
-            
-            with col2:
-                business_owner = st.text_input(
-                    "Business Owner *",
-                    value=st.session_state.use_case_data.get('business_owner', '')
-                )
-                
-                technical_owner = st.text_input(
-                    "Technical Owner *",
-                    value=st.session_state.use_case_data.get('technical_owner', '')
-                )
-                
-                expected_go_live = st.date_input(
-                    "Expected Go-Live Date *",
-                    value=st.session_state.use_case_data.get('expected_go_live_date', date.today())
-                )
-            
-            description = st.text_area(
-                "Description *",
-                value=st.session_state.use_case_data.get('description', ''),
-                height=150,
-                help="Detailed description of the use case (minimum 50 characters)"
+# --- other screens ---------------------------------------------------------------------------
+
+
+def screen_done(app: App) -> None:
+    submission = st.session_state.submission
+    st.success(f"Saved as a Sandbox project: {submission['use_case_id']}")
+    st.write(
+        f"The Sandbox period ends on **{submission['expires_on']}** unless the responsible "
+        "person renews it. Nobody is waiting to approve this: you can generate the design "
+        "now and keep editing the intake."
+    )
+    show_gap_report(GapReport.model_validate_json(submission["report"]))
+    left, right = st.columns(2)
+    left.button(
+        "Generate the design",
+        type="primary",
+        key=WIDGET + "go_artifacts",
+        on_click=_show,
+        args=("artifacts",),
+    )
+    right.button("Start another project", key=WIDGET + "start_another", on_click=_new_project)
+
+
+def add_unit(app: App) -> None:
+    try:
+        reference_service.add_value(app.repository, app.config, "units", _value("unit_label"))
+    except ValueError as error:
+        _flash("error", str(error).capitalize() + ".")
+
+
+def screen_admin(app: App) -> None:
+    st.header("Units")
+    st.write("The schools, departments, labs and offices a project can belong to.")
+    units = app.pick_list("units")
+    if app.repository is None:
+        st.info(
+            "No database is configured, so this list comes from the configuration file "
+            "and cannot be edited here."
+        )
+        for value in units:
+            st.write(f"- {value.label}")
+        return
+
+    with st.form("add_unit", clear_on_submit=True):
+        st.text_input("New unit", key=WIDGET + "unit_label")
+        st.form_submit_button("Add unit", on_click=add_unit, args=(app,))
+    for value in units:
+        left, right = st.columns([6, 1])
+        left.write(value.label)
+        right.button(
+            "Remove",
+            key=f"{WIDGET}remove_unit_{value.code}",
+            on_click=reference_service.remove_value,
+            args=(app.repository, app.config, "units", value.code),
+        )
+    st.caption("Removing a unit does not change projects that already recorded it.")
+
+
+def save_draft(app: App) -> None:
+    try:
+        intake_service.save_draft(app.repository, _draft())
+    except intake_service.IntakeRejected as rejected:
+        _flash("error", "The draft was not saved. " + " ".join(rejected.problems))
+    except intake_service.NoStorage as error:
+        _flash("error", str(error))
+    else:
+        _flash("success", "Draft saved.")
+
+
+def open_saved(app: App) -> None:
+    try:
+        use_case_id = _value("saved_pick").rsplit("(", 1)[-1].rstrip(")")
+        start_draft(intake_service.load_draft(app.repository, use_case_id))
+    except UseCaseNotFound as error:
+        _flash("error", str(error))
+
+
+def sidebar(app: App) -> None:
+    with st.sidebar:
+        st.title("NiData")
+        for view, label in VIEWS.items():
+            st.button(
+                label,
+                use_container_width=True,
+                key=f"{WIDGET}view_{view}",
+                on_click=_show,
+                args=(view,),
             )
-            
-            business_justification = st.text_area(
-                "Business Justification *",
-                value=st.session_state.use_case_data.get('business_justification', ''),
-                height=150,
-                help="Business rationale and expected benefits (minimum 50 characters)"
+        if st.session_state.view != "wizard":
+            return
+
+        st.markdown("---")
+        for position, name in enumerate(STEPS):
+            marker = "➡️ " if position == st.session_state.step else ""
+            st.button(
+                f"{marker}{position + 1}. {name}",
+                use_container_width=True,
+                key=f"{WIDGET}step_{position}",
+                on_click=_go_to_step,
+                args=(position,),
             )
-            
-            submitted = st.form_submit_button("Save & Continue")
-            
-            if submitted:
-                # Validation
-                errors = []
-                if not use_case_name or len(use_case_name) < 10:
-                    errors.append("Use case name must be at least 10 characters")
-                if not business_domain:
-                    errors.append("Business domain is required")
-                if not priority:
-                    errors.append("Priority level is required")
-                if not description or len(description) < 50:
-                    errors.append("Description must be at least 50 characters")
-                if not business_justification or len(business_justification) < 50:
-                    errors.append("Business justification must be at least 50 characters")
-                
-                if errors:
-                    for error in errors:
-                        st.error(f"❌ {error}")
-                else:
-                    # Save data - convert domain name to domain code
-                    business_domain_code = domain_codes.get(business_domain, '')
 
-                    st.session_state.use_case_data.update({
-                        'use_case_name': use_case_name,
-                        'business_domain': business_domain,  # Keep for display
-                        'business_domain_code': business_domain_code,  # Use for database
-                        'priority': priority,
-                        'use_case_type': use_case_type,
-                        'business_owner': business_owner,
-                        'technical_owner': technical_owner,
-                        'expected_go_live_date': expected_go_live.isoformat(),
-                        'description': description,
-                        'business_justification': business_justification
-                    })
-                    
-                    # Generate use case ID if not exists
-                    if not st.session_state.use_case_id:
-                        st.session_state.use_case_id = self.generate_use_case_id()
-                    
-                    st.session_state.current_step = 2
-                    st.rerun()
-    
-    def render_step2_source_systems(self):
-        """Step 2: Source Systems"""
-        st.header("🔌 Source Systems")
-        st.write("Define the source systems and data sources for this use case.")
-        
-        # Initialize source systems list if not exists
-        if 'source_systems' not in st.session_state.use_case_data:
-            st.session_state.use_case_data['source_systems'] = []
-        
-        # Add source system form
-        with st.expander("➕ Add Source System", expanded=True):
-            with st.form("add_source_system"):
-                col1, col2 = st.columns(2)
-                
-                with col1:
-                    system_name = st.text_input("Source System Name *")
-                    system_type = st.selectbox(
-                        "System Type *",
-                        options=['Database', 'API', 'File System', 'Streaming', 'Other']
-                    )
-                    connection_type = st.selectbox(
-                        "Connection Type *",
-                        options=self.config.get('reference_data', {}).get('connection_types', [])
-                    )
-                
-                with col2:
-                    host_server = st.text_input("Host/Server")
-                    port = st.text_input("Port")
-                    database_name = st.text_input("Database/Schema Name")
-                
-                auth_method = st.selectbox(
-                    "Authentication Method",
-                    options=self.config.get('reference_data', {}).get('authentication_methods', [])
-                )
-                
-                notes = st.text_area("Notes", height=100)
-                
-                if st.form_submit_button("Add Source System"):
-                    if system_name:
-                        st.session_state.use_case_data['source_systems'].append({
-                            'system_name': system_name,
-                            'system_type': system_type,
-                            'connection_type': connection_type,
-                            'host_server': host_server,
-                            'port': port,
-                            'database_name': database_name,
-                            'auth_method': auth_method,
-                            'notes': notes
-                        })
-                        st.success(f"✅ Added: {system_name}")
-                        st.rerun()
-        
-        # Display existing source systems
-        if st.session_state.use_case_data['source_systems']:
-            st.subheader("Defined Source Systems")
-            for i, system in enumerate(st.session_state.use_case_data['source_systems']):
-                with st.expander(f"📦 {system['system_name']}"):
-                    st.write(f"**Type:** {system['system_type']}")
-                    st.write(f"**Connection:** {system['connection_type']}")
-                    if system.get('host_server'):
-                        st.write(f"**Host:** {system['host_server']}")
-                    if st.button(f"🗑️ Remove", key=f"remove_system_{i}"):
-                        st.session_state.use_case_data['source_systems'].pop(i)
-                        st.rerun()
-    
-    def render_step3_functional_requirements(self):
-        """Step 3: Functional Requirements"""
-        st.header("📝 Functional Requirements")
-        st.write("Document the functional requirements for data ingestion.")
-        
-        # Initialize requirements list
-        if 'functional_requirements' not in st.session_state.use_case_data:
-            st.session_state.use_case_data['functional_requirements'] = []
-        
-        with st.expander("➕ Add Requirement", expanded=True):
-            with st.form("add_requirement"):
-                req_title = st.text_input("Requirement Title *")
-                req_description = st.text_area("Description *", height=150)
-                req_priority = st.selectbox("Priority", options=['MUST', 'SHOULD', 'COULD', 'WONT'])
-                
-                if st.form_submit_button("Add Requirement"):
-                    if req_title and req_description:
-                        st.session_state.use_case_data['functional_requirements'].append({
-                            'title': req_title,
-                            'description': req_description,
-                            'priority': req_priority
-                        })
-                        st.success("✅ Requirement added")
-                        st.rerun()
-        
-        # Display requirements
-        if st.session_state.use_case_data['functional_requirements']:
-            st.subheader("Defined Requirements")
-            for i, req in enumerate(st.session_state.use_case_data['functional_requirements']):
-                with st.expander(f"📌 {req['title']} ({req['priority']})"):
-                    st.write(req['description'])
-                    if st.button(f"🗑️ Remove", key=f"remove_req_{i}"):
-                        st.session_state.use_case_data['functional_requirements'].pop(i)
-                        st.rerun()
-    
-    def render_step4_data_quality(self):
-        """Step 4: Data Quality Rules"""
-        st.header("✅ Data Quality Rules")
-        st.write("Define data quality rules and validation requirements.")
-        
-        if 'data_quality_rules' not in st.session_state.use_case_data:
-            st.session_state.use_case_data['data_quality_rules'] = []
-        
-        with st.expander("➕ Add Data Quality Rule", expanded=True):
-            with st.form("add_dq_rule"):
-                col1, col2 = st.columns(2)
-                
-                with col1:
-                    rule_name = st.text_input("Rule Name *")
-                    rule_type = st.selectbox(
-                        "Rule Type",
-                        options=['Completeness', 'Accuracy', 'Consistency', 'Timeliness', 'Validity', 'Uniqueness']
-                    )
-                    severity = st.selectbox("Severity", options=['CRITICAL', 'ERROR', 'WARNING', 'INFO'])
-                
-                with col2:
-                    action = st.selectbox("Action on Failure", options=['FAIL', 'WARN', 'LOG', 'QUARANTINE'])
-                    field_name = st.text_input("Field/Column Name")
-                
-                rule_logic = st.text_area("Rule Logic/Expression *", height=100)
-                
-                if st.form_submit_button("Add Rule"):
-                    if rule_name and rule_logic:
-                        st.session_state.use_case_data['data_quality_rules'].append({
-                            'rule_name': rule_name,
-                            'rule_type': rule_type,
-                            'severity': severity,
-                            'action': action,
-                            'field_name': field_name,
-                            'rule_logic': rule_logic
-                        })
-                        st.success("✅ Rule added")
-                        st.rerun()
-        
-        if st.session_state.use_case_data['data_quality_rules']:
-            st.subheader("Defined Rules")
-            for i, rule in enumerate(st.session_state.use_case_data['data_quality_rules']):
-                with st.expander(f"🔍 {rule['rule_name']} - {rule['severity']}"):
-                    st.write(f"**Type:** {rule['rule_type']}")
-                    st.write(f"**Logic:** {rule['rule_logic']}")
-                    if st.button(f"🗑️ Remove", key=f"remove_rule_{i}"):
-                        st.session_state.use_case_data['data_quality_rules'].pop(i)
-                        st.rerun()
-    
-    def render_step5_technical_requirements(self):
-        """Step 5: Technical Requirements"""
-        st.header("⚙️ Technical Requirements")
-        
-        with st.form("step5_form"):
-            col1, col2 = st.columns(2)
-            
-            with col1:
-                ingestion_frequency = st.selectbox(
-                    "Ingestion Frequency",
-                    options=['Real-time', 'Hourly', 'Daily', 'Weekly', 'Monthly', 'On-Demand']
-                )
-                data_format = st.text_input("Data Format (e.g., JSON, CSV, Parquet)")
-                estimated_volume_gb = st.number_input("Estimated Volume (GB/day)", min_value=0.0)
-            
-            with col2:
-                requires_encryption = st.checkbox("Requires Encryption")
-                requires_masking = st.checkbox("Requires Data Masking")
-                requires_compression = st.checkbox("Requires Compression")
-            
-            technical_notes = st.text_area("Technical Notes", height=150)
-            
-            if st.form_submit_button("Save & Continue"):
-                st.session_state.use_case_data.update({
-                    'ingestion_frequency': ingestion_frequency,
-                    'data_format': data_format,
-                    'estimated_volume_gb': estimated_volume_gb,
-                    'requires_encryption': requires_encryption,
-                    'requires_masking': requires_masking,
-                    'requires_compression': requires_compression,
-                    'technical_notes': technical_notes
-                })
-                st.session_state.current_step = 6
-                st.rerun()
-    
-    def render_step6_transformations(self):
-        """Step 6: Transformation Rules"""
-        st.header("🔄 Transformation Rules")
-        
-        if 'transformations' not in st.session_state.use_case_data:
-            st.session_state.use_case_data['transformations'] = []
-        
-        with st.expander("➕ Add Transformation", expanded=True):
-            with st.form("add_transformation"):
-                transform_name = st.text_input("Transformation Name *")
-                transform_type = st.selectbox(
-                    "Type",
-                    options=['Mapping', 'Calculation', 'Aggregation', 'Join', 'Filter', 'Enrichment']
-                )
-                source_fields = st.text_input("Source Field(s)")
-                target_field = st.text_input("Target Field")
-                transformation_logic = st.text_area("Transformation Logic *", height=100)
-                
-                if st.form_submit_button("Add Transformation"):
-                    if transform_name and transformation_logic:
-                        st.session_state.use_case_data['transformations'].append({
-                            'name': transform_name,
-                            'type': transform_type,
-                            'source_fields': source_fields,
-                            'target_field': target_field,
-                            'logic': transformation_logic
-                        })
-                        st.success("✅ Transformation added")
-                        st.rerun()
-        
-        if st.session_state.use_case_data['transformations']:
-            st.subheader("Defined Transformations")
-            for i, transform in enumerate(st.session_state.use_case_data['transformations']):
-                with st.expander(f"🔧 {transform['name']}"):
-                    st.write(f"**Type:** {transform['type']}")
-                    st.write(f"**Logic:** {transform['logic']}")
-                    if st.button(f"🗑️ Remove", key=f"remove_transform_{i}"):
-                        st.session_state.use_case_data['transformations'].pop(i)
-                        st.rerun()
-    
-    def render_step7_dimensional_model(self):
-        """Step 7: Dimensional Model"""
-        st.header("📊 Dimensional Model")
-        
-        with st.form("step7_form"):
-            target_table = st.text_input("Target Table Name *")
-            table_type = st.selectbox("Table Type", options=['Fact', 'Dimension', 'Bridge', 'Lookup'])
-            
-            col1, col2 = st.columns(2)
-            with col1:
-                grain = st.text_input("Grain/Granularity")
-                partition_key = st.text_input("Partition Key")
-            with col2:
-                scd_type = st.selectbox("SCD Type", options=self.config.get('reference_data', {}).get('scd_types', []))
-                clustering_keys = st.text_input("Clustering Keys (comma-separated)")
-            
-            model_notes = st.text_area("Model Notes", height=150)
-            
-            if st.form_submit_button("Save & Continue"):
-                st.session_state.use_case_data.update({
-                    'target_table': target_table,
-                    'table_type': table_type,
-                    'grain': grain,
-                    'partition_key': partition_key,
-                    'scd_type': scd_type,
-                    'clustering_keys': clustering_keys,
-                    'model_notes': model_notes
-                })
-                st.session_state.current_step = 8
-                st.rerun()
-    
-    def render_step8_performance_sla(self):
-        """Step 8: Performance & SLA"""
-        st.header("⚡ Performance & SLA Requirements")
-        
-        with st.form("step8_form"):
-            col1, col2 = st.columns(2)
-            
-            with col1:
-                max_latency_minutes = st.number_input("Max Latency (minutes)", min_value=1, value=60)
-                expected_throughput = st.text_input("Expected Throughput (records/sec)")
-                retention_days = st.number_input("Data Retention (days)", min_value=1, value=365)
-            
-            with col2:
-                sla_availability = st.slider("SLA Availability (%)", min_value=90.0, max_value=99.99, value=99.9)
-                recovery_time_hours = st.number_input("Recovery Time Objective (hours)", min_value=1, value=4)
-            
-            performance_notes = st.text_area("Performance Notes", height=150)
-            
-            if st.form_submit_button("Save & Continue"):
-                st.session_state.use_case_data.update({
-                    'max_latency_minutes': max_latency_minutes,
-                    'expected_throughput': expected_throughput,
-                    'retention_days': retention_days,
-                    'sla_availability': sla_availability,
-                    'recovery_time_hours': recovery_time_hours,
-                    'performance_notes': performance_notes
-                })
-                st.session_state.current_step = 9
-                st.rerun()
-    
-    def render_step9_stakeholders(self):
-        """Step 9: Stakeholders"""
-        st.header("👥 Stakeholders & Approvals")
-        
-        if 'stakeholders' not in st.session_state.use_case_data:
-            st.session_state.use_case_data['stakeholders'] = []
-        
-        with st.expander("➕ Add Stakeholder", expanded=True):
-            with st.form("add_stakeholder"):
-                col1, col2 = st.columns(2)
-                
-                with col1:
-                    stakeholder_name = st.text_input("Name *")
-                    stakeholder_email = st.text_input("Email *")
-                
-                with col2:
-                    stakeholder_role = st.selectbox(
-                        "Role",
-                        options=self.config.get('reference_data', {}).get('stakeholder_roles', [])
-                    )
-                    is_approver = st.checkbox("Approver")
-                
-                if st.form_submit_button("Add Stakeholder"):
-                    if stakeholder_name and stakeholder_email:
-                        st.session_state.use_case_data['stakeholders'].append({
-                            'name': stakeholder_name,
-                            'email': stakeholder_email,
-                            'role': stakeholder_role,
-                            'is_approver': is_approver
-                        })
-                        st.success("✅ Stakeholder added")
-                        st.rerun()
-        
-        if st.session_state.use_case_data['stakeholders']:
-            st.subheader("Defined Stakeholders")
-            for i, stakeholder in enumerate(st.session_state.use_case_data['stakeholders']):
-                role_icon = "✅" if stakeholder['is_approver'] else "👤"
-                with st.expander(f"{role_icon} {stakeholder['name']} - {stakeholder['role']}"):
-                    st.write(f"**Email:** {stakeholder['email']}")
-                    if st.button(f"🗑️ Remove", key=f"remove_stakeholder_{i}"):
-                        st.session_state.use_case_data['stakeholders'].pop(i)
-                        st.rerun()
-    
-    def render_navigation_buttons(self):
-        """Render navigation buttons"""
         st.markdown("---")
-        col1, col2, col3 = st.columns([1, 2, 1])
-        
-        with col1:
-            if st.session_state.current_step > 1:
-                if st.button("⬅️ Previous", use_container_width=True):
-                    st.session_state.current_step -= 1
-                    st.rerun()
-        
-        with col3:
-            if st.session_state.current_step < 9:
-                # Next button is handled by form submissions
-                pass
-            else:
-                if st.button("✅ Complete & Submit", use_container_width=True, type="primary"):
-                    self.submit_use_case()
-    
-    def render_completion_page(self):
-        """Render completion page"""
-        st.balloons()
-        
-        st.markdown('<div class="success-box">', unsafe_allow_html=True)
-        st.markdown("## 🎉 Use Case Submitted Successfully!")
-        st.markdown(f"**Use Case ID:** `{st.session_state.use_case_id}`")
-        st.markdown('</div>', unsafe_allow_html=True)
-        
-        st.subheader("Next Steps")
-        st.write("1. Your use case has been saved to Unity Catalog")
-        st.write("2. Approvers will be notified for review")
-        st.write("3. Upon approval, AI agents will begin processing")
-        st.write("4. Check the Dashboard for status updates")
-        
-        col1, col2, col3 = st.columns(3)
-        
-        with col1:
-            if st.button("📥 Download Summary", use_container_width=True):
-                self.download_summary()
-        
-        with col2:
-            if st.button("🤖 Run AI Agents", use_container_width=True):
-                self.trigger_agents()
-        
-        with col3:
-            if st.button("📋 Create Another", use_container_width=True):
-                self.clear_form()
-                st.rerun()
-    
-    def submit_use_case(self):
-        """Submit use case to database"""
-        try:
-            # Save to Unity Catalog if Databricks is available
-            if DATABRICKS_AVAILABLE and st.session_state.get('databricks_connected'):
-                self.save_to_unity_catalog()
-                st.session_state.form_completed = True
-                st.rerun()
-            else:
-                # Save to JSON file as fallback
-                self.save_to_json()
-                st.session_state.form_completed = True
-                st.rerun()
-        except Exception as e:
-            st.error(f"❌ Error submitting use case: {str(e)}")
-    
-    def save_to_unity_catalog(self):
-        """Save use case to Unity Catalog"""
-        # This would use the SchemaSetup or a database service
-        # For now, placeholder
-        pass
-    
-    def save_to_json(self):
-        """Save use case to JSON file"""
-        filename = f"use_case_{st.session_state.use_case_id}.json"
-        with open(filename, 'w') as f:
-            json.dump(st.session_state.use_case_data, f, indent=2)
-        st.success(f"✅ Saved to {filename}")
-    
-    def save_draft(self):
-        """Save draft"""
-        st.info("💾 Draft saved successfully")
-    
-    def load_draft(self):
-        """Load draft"""
-        st.info("📂 Draft loaded")
-    
-    def clear_form(self):
-        """Clear form data"""
-        st.session_state.current_step = 1
-        st.session_state.use_case_data = {}
-        st.session_state.use_case_id = None
-        st.session_state.form_completed = False
-    
-    def download_summary(self):
-        """Download use case summary"""
-        st.info("📥 Downloading summary...")
-
-    def trigger_agents(self):
-        """Trigger AI agents"""
-        st.info("🤖 Launching AI agents...")
-
-    def render_admin_panel(self):
-        """Render admin panel for managing reference data"""
-        st.header("⚙️ Admin Settings")
-        st.write("Manage reference data and configuration settings.")
-
-        # Tabs for different admin functions
-        tab1, tab2 = st.tabs(["📊 Business Domains", "ℹ️ About"])
-
-        with tab1:
-            self.render_business_domains_admin()
-
-        with tab2:
-            st.subheader("Managing Reference Data")
-            st.markdown("""
-            ### Business Domains
-
-            Business domains are configurable categories used to organize use cases by business area.
-
-            **System Domains:**
-            - These are pre-populated default domains (Sales, Marketing, Finance, etc.)
-            - System domains cannot be deleted but can be deactivated
-
-            **Custom Domains:**
-            - You can add custom business domains specific to your organization
-            - Custom domains can be edited or deleted
-
-            **How to Add Custom Domains:**
-            1. Go to the "Business Domains" tab
-            2. Fill in the "Add New Business Domain" form
-            3. Provide a unique code (e.g., LEGAL, COMPLIANCE)
-            4. Provide a descriptive name
-            5. Select a category or create a new one
-            6. Click "Add Domain"
-
-            **How to Edit Domains:**
-            1. Find the domain in the list
-            2. Click "Edit" button
-            3. Update the fields
-            4. Click "Save Changes"
-
-            **How to Deactivate Domains:**
-            1. Find the domain in the list
-            2. Uncheck the "Active" checkbox
-            3. Inactive domains will not appear in dropdowns
-
-            **SQL Alternative:**
-            If you prefer to manage domains via SQL, you can run:
-            ```sql
-            INSERT INTO ref_business_domains (
-                domain_code, domain_name, domain_category,
-                description, is_active, sort_order, is_system
-            ) VALUES (
-                'YOUR_CODE', 'Your Domain Name', 'CUSTOM',
-                'Description here', TRUE, 100, FALSE
-            );
-            ```
-            """)
-
-    def render_business_domains_admin(self):
-        """Render business domains management interface"""
-        st.subheader("📊 Manage Business Domains")
-
-        # Add new domain section
-        with st.expander("➕ Add New Business Domain", expanded=False):
-            with st.form("add_domain_form"):
-                col1, col2 = st.columns(2)
-
-                with col1:
-                    new_code = st.text_input(
-                        "Domain Code *",
-                        max_chars=20,
-                        help="Unique code (e.g., LEGAL, COMPLIANCE). Use UPPERCASE and underscores."
-                    ).upper()
-
-                    new_name = st.text_input(
-                        "Domain Name *",
-                        max_chars=100,
-                        help="Display name (e.g., Legal, Compliance)"
-                    )
-
-                with col2:
-                    new_category = st.text_input(
-                        "Category",
-                        help="E.g., CORPORATE, OPERATIONAL, REVENUE, CUSTOM"
-                    ).upper()
-
-                    new_sort_order = st.number_input(
-                        "Sort Order",
-                        min_value=1,
-                        value=100,
-                        help="Display order in dropdowns (lower numbers appear first)"
-                    )
-
-                new_description = st.text_area(
-                    "Description",
-                    help="Optional description of this business domain"
-                )
-
-                submitted = st.form_submit_button("Add Domain", type="primary")
-
-                if submitted:
-                    if not new_code or not new_name:
-                        st.error("❌ Domain Code and Name are required")
-                    else:
-                        try:
-                            if DATABRICKS_AVAILABLE and st.session_state.get('databricks_connected'):
-                                # Insert into Databricks
-                                insert_query = f"""
-                                    INSERT INTO ref_business_domains (
-                                        domain_code, domain_name, domain_category,
-                                        description, is_active, sort_order, is_system, created_by
-                                    ) VALUES (
-                                        '{new_code}', '{new_name}', '{new_category}',
-                                        '{new_description}', TRUE, {new_sort_order}, FALSE, 'ADMIN'
-                                    )
-                                """
-                                self.spark.sql(insert_query)
-                                st.success(f"✅ Added business domain: {new_name}")
-                                # Clear cache
-                                st.session_state.ref_data_cache = {}
-                                st.rerun()
-                            else:
-                                # Insert into PostgreSQL
-                                import psycopg2
-                                conn = psycopg2.connect(
-                                    host=self.config.get('postgres', {}).get('host', 'postgres'),
-                                    port=self.config.get('postgres', {}).get('port', 5432),
-                                    database=self.config.get('postgres', {}).get('database', 'nidata'),
-                                    user=self.config.get('postgres', {}).get('user', 'nidata'),
-                                    password=self.config.get('postgres', {}).get('password', '')
-                                )
-                                cursor = conn.cursor()
-                                insert_query = """
-                                    INSERT INTO ref_business_domains (
-                                        domain_code, domain_name, domain_category,
-                                        description, is_active, sort_order, is_system, created_by
-                                    ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
-                                """
-                                cursor.execute(insert_query, (
-                                    new_code, new_name, new_category,
-                                    new_description, True, new_sort_order, False, 'ADMIN'
-                                ))
-                                conn.commit()
-                                cursor.close()
-                                conn.close()
-                                st.success(f"✅ Added business domain: {new_name}")
-                                # Clear cache
-                                st.session_state.ref_data_cache = {}
-                                st.rerun()
-                        except Exception as e:
-                            st.error(f"❌ Error adding domain: {str(e)}")
-
-        # Display existing domains
-        st.markdown("---")
-        st.subheader("Existing Business Domains")
-
-        try:
-            # Fetch all domains (including inactive)
-            if DATABRICKS_AVAILABLE and st.session_state.get('databricks_connected'):
-                query = """
-                    SELECT domain_code, domain_name, domain_category, description,
-                           is_active, sort_order, is_system
-                    FROM ref_business_domains
-                    ORDER BY sort_order
-                """
-                df = self.spark.sql(query).toPandas()
-                domains = df.to_dict('records')
-            else:
-                import psycopg2
-                conn = psycopg2.connect(
-                    host=self.config.get('postgres', {}).get('host', 'postgres'),
-                    port=self.config.get('postgres', {}).get('port', 5432),
-                    database=self.config.get('postgres', {}).get('database', 'nidata'),
-                    user=self.config.get('postgres', {}).get('user', 'nidata'),
-                    password=self.config.get('postgres', {}).get('password', '')
-                )
-                cursor = conn.cursor()
-                query = """
-                    SELECT domain_code, domain_name, domain_category, description,
-                           is_active, sort_order, is_system
-                    FROM ref_business_domains
-                    ORDER BY sort_order
-                """
-                cursor.execute(query)
-                rows = cursor.fetchall()
-                cursor.close()
-                conn.close()
-                domains = [
-                    {
-                        'domain_code': row[0],
-                        'domain_name': row[1],
-                        'domain_category': row[2],
-                        'description': row[3],
-                        'is_active': row[4],
-                        'sort_order': row[5],
-                        'is_system': row[6]
-                    }
-                    for row in rows
-                ]
-
-            # Display domains in a table-like format
-            for domain in domains:
-                status_icon = "✅" if domain['is_active'] else "❌"
-                system_badge = "🔒 SYSTEM" if domain['is_system'] else "✏️ CUSTOM"
-
-                with st.expander(f"{status_icon} {domain['domain_name']} ({domain['domain_code']}) - {system_badge}"):
-                    st.write(f"**Category:** {domain.get('domain_category', 'N/A')}")
-                    st.write(f"**Sort Order:** {domain['sort_order']}")
-                    if domain.get('description'):
-                        st.write(f"**Description:** {domain['description']}")
-
-                    col1, col2, col3 = st.columns(3)
-
-                    with col1:
-                        new_active = st.checkbox(
-                            "Active",
-                            value=domain['is_active'],
-                            key=f"active_{domain['domain_code']}"
-                        )
-
-                    with col2:
-                        if not domain['is_system']:
-                            if st.button("🗑️ Delete", key=f"delete_{domain['domain_code']}"):
-                                try:
-                                    # Check if domain is in use
-                                    if DATABRICKS_AVAILABLE and st.session_state.get('databricks_connected'):
-                                        check_query = f"""
-                                            SELECT COUNT(*) as cnt
-                                            FROM use_case_master
-                                            WHERE business_domain_code = '{domain['domain_code']}'
-                                        """
-                                        count_df = self.spark.sql(check_query).toPandas()
-                                        in_use = count_df['cnt'][0] > 0
-                                    else:
-                                        import psycopg2
-                                        conn = psycopg2.connect(
-                                            host=self.config.get('postgres', {}).get('host', 'postgres'),
-                                            port=self.config.get('postgres', {}).get('port', 5432),
-                                            database=self.config.get('postgres', {}).get('database', 'nidata'),
-                                            user=self.config.get('postgres', {}).get('user', 'nidata'),
-                                            password=self.config.get('postgres', {}).get('password', '')
-                                        )
-                                        cursor = conn.cursor()
-                                        cursor.execute(
-                                            "SELECT COUNT(*) FROM use_case_master WHERE business_domain_code = %s",
-                                            (domain['domain_code'],)
-                                        )
-                                        in_use = cursor.fetchone()[0] > 0
-                                        cursor.close()
-                                        conn.close()
-
-                                    if in_use:
-                                        st.warning(f"⚠️ Cannot delete '{domain['domain_name']}' - it is currently in use. Deactivate it instead.")
-                                    else:
-                                        # Delete the domain
-                                        if DATABRICKS_AVAILABLE and st.session_state.get('databricks_connected'):
-                                            delete_query = f"DELETE FROM ref_business_domains WHERE domain_code = '{domain['domain_code']}'"
-                                            self.spark.sql(delete_query)
-                                        else:
-                                            import psycopg2
-                                            conn = psycopg2.connect(
-                                                host=self.config.get('postgres', {}).get('host', 'postgres'),
-                                                port=self.config.get('postgres', {}).get('port', 5432),
-                                                database=self.config.get('postgres', {}).get('database', 'nidata'),
-                                                user=self.config.get('postgres', {}).get('user', 'nidata'),
-                                                password=self.config.get('postgres', {}).get('password', '')
-                                            )
-                                            cursor = conn.cursor()
-                                            cursor.execute(
-                                                "DELETE FROM ref_business_domains WHERE domain_code = %s",
-                                                (domain['domain_code'],)
-                                            )
-                                            conn.commit()
-                                            cursor.close()
-                                            conn.close()
-
-                                        st.success(f"✅ Deleted domain: {domain['domain_name']}")
-                                        st.session_state.ref_data_cache = {}
-                                        st.rerun()
-                                except Exception as e:
-                                    st.error(f"❌ Error deleting domain: {str(e)}")
-
-                    with col3:
-                        if new_active != domain['is_active']:
-                            # Update active status
-                            try:
-                                if DATABRICKS_AVAILABLE and st.session_state.get('databricks_connected'):
-                                    update_query = f"""
-                                        UPDATE ref_business_domains
-                                        SET is_active = {new_active}
-                                        WHERE domain_code = '{domain['domain_code']}'
-                                    """
-                                    self.spark.sql(update_query)
-                                else:
-                                    import psycopg2
-                                    conn = psycopg2.connect(
-                                        host=self.config.get('postgres', {}).get('host', 'postgres'),
-                                        port=self.config.get('postgres', {}).get('port', 5432),
-                                        database=self.config.get('postgres', {}).get('database', 'nidata'),
-                                        user=self.config.get('postgres', {}).get('user', 'nidata'),
-                                        password=self.config.get('postgres', {}).get('password', '')
-                                    )
-                                    cursor = conn.cursor()
-                                    cursor.execute(
-                                        "UPDATE ref_business_domains SET is_active = %s WHERE domain_code = %s",
-                                        (new_active, domain['domain_code'])
-                                    )
-                                    conn.commit()
-                                    cursor.close()
-                                    conn.close()
-
-                                st.session_state.ref_data_cache = {}
-                                st.rerun()
-                            except Exception as e:
-                                st.error(f"❌ Error updating status: {str(e)}")
-
-        except Exception as e:
-            st.error(f"❌ Error fetching domains: {str(e)}")
+        st.button(
+            "Save draft",
+            use_container_width=True,
+            key=WIDGET + "save_draft",
+            on_click=save_draft,
+            args=(app,),
+        )
+        saved = intake_service.list_saved(app.repository)
+        if saved:
+            st.selectbox(
+                "Saved projects",
+                options=[f"{item.use_case_name} ({item.use_case_id})" for item in saved],
+                key=WIDGET + "saved_pick",
+            )
+            st.button(
+                "Open",
+                use_container_width=True,
+                key=WIDGET + "open_saved",
+                on_click=open_saved,
+                args=(app,),
+            )
+        st.button(
+            "Start over", use_container_width=True, key=WIDGET + "start_over", on_click=_new_project
+        )
 
 
-# Main entry point
+# --- the app ---------------------------------------------------------------------------------
+
+
+def render(app: App) -> None:
+    if "draft" not in st.session_state:
+        _new_project()
+    css = (APP_DIR / "assets" / "app.css").read_text(encoding="utf-8")
+    st.markdown(f"<style>{css}</style>", unsafe_allow_html=True)
+    st.markdown('<div class="main-header">NiData</div>', unsafe_allow_html=True)
+    st.markdown(
+        '<div class="sub-header">Data product intake for research and administrative units</div>',
+        unsafe_allow_html=True,
+    )
+    get_error_manager().render_notification_widget()
+    sidebar(app)
+
+    kind, text = st.session_state.pop("flash", ("", ""))
+    if text:
+        (st.error if kind == "error" else st.success)(text)
+
+    view = st.session_state.view
+    if view == "artifacts":
+        render_artifact_viewer(config=app.config)
+    elif view == "admin":
+        screen_admin(app)
+    elif view == "done":
+        screen_done(app)
+    else:
+        step = st.session_state.step
+        st.markdown(
+            f'<div class="step-indicator">Step {step + 1} of {len(STEPS)}</div>',
+            unsafe_allow_html=True,
+        )
+        STEP_SCREENS[step](app)
+
+
+def main(repository: Repository | None = None, today: date | None = None) -> None:
+    """Run the app. Tests pass a repository and a date. A deployment passes neither."""
+    config = load_config()
+    render(App(config, repository or connect(config), today))
+
+
 if __name__ == "__main__":
-    app = NiDataApp()
-    app.run()
+    main()

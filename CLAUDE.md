@@ -49,6 +49,12 @@ python -m pytest tests/governance tests/unit/governance
 # semantic schemas, so point them at a scratch database. Without the variable they skip.
 NIDATA_TEST_DATABASE_URL=postgresql://user:pass@localhost:5432/scratch python -m pytest -m postgres
 
+# Wizard tests. They need Streamlit, so they skip in the plain environment and run
+# in the `app` CI job. Locally, use a Python 3.11 environment with docker/requirements.txt.
+python -m pytest tests/unit/app
+NIDATA_TEST_DATABASE_URL=postgresql://user:pass@localhost:5432/scratch python -m pytest -m app
+python -m ruff check docker/app/streamlit_app.py   # linted by name: docker/ is excluded
+
 # Regenerate the characterization snapshot after an intended behavior change
 UPDATE_SNAPSHOTS=1 python -m pytest tests/unit
 
@@ -79,17 +85,17 @@ This section is the audited state as of 2026-12-12. Earlier documentation claime
 
 **There is one orchestration loop.** `iter_pipeline` yields progress events and `run_pipeline` drains it. The Streamlit viewer, the CLI (`nidata/pipeline/cli.py`, also reachable as `docker/app/multi_agent_delivery.py`) and `demo_runner.py` all render that event stream. `databricks/app` still has its own older copy until U9.
 
-**The wizard does not save yet, but storage exists.** `nidata/persistence/` has a `Repository` port with a PostgreSQL adapter. The viewer, the graph explorer, the demo runner and the CLI load a stored intake through it, and every run is recorded there. `submit_use_case` in `streamlit_app.py` still writes a JSON file. U7 makes it call `save_use_case`. Until then a use case reaches the database through the seed command.
+**The wizard saves through services.** `docker/app/streamlit_app.py` is seven steps of screens over `nidata/services/`. It collects the project, the people, source tables and columns, the sensitivity and ethics facts, and optional rules and a target table. Submit stores a Sandbox use case through the `Repository` port and shows the gap report. Drafts save and reload. The viewer, the graph explorer, the demo runner and the CLI load a stored intake through the same port, and every run is recorded there. The wizard has not been clicked through in a browser: its tests drive the script with Streamlit's `AppTest`.
 
-**PostgreSQL plumbing works.** `schema_setup.py` applies the platform schema and seeds pick lists. `csv_bulk_loader.py` stores use cases from a folder of CSV files. Both are thin entry scripts over `nidata.persistence`. Graph persistence in `docker/app/graph_query_layer.py` is still `pass`, and is dealt with in U12. The wizard's unit admin screen runs raw SQL against a table that no longer exists, until U7.
+**PostgreSQL plumbing works.** `schema_setup.py` applies the platform schema and seeds pick lists. `csv_bulk_loader.py` stores use cases from a folder of CSV files. Both are thin entry scripts over `nidata.persistence`. The unit list is edited on the wizard's Units screen through `nidata/services/reference.py`. Graph persistence in `docker/app/graph_query_layer.py` is still `pass`, and is dealt with in U12.
 
 **Contracts are enforced at every handoff.** `nidata/contracts/` holds a Pydantic model for the intake, each agent output, the delivery context and the run record, published as JSON Schema in `docs/contracts/`. The runner validates each agent output before the next agent runs. A failure stops the run and names the agent and field.
 
 **Artifacts are checked before they are written.** `nidata/artifacts/` renders DDL for PostgreSQL or Databricks, data quality assertions, a lineage graph, two Markdown documents, a run record and a validation report. Seven checks run on the rendered text. If one fails, only the validation report is written and the run fails. The PostgreSQL output is applied to a real database in CI. The Databricks output is checked by a parser only.
 
-**Sensitive columns are suggested from names.** `nidata/governance/classification.py` holds the types (student identifier, likely education record, health, demographic and so on) and the masking strategy for each. A flag is a suggestion, and every spec says so.
+**Sensitive columns are suggested from names, and an undecided one fails closed.** `nidata/governance/classification.py` holds the types (student identifier, likely education record, health, demographic and so on) and the default treatment for each. A flag is a suggestion, and every spec says so. Until a person records a decision, a flagged column is masked in the generated design, and a government identifier or an owner-marked restricted column is left out of it.
 
-**Governance is a policy check, and it is not wired into the wizard yet.** `nidata.governance.evaluate.evaluate(intake, today)` returns a gap report from `nidata/governance/policy.yaml`. The intake contract carries a typed `governance` block (requestor, owner, ethics review, agreements, classification). Nothing calls the check from the UI until U7, and promotion is U11. The old intake-gate modules and the approver constraint were deleted in U5.
+**Governance is a policy check, shown on the wizard's review page.** `nidata.governance.evaluate.evaluate(intake, today)` returns a gap report from `nidata/governance/policy.yaml` (version 2). The intake contract carries a typed `governance` block (requestor, responsible person, ethics review, agreements, classification). The review page shows ethics and privacy gaps apart from data design gaps, and blocking apart from advisory. Promotion and expiry are U11. The policy wording was reviewed by model personas, not by an IRB or a privacy office.
 
 **The platform schema comes from one manifest.** `nidata/persistence/manifest.yaml` declares nine tables in the `nidata` schema, and `docker/docker/schema.sql` is rendered from it. `bi_metadata_schema.sql` (24 tables, never applied) and the 44 hand-written Unity Catalog tables under `databricks/sql` are still there. U9 renders the Unity Catalog schema from the same manifest.
 
@@ -115,17 +121,25 @@ This section is the audited state as of 2026-12-12. Earlier documentation claime
 - **The manifest is the schema.** Edit `nidata/persistence/manifest.yaml`, raise `version`, and run the renderer. Never edit `docker/docker/schema.sql` by hand.
 - **Schema setup never drops or alters.** It creates what is missing. Recreating is the explicit `--recreate` flag. Do not make a start-up path destructive.
 - **The intake is stored as one document.** Do not add a table per intake collection. Add a projected column to `use_case` only when something needs to list or filter by it.
+- **Screens call services.** `docker/app/streamlit_app.py` calls `nidata/services/` (`intake`, `reference`, `runs`) and nothing below it. No SQL, no repository method and no pipeline call belongs in a screen. A new action is a service function with a unit test, then a button.
+- **The wizard's draft is the intake.** `st.session_state.draft` is a dictionary in the shape of the intake contract. A new field is added to the contract first, then to a step. Do not keep form state anywhere else.
+- **Streamlit buttons act through `on_click` callbacks.** A callback reads widgets by key, changes the draft or the view, and returns. Do not call `st.rerun()`. Every wizard widget key starts with `w_`, so loading a draft can reset them.
 - **Error manager.** `get_error_manager()` in `utils/error_manager.py` returns a module-level singleton. Every method that touches `st.session_state` calls `_ensure_initialized()`, because the singleton outlives a Streamlit session and `session_state` does not.
 - **Artifacts** are written to `<output_dir>/<use_case_id>/`: `sql/ddl_complete.sql`, `tests/dq_assertions.sql`, `tests/dq_assertions.json`, `delivery_summary.md`, `sdlc_artifacts.md`, `graph.json`, `run_record.json` and `validation_report.json`.
 
 ## University governance constraints
 
-- Nothing blocks a prototype. Governance checks advise in the Sandbox tier and block only promotion to Managed.
+- Nothing stops a run. Governance checks advise in the Sandbox tier and block only promotion to Managed.
+- A flagged column with no recorded decision fails closed in every artifact. A column flagged from its name is masked with its type's default. A column the owner marked restricted, and any government identifier, is left out. This is `flag_column` in `nidata/governance/classification.py`, and it is the one protection that does not wait for promotion.
+- A default is not a decision. `ColumnFlag.decided` is true only when a person chose. `KEEP`, and `NOT_SENSITIVE` on a restricted type, count only with a name and a reason. A government identifier cannot be hashed or shortened.
 - Governance rules are data. Severity and wording live in `nidata/governance/policy.yaml`. A check needs an entry there and a function of the same name in `nidata/governance/evaluate.py`. To change what blocks promotion, edit the YAML and add a decision record.
-- The checks that block promotion are: no individual owner, the human-subjects question unanswered, human-subjects data with no IRB determination, an expired IRB approval, an expired data use agreement, and a restricted column with no masking strategy. Everything else is advisory.
-- "Unsure" is a valid answer to the human-subjects and education-records questions. Accept it, raise the gap, and name who to ask.
-- An exempt determination, an approval without continuing review, and a not-human-subjects determination have no expiry. Never require one.
-- An owner is one named person. A team or a shared mailbox is not.
+- Eight checks block promotion: no named responsible person, the human subjects question unanswered or answered no with nobody named, a missing, pending or contradictory IRB decision, a passed IRB expiration date, a passed agreement end date, the education records question unanswered or answered yes with no basis, a restricted column with no recorded decision, and a de-identification level nobody confirmed. Everything else is advisory.
+- "Unsure" is a valid answer to the human subjects, education records and health source questions. Accept it, raise the gap, and name who to ask.
+- Only an approval with continuing review has an expiration date. Never require one for any other IRB decision. Every recorded IRB decision needs its protocol or determination number.
+- The responsible person is one named person. A team or a shared mailbox is not. That person is not the owner of the source data: for student records that is the registrar. Do not write "data owner" for the PI.
+- Where a rule needs to know who made a call (a "no" on human subjects, a basis for using education records, a de-identification level, a column kept in clear), record the name. The platform stores it and checks nothing.
+- Never word a result as a clearance. `ready_for_promotion` is shown as "No blocking gaps recorded". Do not write cleared, shareable, compliant or certified.
+- Masking is not de-identification. Do not let wording imply it.
 - A sensitivity flag is a suggestion from a column name. Never word it as a finding, and never present the absence of a flag as a clearance. Generated documents carry `DISCLAIMER` from `nidata/governance/classification.py`, and a check fails the run if it is missing.
 - The platform records FERPA, IRB and data use agreement facts and routes people to the privacy office or the IRB. It makes no legal determination, and no generated text may read as a clearance.
 - Do not add approver assignment, multi-stage sign-off, admin override, or derivation of regulatory standards from a business domain.
@@ -154,6 +168,9 @@ The operating model and its source frameworks are in `docs/program-management/un
 - A module that both `nidata.contracts` and `nidata.pipeline` need must not live inside either package. Importing a submodule runs the package `__init__`, which imports the other package, and the import cycles. `nidata/logical_types.py` is at the top level for this reason.
 - Pin transitive dependencies that have a binary coupling. The image once failed at `import streamlit` because an unpinned `pyarrow` moved to NumPy 2 while `pandas==2.1.4` held NumPy at 1.26. `numpy` and `pyarrow` are now pinned in `docker/requirements.txt`. Bump them together with pandas.
 - `subprocess.run` inside a test needs `stdin=subprocess.DEVNULL` on Windows, because pytest's captured stdin cannot be inherited.
+- Test the wizard with `streamlit.testing.v1.AppTest` (see `tests/unit/app/test_wizard.py`). Three limits in Streamlit 1.30: after a `st.rerun()` in mid-script `AppTest` returns an incomplete screen, a pick list with `format_func` cannot be read back once it holds a value, and expanders are not exposed. Use callbacks, let a pick list hold the label it shows, and put text a test must read outside an expander.
+- A test that needs an optional package and a database gets its own marker and CI job. `pytest.importorskip` at module level counts as a skip, and the `postgres` job fails on any skip, so the wizard's PostgreSQL test is marked `app`, not `postgres`.
+- When a parser splits on a delimiter, test a value that contains it. The column list split `decimal(3,2)` at its comma until a test used one.
 - To test Streamlit code without Streamlit installed, put a stand-in module in `sys.modules` (see `tests/unit/pipeline/test_entrypoints.py`).
 - A Pydantic model whose name starts with `Test` needs `__test__ = False`, or pytest tries to collect it.
 - Multi-line shell heredocs that contain apostrophes fail in Git Bash on Windows. Write files with the editor tools.

@@ -1,6 +1,6 @@
 # ADR 0004: Governance flags and records. It blocks only promotion.
 
-- Status: accepted
+- Status: accepted. Decisions 2, 9 and 10 are superseded by ADR 0006: an undecided restricted column now fails closed in the artifacts, the owner override was renamed and needs a name and a reason for a restricted type, and eight checks block promotion.
 - Date: 2026-12-14
 - Slice: U5
 

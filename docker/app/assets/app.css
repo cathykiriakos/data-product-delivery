@@ -1,0 +1,247 @@
+/* Import modern sans-serif fonts */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+/* Root variables for theming */
+:root {
+    --primary-bg: #ffffff;
+    --secondary-bg: #f8f9fa;
+    --text-primary: #1a1a1a;
+    --text-secondary: #6b6b6b;
+    --accent-color: #000000;
+    --border-color: #e5e5e5;
+    --hover-bg: #f0f0f0;
+    --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.12);
+    --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.1);
+    --shadow-lg: 0 10px 20px rgba(0, 0, 0, 0.15);
+}
+
+/* Override Streamlit default fonts and colors */
+.stApp {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background-color: var(--primary-bg);
+    color: var(--text-primary);
+}
+
+/* Headers */
+h1, h2, h3, h4, h5, h6 {
+    font-family: 'Inter', sans-serif;
+    font-weight: 600;
+    color: var(--text-primary);
+    letter-spacing: -0.02em;
+}
+
+.main-header {
+    font-size: 3rem;
+    font-weight: 700;
+    text-align: center;
+    color: var(--accent-color);
+    padding: 2rem 0 0.5rem 0;
+    margin: 0;
+    letter-spacing: -0.03em;
+}
+
+.sub-header {
+    font-size: 1.1rem;
+    font-weight: 400;
+    text-align: center;
+    color: var(--text-secondary);
+    padding-bottom: 2rem;
+    margin: 0;
+}
+
+/* Step indicator */
+.step-indicator {
+    background: var(--accent-color);
+    color: var(--primary-bg);
+    padding: 1.2rem 2rem;
+    border-radius: 12px;
+    margin: 1.5rem 0;
+    text-align: center;
+    font-weight: 600;
+    font-size: 1.1rem;
+    letter-spacing: -0.01em;
+    box-shadow: var(--shadow-md);
+    transition: all 0.3s ease;
+}
+
+/* Cards and containers */
+.stForm, .stExpander {
+    background-color: var(--primary-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    padding: 1.5rem;
+    margin: 1rem 0;
+    box-shadow: var(--shadow-sm);
+    transition: all 0.3s ease;
+}
+
+.stForm:hover, .stExpander:hover {
+    box-shadow: var(--shadow-md);
+}
+
+/* Buttons */
+.stButton > button {
+    font-family: 'Inter', sans-serif;
+    font-weight: 500;
+    border-radius: 8px;
+    padding: 0.6rem 1.5rem;
+    border: 1px solid var(--border-color);
+    background-color: var(--primary-bg);
+    color: var(--text-primary);
+    transition: all 0.2s ease;
+    box-shadow: var(--shadow-sm);
+}
+
+.stButton > button:hover {
+    background-color: var(--hover-bg);
+    border-color: var(--accent-color);
+    box-shadow: var(--shadow-md);
+    transform: translateY(-1px);
+}
+
+.stButton > button[kind="primary"] {
+    background-color: var(--accent-color);
+    color: var(--primary-bg);
+    border: none;
+}
+
+.stButton > button[kind="primary"]:hover {
+    opacity: 0.9;
+    transform: translateY(-1px);
+}
+
+/* Input fields */
+.stTextInput > div > div > input,
+.stTextArea > div > div > textarea,
+.stSelectbox > div > div > select {
+    font-family: 'Inter', sans-serif;
+    border-radius: 8px;
+    border: 1px solid var(--border-color);
+    background-color: var(--primary-bg);
+    color: var(--text-primary);
+    padding: 0.6rem 1rem;
+    transition: all 0.2s ease;
+}
+
+.stTextInput > div > div > input:focus,
+.stTextArea > div > div > textarea:focus,
+.stSelectbox > div > div > select:focus {
+    border-color: var(--accent-color);
+    box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.1);
+}
+
+/* Sidebar */
+[data-testid="stSidebar"] {
+    background-color: var(--secondary-bg);
+    border-right: 1px solid var(--border-color);
+}
+
+[data-testid="stSidebar"] .stButton > button {
+    width: 100%;
+    margin: 0.3rem 0;
+}
+
+/* Progress bar */
+.stProgress > div > div > div > div {
+    background-color: var(--accent-color);
+}
+
+/* Alert boxes */
+.success-box {
+    background-color: #f0fdf4;
+    border: 1px solid #86efac;
+    color: #166534;
+    padding: 1rem 1.5rem;
+    border-radius: 8px;
+    margin: 1rem 0;
+    font-weight: 500;
+}
+
+.error-box {
+    background-color: #fef2f2;
+    border: 1px solid #fca5a5;
+    color: #991b1b;
+    padding: 1rem 1.5rem;
+    border-radius: 8px;
+    margin: 1rem 0;
+    font-weight: 500;
+}
+
+.info-box {
+    background-color: #f0f9ff;
+    border: 1px solid #93c5fd;
+    color: #1e40af;
+    padding: 1rem 1.5rem;
+    border-radius: 8px;
+    margin: 1rem 0;
+    font-weight: 500;
+}
+
+/* Tabs */
+.stTabs [data-baseweb="tab-list"] {
+    gap: 1rem;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.stTabs [data-baseweb="tab"] {
+    font-family: 'Inter', sans-serif;
+    font-weight: 500;
+    color: var(--text-secondary);
+    border-radius: 8px 8px 0 0;
+    padding: 0.8rem 1.5rem;
+    transition: all 0.2s ease;
+}
+
+.stTabs [data-baseweb="tab"]:hover {
+    background-color: var(--hover-bg);
+    color: var(--text-primary);
+}
+
+.stTabs [aria-selected="true"] {
+    background-color: transparent;
+    color: var(--accent-color);
+    border-bottom: 2px solid var(--accent-color);
+}
+
+/* Expanders */
+.streamlit-expanderHeader {
+    font-family: 'Inter', sans-serif;
+    font-weight: 500;
+    color: var(--text-primary);
+    background-color: var(--secondary-bg);
+    border-radius: 8px;
+    padding: 1rem;
+    transition: all 0.2s ease;
+}
+
+.streamlit-expanderHeader:hover {
+    background-color: var(--hover-bg);
+}
+
+/* Smooth transitions */
+* {
+    transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease;
+}
+
+/* Remove Streamlit branding adjustments */
+#MainMenu {visibility: hidden;}
+footer {visibility: hidden;}
+
+/* Scrollbar styling */
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: var(--secondary-bg);
+}
+
+::-webkit-scrollbar-thumb {
+    background: var(--border-color);
+    border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: var(--text-secondary);
+}

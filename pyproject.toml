@@ -28,6 +28,7 @@ norecursedirs = [
 markers = [
     "databricks: requires a live Databricks workspace",
     "postgres: requires the Compose PostgreSQL database",
+    "app: requires Streamlit and a PostgreSQL database",
     "asyncio: asynchronous test (needs pytest-asyncio)",
     "slow: long-running test",
 ]
