@@ -709,6 +709,18 @@
       "title": "DqRule",
       "type": "object"
     },
+    "EducationRecordsBasis": {
+      "description": "Why the requester may use education records, as the registrar confirmed it.",
+      "enum": [
+        "school_official",
+        "studies_exception",
+        "consent",
+        "deidentified",
+        "other"
+      ],
+      "title": "EducationRecordsBasis",
+      "type": "string"
+    },
     "Epic": {
       "additionalProperties": false,
       "properties": {
@@ -772,6 +784,32 @@
           "$ref": "#/$defs/Answer",
           "default": "unsure"
         },
+        "human_subjects_determined_by": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Who said this is not human subjects research.",
+          "title": "Human Subjects Determined By"
+        },
+        "human_subjects_determined_on": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Human Subjects Determined On"
+        },
         "irb_determination": {
           "anyOf": [
             {
@@ -807,7 +845,21 @@
             }
           ],
           "default": null,
+          "description": "The protocol or determination number on the IRB's letter.",
           "title": "Irb Protocol"
+        },
+        "reviewing_irb": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The IRB that reviewed, when another institution's did.",
+          "title": "Reviewing Irb"
         }
       },
       "title": "Ethics",
@@ -974,6 +1026,18 @@
           "title": "Data Subjects",
           "type": "array"
         },
+        "deidentification_determined_by": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Deidentification Determined By"
+        },
         "deidentification_level": {
           "anyOf": [
             {
@@ -985,8 +1049,36 @@
           ],
           "default": null
         },
+        "education_records_basis": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/EducationRecordsBasis"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "education_records_confirmed_by": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Education Records Confirmed By"
+        },
         "ethics": {
           "$ref": "#/$defs/Ethics"
+        },
+        "from_covered_component": {
+          "$ref": "#/$defs/Answer",
+          "default": "unsure",
+          "description": "Whether any source is a clinic, hospital or health plan unit."
         },
         "fund_account": {
           "anyOf": [
@@ -1104,7 +1196,9 @@
         "approved_with_expiry",
         "approved_no_continuing_review",
         "exempt",
-        "not_human_subjects_research"
+        "not_human_subjects_research",
+        "relied_on_external_irb",
+        "pending"
       ],
       "title": "IrbDetermination",
       "type": "string"
@@ -1192,12 +1286,14 @@
       "type": "object"
     },
     "MaskStrategy": {
+      "description": "What the generated design does with a flagged column.",
       "enum": [
         "HASH",
         "REDACT",
         "YEAR_ONLY",
         "LAST4",
-        "NONE"
+        "REMOVE",
+        "KEEP"
       ],
       "title": "MaskStrategy",
       "type": "string"
@@ -1457,7 +1553,7 @@
             }
           ],
           "default": null,
-          "description": "When a fellow's access ends, usually the end of a term.",
+          "description": "When a fellow should stop working with the data. The platform grants and removes no access.",
           "title": "Access End Date"
         },
         "name": {
@@ -1687,14 +1783,28 @@
     },
     "SensitiveColumn": {
       "additionalProperties": false,
-      "description": "A column flagged from its name, and the masking to apply. No SQL.",
+      "description": "A flagged column and what the design does with it. No SQL.\n\nWhen ``decided`` is false, ``strategy`` is the fail-closed default: nobody\nchose it.",
       "properties": {
         "column_name": {
           "title": "Column Name",
           "type": "string"
         },
+        "decided": {
+          "title": "Decided",
+          "type": "boolean"
+        },
+        "decided_by": {
+          "default": "",
+          "title": "Decided By",
+          "type": "string"
+        },
         "label": {
           "title": "Label",
+          "type": "string"
+        },
+        "reason": {
+          "default": "",
+          "title": "Reason",
           "type": "string"
         },
         "sensitivity": {
@@ -1723,7 +1833,8 @@
         "label",
         "sensitivity",
         "strategy",
-        "source"
+        "source",
+        "decided"
       ],
       "title": "SensitiveColumn",
       "type": "object"

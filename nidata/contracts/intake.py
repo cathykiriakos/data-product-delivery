@@ -5,9 +5,10 @@ the seed files and uploaded extracts supply them, so their items stay open.
 The ``governance`` block is typed: it records who is asking, who owns the data,
 and what the requester said about ethics review and agreements.
 
-A source column row may carry two owner overrides, read by
+A source column row may carry a recorded decision, read by
 ``nidata.governance.flag_column``: ``sensitivity`` (``RESTRICTED``,
-``CONFIDENTIAL`` or ``CLEARED``) and ``masking_strategy``.
+``CONFIDENTIAL`` or ``NOT_SENSITIVE``), ``masking_strategy``, ``decision_by``
+and ``decision_reason``.
 """
 
 from __future__ import annotations
@@ -26,7 +27,7 @@ class UseCaseIntake(Contract):
     # Master-record columns beyond the three named here pass through untouched.
     model_config = ConfigDict(extra="allow")
 
-    contract_version = "2.0.0"
+    contract_version = "2.1.0"
 
     use_case_id: str = Field(min_length=1)
     use_case_name: str = Field(min_length=1)

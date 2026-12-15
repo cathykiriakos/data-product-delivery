@@ -69,12 +69,14 @@
       "type": "object"
     },
     "MaskStrategy": {
+      "description": "What the generated design does with a flagged column.",
       "enum": [
         "HASH",
         "REDACT",
         "YEAR_ONLY",
         "LAST4",
-        "NONE"
+        "REMOVE",
+        "KEEP"
       ],
       "title": "MaskStrategy",
       "type": "string"
@@ -110,14 +112,28 @@
     },
     "SensitiveColumn": {
       "additionalProperties": false,
-      "description": "A column flagged from its name, and the masking to apply. No SQL.",
+      "description": "A flagged column and what the design does with it. No SQL.\n\nWhen ``decided`` is false, ``strategy`` is the fail-closed default: nobody\nchose it.",
       "properties": {
         "column_name": {
           "title": "Column Name",
           "type": "string"
         },
+        "decided": {
+          "title": "Decided",
+          "type": "boolean"
+        },
+        "decided_by": {
+          "default": "",
+          "title": "Decided By",
+          "type": "string"
+        },
         "label": {
           "title": "Label",
+          "type": "string"
+        },
+        "reason": {
+          "default": "",
+          "title": "Reason",
           "type": "string"
         },
         "sensitivity": {
@@ -146,7 +162,8 @@
         "label",
         "sensitivity",
         "strategy",
-        "source"
+        "source",
+        "decided"
       ],
       "title": "SensitiveColumn",
       "type": "object"
@@ -252,5 +269,5 @@
   ],
   "title": "QualityEngineeringOutput",
   "type": "object",
-  "x-contract-version": "2.1.0"
+  "x-contract-version": "3.0.0"
 }

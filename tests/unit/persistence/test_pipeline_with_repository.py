@@ -98,6 +98,9 @@ def test_completed_run_is_recorded_with_artifacts_flags_and_lineage(student_use_
         "sensitivity": "RESTRICTED",
         "strategy": "REDACT",
         "source": "suggested",
+        "decided": "False",  # the default redaction, which nobody chose
+        "decided_by": "",
+        "reason": "",
     }
     assert "gold.dim_students" in run.lineage_nodes
     assert ("source.students", "bronze.students_raw") in run.lineage_edges

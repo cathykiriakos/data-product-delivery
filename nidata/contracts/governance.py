@@ -2,8 +2,9 @@
 
 Every field here records what the requester said. Nothing in this module
 decides whether a use case is permitted under FERPA, the Common Rule or an
-agreement. Those calls belong to the data owner, the privacy office and the
-IRB.
+agreement. Those calls belong to the office that manages the source data, the
+privacy office and the IRB. Where a field names who made a call, the platform
+stores the name and does not check it.
 
 Almost everything is optional, because nothing blocks a prototype: a use case
 with an empty governance block is a valid Sandbox use case with advisory gaps.
@@ -36,7 +37,11 @@ class Requestor(Part):
         default=None, description="Required when the requestor is a student fellow."
     )
     access_end_date: date | None = Field(
-        default=None, description="When a fellow's access ends, usually the end of a term."
+        default=None,
+        description=(
+            "When a fellow should stop working with the data. The platform grants "
+            "and removes no access."
+        ),
     )
 
     @model_validator(mode="after")
@@ -73,6 +78,16 @@ class DeidentificationLevel(StrEnum):
     AGGREGATE = "aggregate"
 
 
+class EducationRecordsBasis(StrEnum):
+    """Why the requester may use education records, as the registrar confirmed it."""
+
+    SCHOOL_OFFICIAL = "school_official"
+    STUDIES_EXCEPTION = "studies_exception"
+    CONSENT = "consent"
+    DEIDENTIFIED = "deidentified"
+    OTHER = "other"
+
+
 class Answer(StrEnum):
     """A yes or no question the requester may not be able to answer yet."""
 
@@ -89,12 +104,23 @@ class IrbDetermination(StrEnum):
     APPROVED_NO_CONTINUING_REVIEW = "approved_no_continuing_review"
     EXEMPT = "exempt"
     NOT_HUMAN_SUBJECTS_RESEARCH = "not_human_subjects_research"
+    RELIED_ON_EXTERNAL_IRB = "relied_on_external_irb"
+    PENDING = "pending"
 
 
 class Ethics(Part):
     human_subjects: Answer = Answer.UNSURE
-    irb_protocol: str | None = None
+    human_subjects_determined_by: str | None = Field(
+        default=None, description="Who said this is not human subjects research."
+    )
+    human_subjects_determined_on: date | None = None
+    irb_protocol: str | None = Field(
+        default=None, description="The protocol or determination number on the IRB's letter."
+    )
     irb_determination: IrbDetermination | None = None
+    reviewing_irb: str | None = Field(
+        default=None, description="The IRB that reviewed, when another institution's did."
+    )
     irb_expiry: date | None = Field(
         default=None,
         description="Only an approval with continuing review has one. Exempt studies do not.",
@@ -129,8 +155,15 @@ class Governance(Part):
 
     classification: Classification | None = None
     deidentification_level: DeidentificationLevel | None = None
+    deidentification_determined_by: str | None = None
     data_subjects: list[str] = Field(default_factory=list)
     contains_education_records: Answer = Answer.UNSURE
+    education_records_basis: EducationRecordsBasis | None = None
+    education_records_confirmed_by: str | None = None
+    from_covered_component: Answer = Field(
+        default=Answer.UNSURE,
+        description="Whether any source is a clinic, hospital or health plan unit.",
+    )
 
     ethics: Ethics = Field(default_factory=Ethics)
     agreements: list[DataUseAgreement] = Field(default_factory=list)
@@ -148,8 +181,16 @@ class Severity(StrEnum):
     BLOCKS_PROMOTION = "blocks_promotion"
 
 
+class Group(StrEnum):
+    """Which part of the review page a gap belongs on."""
+
+    ETHICS_AND_PRIVACY = "ethics_and_privacy"
+    DATA_DESIGN = "data_design"
+
+
 class Gap(Part):
     check: str
+    group: Group
     severity: Severity
     title: str
     issue: str
@@ -157,9 +198,13 @@ class Gap(Part):
 
 
 class GapReport(Contract):
-    """What a policy check found. ``ready_for_promotion`` is false if anything blocks."""
+    """What a policy check found.
 
-    contract_version = "1.0.0"
+    ``ready_for_promotion`` means no blocking gap was recorded on the date
+    shown. It is not a clearance and does not mean the data may be shared.
+    """
+
+    contract_version = "2.0.0"
 
     use_case_id: str
     tier: Tier

@@ -7,6 +7,8 @@ policy is in ``nidata.governance.evaluate``, which is imported by name so that
 
 from nidata.governance.classification import (
     DISCLAIMER,
+    MASKING,
+    NOT_SENSITIVE,
     SENSITIVITY_TYPES,
     ColumnFlag,
     MaskStrategy,
@@ -14,11 +16,14 @@ from nidata.governance.classification import (
     SensitivityType,
     classify_column,
     flag_column,
+    is_removed,
     sensitivity_type,
 )
 
 __all__ = [
     "DISCLAIMER",
+    "MASKING",
+    "NOT_SENSITIVE",
     "SENSITIVITY_TYPES",
     "ColumnFlag",
     "MaskStrategy",
@@ -26,5 +31,6 @@ __all__ = [
     "SensitivityType",
     "classify_column",
     "flag_column",
+    "is_removed",
     "sensitivity_type",
 ]

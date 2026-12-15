@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from nidata.governance import is_removed
 from nidata.logical_types import logical_type
 
 Row = dict[str, Any]
@@ -55,6 +56,15 @@ def columns_of(use_case: Row, table: Row) -> list[Row]:
     ]
 
 
+def design_columns_of(use_case: Row, table: Row) -> list[Row]:
+    """The columns of a table that the generated design may contain.
+
+    A restricted column with no recorded decision, and any column its owner
+    chose to remove, is left out here, so no generated table or view has it.
+    """
+    return [column for column in columns_of(use_case, table) if not is_removed(column)]
+
+
 def column_spec(column: Row) -> Row:
     """One source column as the name, logical type, nullability and comment."""
     return {
@@ -71,7 +81,7 @@ def column_specs(use_case: Row, table: Row) -> list[Row]:
     """Column specs for a source table, with repeated names dropped."""
     specs: list[Row] = []
     seen: set[str] = set()
-    for column in columns_of(use_case, table):
+    for column in design_columns_of(use_case, table):
         spec = column_spec(column)
         if spec["name"] not in seen:
             seen.add(spec["name"])
