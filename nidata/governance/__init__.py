@@ -18,6 +18,7 @@ from nidata.governance.classification import (
     flag_column,
     is_removed,
     sensitivity_type,
+    suggested_type,
 )
 
 __all__ = [
@@ -33,4 +34,5 @@ __all__ = [
     "flag_column",
     "is_removed",
     "sensitivity_type",
+    "suggested_type",
 ]

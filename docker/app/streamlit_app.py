@@ -26,6 +26,7 @@ import yaml
 from streamlit_artifact_viewer import render_artifact_viewer
 from utils.error_manager import get_error_manager
 
+from nidata.contracts import QuarantineItem
 from nidata.contracts.governance import (
     Answer,
     Classification,
@@ -38,8 +39,11 @@ from nidata.contracts.governance import (
     RequestorRole,
 )
 from nidata.governance import DISCLAIMER, NOT_SENSITIVE, MaskStrategy
+from nidata.governance.quarantine import overdue
 from nidata.persistence import Repository, UseCaseNotFound, open_repository
+from nidata.profiling import ProfileError, join_hints
 from nidata.services import intake as intake_service
+from nidata.services import quarantine as quarantine_service
 from nidata.services import reference as reference_service
 
 APP_DIR = Path(__file__).resolve().parent
@@ -54,7 +58,12 @@ STEPS = (
     "Model and refresh (optional)",
     "Review and submit",
 )
-VIEWS = {"wizard": "Project intake", "artifacts": "Designs", "admin": "Units"}
+VIEWS = {
+    "wizard": "Project intake",
+    "artifacts": "Designs",
+    "quarantine": "Quarantine",
+    "admin": "Units",
+}
 
 NOT_RECORDED = "Not recorded"
 ANSWERS = {Answer.YES: "Yes", Answer.NO: "No", Answer.UNSURE: "Not sure yet"}
@@ -157,6 +166,9 @@ def start_draft(draft: dict[str, Any]) -> None:
     st.session_state.step = 0
     st.session_state.view = "wizard"
     st.session_state.pop("submission", None)
+    # Profiles of files read in this session. They are kept for join hints and never saved.
+    st.session_state.profiles = {}
+    st.session_state.upload_notes = []
 
 
 def _draft() -> dict[str, Any]:
@@ -436,8 +448,113 @@ def add_table() -> None:
     )
 
 
+def _uploaded() -> list[tuple[str, bytes]]:
+    """The files in the upload box, as (name, content)."""
+    return [(file.name, file.getvalue()) for file in st.session_state.get(WIDGET + "upload") or []]
+
+
+def read_files(app: App) -> None:
+    files = _uploaded()
+    if not files:
+        _flash("error", "Choose at least one file.")
+        return
+    received = _value("file_received")
+    try:
+        date.fromisoformat(received or "2000-01-01")
+    except ValueError:
+        _flash("error", "Write the date received as YYYY-MM-DD.")
+        return
+
+    notes, tables = [], 0
+    for name, data in files:
+        try:
+            profile = intake_service.add_profiled_file(
+                _draft(),
+                name,
+                data,
+                app.today,
+                _value("file_supplier"),
+                received,
+                _value("file_agreement"),
+            )
+        except ProfileError as error:
+            notes.append(str(error))
+            continue
+        for table in profile.tables:
+            tables += 1
+            st.session_state.profiles[table.table_name] = table
+            st.session_state.pop(f"{WIDGET}columns_{table.table_name}", None)
+            notes += [f"{profile.file_name}, {table.table_name}: {p}" for p in table.problems]
+    st.session_state.upload_notes = notes
+    if tables:
+        _flash("success", f"Read {tables} table(s) from {len(files)} file(s). Check them below.")
+    else:
+        _flash("error", "No file could be read. See the notes below.")
+
+
+def save_columns(table_name: str) -> None:
+    count = intake_service.update_source_columns(
+        _draft(), table_name, _value(f"columns_{table_name}")
+    )
+    _flash("success", f"{table_name}: {count} columns saved.")
+
+
+def remove_table(table_name: str) -> None:
+    intake_service.remove_source_table(_draft(), table_name)
+    st.session_state.profiles.pop(table_name, None)
+
+
+def upload_files(app: App) -> None:
+    st.subheader("Start from your files")
+    st.write(
+        "Upload CSV or Excel extracts and the tables and columns are filled in for you. "
+        "The file is read once to count and classify its columns. It is not stored: only "
+        "its name, its checksum and what you say about where it came from are kept."
+    )
+    with st.form("upload_files", clear_on_submit=True):
+        st.file_uploader(
+            "Files",
+            type=["csv", "tsv", "txt", "xlsx", "xlsm"],
+            accept_multiple_files=True,
+            key=WIDGET + "upload",
+        )
+        left, middle, right = st.columns(3)
+        left.text_input(
+            "Who supplied them",
+            key=WIDGET + "file_supplier",
+            help="The office or person the files came from. For example: Office of the Registrar.",
+        )
+        middle.text_input("Date received", key=WIDGET + "file_received", placeholder="YYYY-MM-DD")
+        right.text_input(
+            "Agreement reference",
+            key=WIDGET + "file_agreement",
+            help="The data use agreement that covers these files, if there is one.",
+        )
+        st.form_submit_button("Read files", on_click=read_files, args=(app,))
+
+    for note in st.session_state.upload_notes:
+        st.warning(note)
+    for file in _draft()["source_files"]:
+        origin = f", from {file['supplier']}" if file.get("supplier") else ""
+        received = f", received {file['received_on']}" if file.get("received_on") else ""
+        st.caption(
+            f"{file['file_name']}: {file['row_count']} rows{origin}{received}. "
+            f"Checksum {file['sha256'][:12]}."
+        )
+    current = {row["table_name"] for row in _draft()["source_tables"]}
+    profiles = [p for name, p in st.session_state.profiles.items() if name in current]
+    for hint in join_hints(profiles):
+        st.info(
+            f"{hint.left_table} and {hint.right_table} both have a column named {hint.column}, "
+            f"and {hint.overlap:.0%} of its values match. If it links the two tables, add "
+            "'join' to that column."
+        )
+
+
 def step_data(app: App) -> None:
     st.header("Data sources")
+    upload_files(app)
+    st.subheader("Or list a table by hand")
     st.write(
         "List each table, file or sheet you plan to use and its columns. Column names are "
         "enough to start: types and keys can come later."
@@ -463,16 +580,33 @@ def step_data(app: App) -> None:
     counts: dict[str, int] = {}
     for column in _draft()["source_columns"]:
         counts[column["table_name"]] = counts.get(column["table_name"], 0) + 1
+    if _draft()["source_tables"]:
+        st.subheader("Tables in this project")
     for position, row in enumerate(_draft()["source_tables"]):
+        name = row["table_name"]
         left, right = st.columns([6, 1])
         source = f" from {row['schema_name']}" if row.get("schema_name") else ""
-        left.write(f"**{row['table_name']}**{source}: {counts.get(row['table_name'], 0)} columns")
+        rows = f", {row['row_count']} rows" if row.get("row_count") is not None else ""
+        left.write(f"**{name}**{source}: {counts.get(name, 0)} columns{rows}")
         right.button(
             "Remove",
             key=f"{WIDGET}remove_table_{position}",
-            on_click=intake_service.remove_source_table,
-            args=(_draft(), row["table_name"]),
+            on_click=remove_table,
+            args=(name,),
         )
+        with st.expander(f"Edit the columns of {name}"):
+            st.text_area(
+                "Columns, one per line: name, type, key",
+                value=intake_service.columns_as_text(_draft(), name),
+                key=f"{WIDGET}columns_{name}",
+                height=200,
+            )
+            st.button(
+                "Save columns",
+                key=f"{WIDGET}save_columns_{name}",
+                on_click=save_columns,
+                args=(name,),
+            )
     st.button("Continue", key=WIDGET + "data_continue", on_click=_advance)
 
 
@@ -843,6 +977,11 @@ def submit(app: App) -> None:
         "use_case_id": submission.intake.use_case_id,
         "expires_on": submission.expires_on.isoformat(),
         "report": submission.report.model_dump_json(),
+        "quarantined": [
+            (item.label, item.acknowledge_by.isoformat(), item.resolve_by.isoformat())
+            for item in submission.quarantine
+            if item.is_open
+        ],
     }
     st.session_state.view = "done"
 
@@ -892,6 +1031,13 @@ def screen_done(app: App) -> None:
         "person renews it. Nobody is waiting to approve this: you can generate the design "
         "now and keep editing the intake."
     )
+    for label, acknowledge_by, resolve_by in submission["quarantined"]:
+        st.warning(
+            f"{label} is restricted and has no recorded decision, so it is left out of the "
+            f"design and is in quarantine. Acknowledge it by {acknowledge_by} and record a "
+            f"decision by {resolve_by}, on the Quarantine page. The design can be generated "
+            "without it."
+        )
     show_gap_report(GapReport.model_validate_json(submission["report"]))
     left, right = st.columns(2)
     left.button(
@@ -902,6 +1048,114 @@ def screen_done(app: App) -> None:
         args=("artifacts",),
     )
     right.button("Start another project", key=WIDGET + "start_another", on_click=_new_project)
+
+
+def acknowledge_item(app: App, item: QuarantineItem) -> None:
+    try:
+        quarantine_service.acknowledge(
+            app.repository,
+            item.use_case_id,
+            item.item_id,
+            _value(f"q_ack_by_{item.item_id}"),
+            app.today,
+        )
+    except (ValueError, LookupError) as error:
+        _flash("error", str(error))
+
+
+def resolve_item(app: App, item: QuarantineItem) -> None:
+    try:
+        resolved = intake_service.resolve_quarantined(
+            app.repository,
+            item.use_case_id,
+            item.item_id,
+            _picked(f"q_decision_{item.item_id}", DECISIONS),
+            _value(f"q_by_{item.item_id}"),
+            _value(f"q_reason_{item.item_id}"),
+            app.today,
+        )
+    except (ValueError, LookupError) as error:
+        _flash("error", str(error))
+        return
+    _flash(
+        "success",
+        f"{resolved.label} is out of quarantine: {resolved.resolution_note} "
+        "Generate the design again to apply it.",
+    )
+
+
+def _open_item(app: App, item: QuarantineItem) -> None:
+    key = item.item_id
+    st.markdown(f"**{item.label}** in {item.use_case_id} ({item.status.value.lower()})")
+    st.caption(
+        f"{item.reason} Opened {item.opened_on.isoformat()}. Acknowledge by "
+        f"{item.acknowledge_by.isoformat()}. Decide by {item.resolve_by.isoformat()}."
+    )
+    late = overdue(item, app.today)
+    if late:
+        st.warning(f"Overdue. {late} The column stays out of the design.")
+    for notice in item.notices:
+        people = ", ".join(notice.recipients) or "nobody named on the project"
+        st.caption(f"Notice {notice.sent_on.isoformat()} to {people}: {notice.message}")
+    if item.acknowledged_by:
+        st.caption(f"Acknowledged by {item.acknowledged_by} on {item.acknowledged_on}.")
+    else:
+        left, right = st.columns([3, 1])
+        left.text_input("Your name", key=f"{WIDGET}q_ack_by_{key}")
+        right.button(
+            "Acknowledge",
+            key=f"{WIDGET}q_ack_{key}",
+            on_click=acknowledge_item,
+            args=(app, item),
+        )
+    left, middle, right = st.columns([2, 1, 2])
+    left.selectbox(
+        "Decision", options=[d for d in DECISIONS.values()][1:], key=f"{WIDGET}q_decision_{key}"
+    )
+    middle.text_input("Decided by", key=f"{WIDGET}q_by_{key}")
+    right.text_input("Reason", key=f"{WIDGET}q_reason_{key}")
+    st.button(
+        "Record decision",
+        key=f"{WIDGET}q_resolve_{key}",
+        on_click=resolve_item,
+        args=(app, item),
+    )
+    st.markdown("---")
+
+
+def screen_quarantine(app: App) -> None:
+    st.header("Quarantine")
+    st.write(
+        "A restricted column with no recorded decision is left out of every generated "
+        "design, and the run goes on without it. Each such column is listed here until a "
+        "named person decides what to do with it. Recording a decision changes the intake, "
+        "and the next design applies it."
+    )
+    st.caption(
+        "Notices are recorded here for the people named on the project. This version "
+        "sends no email. " + DISCLAIMER
+    )
+    if app.repository is None:
+        st.info("No database is configured, so no quarantine records are kept.")
+        return
+    items = quarantine_service.refresh(app.repository, app.today)
+    waiting = [item for item in items if item.is_open]
+    if not waiting:
+        st.success("No column is waiting for a decision.")
+    for item in waiting:
+        _open_item(app, item)
+    settled = [item for item in items if not item.is_open]
+    if settled:
+        st.subheader("Resolved")
+    for item in settled:
+        used = (
+            f"Applied in run {item.applied_in_run}."
+            if item.applied_in_run
+            else "No design has been generated since."
+        )
+        who = f" by {item.resolved_by}" if item.resolved_by else ""
+        st.markdown(f"**{item.label}** in {item.use_case_id}")
+        st.caption(f"Resolved {item.resolved_on}{who}: {item.resolution_note} {used}")
 
 
 def add_unit(app: App) -> None:
@@ -1033,6 +1287,8 @@ def render(app: App) -> None:
     view = st.session_state.view
     if view == "artifacts":
         render_artifact_viewer(config=app.config)
+    elif view == "quarantine":
+        screen_quarantine(app)
     elif view == "admin":
         screen_admin(app)
     elif view == "done":

@@ -206,6 +206,18 @@ def classify_column(column_name: str) -> SensitivityType | None:
     return None
 
 
+def suggested_type(column: dict[str, Any]) -> SensitivityType | None:
+    """The type suggested for an intake column row: by its name, then by its values.
+
+    ``profiled_type`` is set when a file was profiled and the values of a
+    column matched a sensitive pattern its name did not give away.
+    """
+    by_name = classify_column(str(column.get("column_name") or ""))
+    if by_name is not None:
+        return by_name
+    return _BY_CODE.get(str(column.get("profiled_type") or "").strip().upper())
+
+
 def sensitivity_type(code: str) -> SensitivityType:
     """Look a type up by its code. Raises KeyError for an unknown code."""
     return _BY_CODE[code]
@@ -257,7 +269,7 @@ def _text(column: dict[str, Any], key: str) -> str:
 def flag_column(column: dict[str, Any]) -> ColumnFlag | None:
     """The flag for one intake column row, or None when it is not sensitive.
 
-    The name gives a suggestion. Four keys on the row record a decision:
+    The name, or the profiled values, give a suggestion. Four keys on the row record a decision:
 
     - ``sensitivity``: ``RESTRICTED`` or ``CONFIDENTIAL`` marks the column
       whatever its name says. ``NOT_SENSITIVE`` removes a suggestion.
@@ -279,7 +291,7 @@ def flag_column(column: dict[str, Any]) -> ColumnFlag | None:
     reason = _text(column, "decision_reason")
     named = bool(decided_by and reason)
 
-    suggestion = classify_column(written)  # as written: camelCase splits before lower-casing
+    suggestion = suggested_type(column)  # the name as written: camelCase splits first
     marked = _enum_or_none(Sensitivity, stated)
     problem = ""
     if stated == NOT_SENSITIVE:

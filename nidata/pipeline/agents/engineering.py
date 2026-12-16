@@ -5,6 +5,7 @@ renders SQL for the target dialect from this output, so the same run can
 produce valid PostgreSQL or valid Databricks SQL.
 """
 
+import re
 from typing import Any
 
 from nidata.governance import flag_column
@@ -29,6 +30,7 @@ class SeniorDataEngineeringAgent:
             "layer_transforms": self._build_layer_transforms(transformations),
             "pipelines": self._build_pipeline_configs(),
             "lineage_chains": self._build_lineage(use_case, modeling),
+            "file_origins": self._build_file_origins(use_case),
             "semantic_views": self._build_semantic_views(modeling),
             "accuracy_metadata": {
                 "validation_approach": "Row count reconciliation + checksum",
@@ -135,6 +137,19 @@ class SeniorDataEngineeringAgent:
                 "target": "Gold Layer",
                 "cluster_type": "serverless",
             },
+        ]
+
+    def _build_file_origins(self, use_case: dict) -> list[dict]:
+        """Each uploaded file and the source tables read from it."""
+        return [
+            {
+                # Kept to characters that are safe in a diagram label.
+                "file": "file." + re.sub(r"[^A-Za-z0-9._ -]", "_", str(file["file_name"])),
+                "source": f"source.{str(table).lower()}",
+                "sha256": str(file["sha256"]),
+            }
+            for file in use_case.get("source_files", [])
+            for table in file.get("tables", [])
         ]
 
     def _build_lineage(self, use_case: dict, modeling: dict) -> list[dict]:

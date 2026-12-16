@@ -254,6 +254,14 @@ def quality_rule_present(intake: UseCaseIntake, today: date) -> list[str]:
     return [] if intake.data_quality_rules else ["No data quality rule is defined."]
 
 
+def source_files_documented(intake: UseCaseIntake, today: date) -> list[str]:
+    return [
+        f"{file.file_name} has no recorded supplier or received date."
+        for file in intake.source_files
+        if not (file.supplier and file.received_on)
+    ]
+
+
 CHECKS: dict[str, Check] = {
     check.__name__: check
     for check in (
@@ -273,6 +281,7 @@ CHECKS: dict[str, Check] = {
         primary_keys_defined,
         foreign_keys_documented,
         quality_rule_present,
+        source_files_documented,
     )
 }
 

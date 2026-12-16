@@ -10,7 +10,7 @@
 # Raise `version` whenever a table or column changes. Schema setup refuses to
 # run against a database at a different version unless told to recreate it.
 
-version: 2
+version: 3
 schema: nidata
 
 tables:
@@ -112,6 +112,23 @@ tables:
       - {name: resolved, type: BOOLEAN, nullable: false}
       - {name: resolved_at, type: STRING}
       - {name: resolution_notes, type: STRING}
+
+  - name: quarantine_item
+    description: >-
+      One row per restricted column left out of the design until somebody
+      decides on it. The record is stored whole, as the JSON document the
+      quarantine contract validates. The other columns are projections of it.
+    primary_key: [item_id]
+    columns:
+      - {name: item_id, type: STRING, nullable: false}
+      - {name: use_case_id, type: STRING, nullable: false}
+      - {name: table_name, type: STRING, nullable: false}
+      - {name: column_name, type: STRING, nullable: false}
+      - {name: status, type: STRING, nullable: false}
+      - {name: opened_on, type: DATE, nullable: false}
+      - {name: acknowledge_by, type: DATE, nullable: false}
+      - {name: resolve_by, type: DATE, nullable: false}
+      - {name: item_json, type: STRING, nullable: false}
 
   - name: reference_value
     description: Pick lists the wizard reads, such as units and roles.

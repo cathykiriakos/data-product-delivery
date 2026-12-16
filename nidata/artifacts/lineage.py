@@ -14,7 +14,8 @@ from dataclasses import dataclass
 from typing import Any
 
 LAYER_ORDER = ("source", "bronze", "silver", "gold")
-_NODE_TYPE = {"source": "SOURCE_TABLE"}  # every other layer is a target table
+# Every layer not named here is a target table.
+_NODE_TYPE = {"file": "SOURCE_FILE", "source": "SOURCE_TABLE"}
 
 
 @dataclass(frozen=True)
@@ -28,9 +29,16 @@ class LineageGraph:
 
 
 def build_graph(use_case_id: str, engineering: dict[str, Any]) -> LineageGraph:
-    """Nodes and edges from the engineering agent's lineage chains, deduplicated."""
+    """Nodes and edges from the engineering agent's lineage chains, deduplicated.
+
+    An uploaded file comes first, upstream of the source table read from it.
+    """
     nodes: dict[str, None] = {}
     edges: dict[tuple[str, str], None] = {}
+    for origin in engineering.get("file_origins", []):
+        nodes.setdefault(origin["file"])
+        nodes.setdefault(origin["source"])
+        edges.setdefault((origin["file"], origin["source"]))
     for chain in engineering["lineage_chains"]:
         hops = [chain[layer] for layer in LAYER_ORDER]
         for node in hops:

@@ -14,15 +14,19 @@ from typing import Any
 
 from pydantic import ValidationError
 
-from nidata.contracts import GapReport, UseCaseIntake
-from nidata.governance import ColumnFlag, SensitivityType, classify_column, flag_column
+from nidata.contracts import GapReport, QuarantineItem, UseCaseIntake
+from nidata.governance import ColumnFlag, SensitivityType, flag_column, suggested_type
 from nidata.governance.evaluate import evaluate
+from nidata.governance.quarantine import is_quarantined
 from nidata.governance.tiers import sandbox_expiry
 from nidata.persistence.port import Repository, UseCaseSummary
+from nidata.profiling import FileProfile, column_rows, file_record, profile_file, record_file
+from nidata.services import quarantine as quarantine_service
 
 Draft = dict[str, Any]
 
 COLLECTIONS = (
+    "source_files",
     "source_systems",
     "source_tables",
     "source_columns",
@@ -50,6 +54,8 @@ _LABELS = {
     "storage_estimate_gb": "Storage estimate",
     "agreements": "Data use agreement",
     "expiry": "end date",
+    "source_files": "Uploaded file",
+    "received_on": "date received",
     "reference": "reference",
 }
 
@@ -86,6 +92,7 @@ class Submission:
     intake: UseCaseIntake
     report: GapReport
     expires_on: date
+    quarantine: list[QuarantineItem]
 
 
 def new_draft(now: datetime) -> Draft:
@@ -182,6 +189,9 @@ def submit(repository: Repository | None, draft: Draft, today: date) -> Submissi
     Nothing in the gap report stops a submission. Only a draft the contract
     rejects, or a missing database, does. Submitting again keeps the first
     submission date, so an edit does not extend the Sandbox period.
+
+    A restricted column with no decision does not stop it either. The column
+    is left out of the design and gets a quarantine record.
     """
     repository = _require(repository)
     governance = {**(draft.get("governance") or {})}
@@ -189,7 +199,10 @@ def submit(repository: Repository | None, draft: Draft, today: date) -> Submissi
     intake = _validated({**draft, "governance": governance})
     repository.save_use_case(intake)
     return Submission(
-        intake, evaluate(intake, today), sandbox_expiry(intake.governance.submitted_on)
+        intake,
+        evaluate(intake, today),
+        sandbox_expiry(intake.governance.submitted_on),
+        quarantine_service.sync(repository, intake, today),
     )
 
 
@@ -239,8 +252,85 @@ def add_source_table(draft: Draft, system_name: str, table_name: str, columns_te
 
 
 def remove_source_table(draft: Draft, table_name: str) -> None:
+    """Remove a table, its columns, and the record of a file that held nothing else."""
     for collection in ("source_tables", "source_columns"):
         draft[collection] = [row for row in draft[collection] if row["table_name"] != table_name]
+    for file in draft.get("source_files", []):
+        file["tables"] = [name for name in file["tables"] if name != table_name]
+    draft["source_files"] = [file for file in draft.get("source_files", []) if file["tables"]]
+
+
+def columns_as_text(draft: Draft, table_name: str) -> str:
+    """A table's columns in the form ``columns_from_text`` reads."""
+    lines = []
+    for row in draft["source_columns"]:
+        if row["table_name"] != table_name:
+            continue
+        words = [row["column_name"], str(row.get("data_type") or "VARCHAR")]
+        words += [word for word, marker in _KEY_WORDS.items() if word != "pk" and row.get(marker)]
+        lines.append(", ".join(words))
+    return "\n".join(lines)
+
+
+def update_source_columns(draft: Draft, table_name: str, columns_text: str) -> int:
+    """Replace a table's columns with the edited text. Returns the number of columns.
+
+    A column whose name is unchanged keeps what else is recorded on it: its
+    profile and any decision.
+    """
+    rows = draft["source_columns"]
+    known = {row["column_name"]: row for row in rows if row["table_name"] == table_name}
+    edited = columns_from_text(table_name, columns_text)
+    merged = []
+    for row in edited:
+        kept = {
+            key: value
+            for key, value in known.get(row["column_name"], {}).items()
+            if key not in _KEY_WORDS.values()
+        }
+        merged.append({**kept, **row})
+    draft["source_columns"] = [row for row in rows if row["table_name"] != table_name] + merged
+    return len(merged)
+
+
+# --- uploaded files ---------------------------------------------------------------------
+
+
+def add_profiled_file(
+    draft: Draft,
+    file_name: str,
+    data: bytes,
+    today: date,
+    supplier: str = "",
+    received_on: str = "",
+    agreement_reference: str = "",
+) -> FileProfile:
+    """Profile an uploaded file and pre-fill the draft from it.
+
+    Each table in the file becomes a source table with a column row per
+    column, replacing a table of the same name. The file is recorded once per
+    checksum. Nothing of the file's content is kept. Raises ``ProfileError``.
+    """
+    profile = profile_file(file_name, data)
+    record_file(draft, file_record(profile, today, supplier, received_on, agreement_reference))
+    system_name = supplier.strip() or profile.file_name
+    for table in profile.tables:
+        for collection in ("source_tables", "source_columns"):
+            draft[collection] = [
+                row for row in draft[collection] if row["table_name"] != table.table_name
+            ]
+        draft["source_tables"].append(
+            {
+                "table_name": table.table_name,
+                "schema_name": system_name,
+                "source_file": profile.file_name,
+                "row_count": table.row_count,
+            }
+        )
+    if system_name not in {s.get("system_name") for s in draft["source_systems"]}:
+        draft["source_systems"].append({"system_name": system_name})
+    draft["source_columns"].extend(column_rows(profile))
+    return profile
 
 
 # --- column decisions -------------------------------------------------------------------
@@ -263,7 +353,7 @@ def sensitive_candidates(draft: Draft) -> list[Candidate]:
     """Columns whose name suggests a sensitive type, or that carry a recorded decision."""
     candidates = []
     for row in draft["source_columns"]:
-        suggestion = classify_column(str(row.get("column_name") or ""))
+        suggestion = suggested_type(row)
         if suggestion is not None or row.get("sensitivity") or row.get("masking_strategy"):
             candidates.append(Candidate(row, suggestion, flag_column(row)))
     return candidates
@@ -296,3 +386,51 @@ def recorded_decision(row: dict[str, Any]) -> str:
     if row.get("sensitivity") == "NOT_SENSITIVE":
         return "NOT_SENSITIVE"
     return str(row.get("masking_strategy") or "")
+
+
+# --- quarantined columns -------------------------------------------------------------------
+
+
+class DecisionRejected(ValueError):
+    """The decision does not take the column out of quarantine. The message says why."""
+
+
+def resolve_quarantined(
+    repository: Repository | None,
+    use_case_id: str,
+    item_id: str,
+    decision: str,
+    decided_by: str,
+    reason: str,
+    today: date,
+) -> QuarantineItem:
+    """Record a decision on a quarantined column of a stored use case.
+
+    The decision is written to the intake, so the next run applies it, and the
+    quarantine record closes. Every such decision needs a name and a reason.
+    Raises ``DecisionRejected``, ``QuarantineItemNotFound`` or ``UseCaseNotFound``.
+    """
+    repository = _require(repository)
+    item = quarantine_service.find(repository, use_case_id, item_id)
+    if not (decision and decided_by.strip() and reason.strip()):
+        raise DecisionRejected("A decision on a quarantined column needs a name and a reason.")
+    draft = load_draft(repository, use_case_id)
+    row = next(
+        (
+            row
+            for row in draft["source_columns"]
+            if str(row.get("table_name") or "").lower() == item.table_name
+            and str(row.get("column_name") or "").strip().lower() == item.column_name
+        ),
+        None,
+    )
+    if row is not None:
+        record_decision(row, decision, decided_by, reason)
+        flag = flag_column(row)
+        if is_quarantined(flag):
+            raise DecisionRejected(flag.problem or "That decision leaves the column undecided.")
+    intake = _validated(draft)
+    repository.save_use_case(intake)
+    quarantine_service.sync(repository, intake, today)
+    return quarantine_service.find(repository, use_case_id, item_id)
+

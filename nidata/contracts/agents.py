@@ -213,6 +213,14 @@ class LineageChain(Part):
     type: str
 
 
+class FileOrigin(Part):
+    """An uploaded file and the source table read from it."""
+
+    file: str  # "file.<name>"
+    source: str  # "source.<table>"
+    sha256: str
+
+
 class SemanticJoin(Part):
     dimension: str
     key: str
@@ -239,12 +247,13 @@ class ValidityMetadata(Part):
 
 
 class SeniorDataEngineeringOutput(Contract):
-    contract_version = "3.0.0"
+    contract_version = "3.1.0"
 
     sensitive_columns: list[SensitiveColumn]
     layer_transforms: LayerTransforms
     pipelines: list[Pipeline]
     lineage_chains: list[LineageChain]
+    file_origins: list[FileOrigin] = Field(default_factory=list)
     semantic_views: list[SemanticView]
     accuracy_metadata: AccuracyMetadata
     validity_metadata: ValidityMetadata

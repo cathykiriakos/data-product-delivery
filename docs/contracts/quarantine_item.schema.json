@@ -1,0 +1,194 @@
+{
+  "$defs": {
+    "Notice": {
+      "additionalProperties": false,
+      "description": "One message the platform addressed to people about a quarantined column.",
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/NoticeKind"
+        },
+        "message": {
+          "title": "Message",
+          "type": "string"
+        },
+        "recipients": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Recipients",
+          "type": "array"
+        },
+        "sent_on": {
+          "format": "date",
+          "title": "Sent On",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "sent_on",
+        "recipients",
+        "message"
+      ],
+      "title": "Notice",
+      "type": "object"
+    },
+    "NoticeKind": {
+      "enum": [
+        "OPENED",
+        "ACKNOWLEDGEMENT_OVERDUE",
+        "RESOLUTION_OVERDUE",
+        "RESOLVED"
+      ],
+      "title": "NoticeKind",
+      "type": "string"
+    },
+    "QuarantineStatus": {
+      "enum": [
+        "OPEN",
+        "ACKNOWLEDGED",
+        "RESOLVED"
+      ],
+      "title": "QuarantineStatus",
+      "type": "string"
+    },
+    "Resolution": {
+      "enum": [
+        "MASKED",
+        "KEPT_IN_CLEAR",
+        "LEFT_OUT",
+        "NOT_SENSITIVE",
+        "REMOVED_FROM_SOURCE"
+      ],
+      "title": "Resolution",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "acknowledge_by": {
+      "format": "date",
+      "title": "Acknowledge By",
+      "type": "string"
+    },
+    "acknowledged_by": {
+      "default": "",
+      "title": "Acknowledged By",
+      "type": "string"
+    },
+    "acknowledged_on": {
+      "anyOf": [
+        {
+          "format": "date",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Acknowledged On"
+    },
+    "applied_in_run": {
+      "default": "",
+      "description": "The first completed run that used the intake after the decision.",
+      "title": "Applied In Run",
+      "type": "string"
+    },
+    "column_name": {
+      "title": "Column Name",
+      "type": "string"
+    },
+    "item_id": {
+      "minLength": 1,
+      "title": "Item Id",
+      "type": "string"
+    },
+    "notices": {
+      "items": {
+        "$ref": "#/$defs/Notice"
+      },
+      "title": "Notices",
+      "type": "array"
+    },
+    "opened_on": {
+      "format": "date",
+      "title": "Opened On",
+      "type": "string"
+    },
+    "reason": {
+      "title": "Reason",
+      "type": "string"
+    },
+    "resolution": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Resolution"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "resolution_note": {
+      "default": "",
+      "title": "Resolution Note",
+      "type": "string"
+    },
+    "resolve_by": {
+      "format": "date",
+      "title": "Resolve By",
+      "type": "string"
+    },
+    "resolved_by": {
+      "default": "",
+      "title": "Resolved By",
+      "type": "string"
+    },
+    "resolved_on": {
+      "anyOf": [
+        {
+          "format": "date",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Resolved On"
+    },
+    "sensitivity_type": {
+      "title": "Sensitivity Type",
+      "type": "string"
+    },
+    "status": {
+      "$ref": "#/$defs/QuarantineStatus",
+      "default": "OPEN"
+    },
+    "table_name": {
+      "title": "Table Name",
+      "type": "string"
+    },
+    "use_case_id": {
+      "minLength": 1,
+      "title": "Use Case Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "item_id",
+    "use_case_id",
+    "table_name",
+    "column_name",
+    "sensitivity_type",
+    "reason",
+    "opened_on",
+    "acknowledge_by",
+    "resolve_by"
+  ],
+  "title": "QuarantineItem",
+  "type": "object",
+  "x-contract-version": "1.0.0"
+}

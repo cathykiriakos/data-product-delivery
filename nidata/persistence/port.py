@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 from datetime import date
 from typing import Any, Protocol, runtime_checkable
 
-from nidata.contracts import UseCaseIntake
+from nidata.contracts import QuarantineItem, UseCaseIntake
 
 
 class UseCaseNotFound(LookupError):
@@ -67,7 +67,7 @@ class RunSnapshot:
 
 @runtime_checkable
 class Repository(Protocol):
-    """Storage for use cases, runs, feedback and reference lists."""
+    """Storage for use cases, runs, feedback, quarantine records and reference lists."""
 
     # --- schema ------------------------------------------------------------
     def apply_schema(self, recreate: bool = False) -> None:
@@ -99,6 +99,13 @@ class Repository(Protocol):
 
     def load_feedback(self, use_case_id: str) -> list[dict[str, Any]]:
         """Feedback for a use case, oldest first."""
+
+    # --- quarantine ------------------------------------------------------------
+    def save_quarantine(self, items: list[QuarantineItem]) -> None:
+        """Record each item, replacing one with the same ``item_id``."""
+
+    def list_quarantine(self, use_case_id: str | None = None) -> list[QuarantineItem]:
+        """Quarantine records, of one use case or of all, earliest decision date first."""
 
     # --- reference lists -------------------------------------------------------
     def replace_reference_list(self, list_name: str, values: list[ReferenceValue]) -> None:
