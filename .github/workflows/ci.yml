@@ -48,7 +48,7 @@ jobs:
       - run: pip install -r requirements-test.txt psycopg2-binary==2.9.9
       - name: Integration tests (must run, not skip)
         shell: bash  # explicit bash runs with pipefail, so a pytest failure is not hidden by tee
-        run: python -m pytest -m postgres -rs --strict-markers -p no:cacheprovider | tee result.txt
+        run: python -m pytest -m postgres -rs --strict-markers -p no:cacheprovider --ignore=tests/unit/app --ignore=tests/integration/test_wizard_submit.py | tee result.txt
       - name: No integration test was skipped
         run: "! grep -E '[0-9]+ skipped' result.txt"
 

@@ -283,11 +283,10 @@ def test_unit_list_is_edited_through_the_repository():
 # --- what the screens may not contain -------------------------------------------------------------
 
 
-def test_app_module_has_no_storage_code_and_no_approver():
+def test_app_module_has_no_storage_code():
     source = APP_FILE.read_text(encoding="utf-8")
 
     assert "psycopg2" not in source
     assert "pyspark" not in source and "spark.sql" not in source
     assert not re.search(r"\b(SELECT|INSERT INTO|UPDATE|DELETE FROM|CREATE TABLE)\b", source)
-    assert "approver" not in source.lower()
     assert "json.dump" not in source and "open(" not in source

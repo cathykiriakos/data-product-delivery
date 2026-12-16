@@ -188,6 +188,7 @@ _BY_CODE = {entry.code: entry for entry in SENSITIVITY_TYPES}
 def _tokens(column_name: str) -> list[str]:
     """Lower-case name tokens. Splits on punctuation and on camelCase."""
     spaced = re.sub(r"([a-z0-9])([A-Z])", r"\1 \2", column_name)
+    spaced = re.sub(r"([A-Z])([A-Z][a-z])", r"\1 \2", spaced)  # SSNValue -> SSN Value
     return [token for token in re.split(r"[^a-z0-9]+", spaced.lower()) if token]
 
 
@@ -269,15 +270,16 @@ def flag_column(column: dict[str, Any]) -> ColumnFlag | None:
     from its name gets the default masking for its type. A column the owner
     marked restricted, and any government identifier, is left out.
     """
-    name = _text(column, "column_name").lower()
-    if not name:
+    written = _text(column, "column_name")
+    if not written:
         return None
+    name = written.lower()
     stated = _text(column, "sensitivity").upper()
     decided_by = _text(column, "decision_by")
     reason = _text(column, "decision_reason")
     named = bool(decided_by and reason)
 
-    suggestion = classify_column(name)
+    suggestion = classify_column(written)  # as written: camelCase splits before lower-casing
     marked = _enum_or_none(Sensitivity, stated)
     problem = ""
     if stated == NOT_SENSITIVE:

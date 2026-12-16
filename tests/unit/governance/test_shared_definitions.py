@@ -45,6 +45,17 @@ def test_name_gives_a_suggested_flag():
     assert flag.decided is False  # a default, not a choice
 
 
+@pytest.mark.parametrize(
+    ("written", "code"),
+    [("dateOfBirth", "DATE_OF_BIRTH"), ("studentId", "STUDENT_ID"), ("SSNValue", "GOVERNMENT_ID")],
+)
+def test_a_camel_case_name_is_flagged_like_its_snake_case_form(written, code):
+    flag = flag_column({"column_name": written})
+
+    assert flag is not None, written
+    assert (flag.column_name, flag.code) == (written.lower(), code)
+
+
 def test_ordinary_column_has_no_flag():
     assert flag_column({"column_name": "course_code"}) is None
     assert flag_column({"column_name": ""}) is None
