@@ -23,7 +23,7 @@ from typing import Dict, List, Optional
 
 import _bootstrap  # noqa: F401  (makes nidata importable from a checkout)
 
-from nidata.pipeline import DELIVERY_AGENTS, iter_pipeline
+from nidata.pipeline import DELIVERY_AGENTS
 from nidata.pipeline.events import (
     AgentFailed,
     AgentFinished,
@@ -31,8 +31,9 @@ from nidata.pipeline.events import (
     ArtifactsWritten,
     PipelineFinished,
 )
-from nidata.persistence import open_repository, stored_use_case
+from nidata.persistence import UseCaseNotFound, open_repository
 from nidata.pipeline.feedback import FeedbackLoop, FileFeedbackStore
+from nidata.services.runs import run_stored
 
 try:
     from graph_explorer import render_graph_explorer
@@ -311,81 +312,47 @@ def _render_pipeline_status(use_case_id: str, uc_dir: str):
 
 
 def _render_pipeline_launcher(config: Optional[Dict], output_dir: str):
-    """Render a pipeline launcher for running the delivery pipeline."""
+    """Pick a stored use case and run the delivery pipeline on it."""
     st.markdown("---")
-    st.markdown("### Launch Multi-Agent Delivery Pipeline")
+    st.markdown("### Generate a design")
 
     repository = open_repository(config, os.environ)
-    db_use_cases = [s.use_case_id for s in repository.list_use_cases()] if repository else []
+    if repository is None:
+        st.info(
+            "No database is configured, so there is no stored project to run. "
+            "From a terminal, run multi_agent_delivery.py with --use-case-file."
+        )
+        return
+    stored = [summary.use_case_id for summary in repository.list_use_cases()]
+    if not stored:
+        st.info("No project is stored yet. Submit one from Project intake first.")
+        return
 
     col1, col2 = st.columns([2, 1])
     with col1:
-        if db_use_cases:
-            use_case_id = st.selectbox("Select Use Case from Database", options=db_use_cases)
-        else:
-            use_case_id = st.text_input("Use Case ID", placeholder="UC-CR-2026-001")
+        use_case_id = st.selectbox("Project", options=stored)
     with col2:
         platform = st.selectbox("Platform", ["postgres", "databricks"])
 
-    launch_clicked = st.button("Launch Pipeline", type="primary")
-
-    if launch_clicked and use_case_id:
-        # Load real use case data from DB (or fall back to minimal stub)
-        use_case_data: Dict = {}
-        if repository is not None:
-            with st.spinner(f"Loading use case {use_case_id} from database..."):
-                loaded = stored_use_case(repository, use_case_id)
-            if loaded:
-                use_case_data = loaded
-                row_counts = {k: len(v) for k, v in use_case_data.items() if isinstance(v, list)}
-                st.success(f"Loaded use case data: {row_counts}")
-            else:
-                st.warning(f"Use case {use_case_id} not found in DB — running with minimal stub")
-
-        if not use_case_data:
-            use_case_data = {
-                "use_case_id": use_case_id,
-                "use_case_name": use_case_id,
-                "description": "",
-                "source_systems": [],
-                "source_tables": [],
-                "source_columns": [],
-                "target_tables": [],
-                "functional_requirements": [],
-                "nonfunctional_requirements": [],
-                "data_quality_rules": [],
-                "transformation_rules": [],
-                "stakeholders": [],
-            }
-
+    if st.button("Generate", type="primary"):
         st.markdown("---")
-        run_pipeline_with_progress(
-            use_case_id, use_case_data, platform, output_dir, config, repository
-        )
+        run_pipeline_with_progress(repository, use_case_id, platform, output_dir, config)
 
 
 def run_pipeline_with_progress(
+    repository,
     use_case_id: str,
-    use_case_data: Dict,
     platform: str,
     output_dir: str,
     config: Optional[Dict],
-    repository=None,
 ):
-    """Run the delivery pipeline and render each event as it arrives.
+    """Run the pipeline on a stored use case and render each event as it arrives.
 
-    With a repository, the run and its feedback are recorded there.
+    The run and its feedback are recorded in the repository.
     """
     status_widgets: Dict[str, object] = {}
     try:
-        for event in iter_pipeline(
-            use_case_id,
-            use_case_data,
-            platform=platform,
-            output_dir=output_dir,
-            config=config or {},
-            repository=repository,
-        ):
+        for event in run_stored(repository, use_case_id, platform, output_dir, config):
             if isinstance(event, AgentStarted):
                 status_widgets[event.name] = st.status(f"{event.display}...", expanded=False)
             elif isinstance(event, AgentFinished):
@@ -406,6 +373,8 @@ def run_pipeline_with_progress(
                     )
                 else:
                     st.error(f"Pipeline failed: {event.result.state.errors}")
+    except UseCaseNotFound as error:
+        st.error(str(error))
     except Exception as e:
         st.error(f"Pipeline execution failed: {e}")
 

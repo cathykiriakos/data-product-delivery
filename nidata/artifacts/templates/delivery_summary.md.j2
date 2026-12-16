@@ -66,11 +66,15 @@
 > {{ disclaimer }}
 
 {% if engineering.sensitive_columns %}
-| Table | Column | Suggested type | Sensitivity | Masking |
-|-------|--------|----------------|-------------|---------|
+| Table | Column | Suggested type | Sensitivity | Treatment | Decided by |
+|-------|--------|----------------|-------------|-----------|------------|
 {% for column in engineering.sensitive_columns %}
-| {{ column.table_name }} | {{ column.column_name }} | {{ column.label }} | {{ column.sensitivity }} | {{ column.strategy }} |
+| {{ column.table_name }} | {{ column.column_name }} | {{ column.label }} | {{ column.sensitivity }} | {{ column.strategy }} | {{ (column.decided_by or "Recorded at intake") if column.decided else "No decision yet: default applied" }} |
 {% endfor %}
+
+REMOVE means the column is left out of every generated table. KEEP means it is shown in clear
+because a named person recorded that decision. A treatment with no decision is a default the
+platform applied, and it blocks promotion for a restricted column until someone decides.
 {% else %}
 No column name matched a sensitivity type.
 {% endif %}

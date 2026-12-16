@@ -15,7 +15,9 @@ from typing import Any
 DISCLAIMER = (
     "Sensitivity flags are suggestions based on column names. They are not a determination "
     "under FERPA or any other rule, and a column without a flag has not been cleared. "
-    "Confirm the classification of each source with the data owner and the privacy office."
+    "Masking a column lowers risk and does not make the data de-identified. "
+    "Confirm the classification of each source with the office that manages it and the "
+    "privacy office."
 )
 
 
@@ -25,11 +27,20 @@ class Sensitivity(StrEnum):
 
 
 class MaskStrategy(StrEnum):
+    """What the generated design does with a flagged column."""
+
     HASH = "HASH"  # one-way hash, still joinable
     REDACT = "REDACT"  # replaced with a fixed marker
     YEAR_ONLY = "YEAR_ONLY"  # a date reduced to its year
     LAST4 = "LAST4"  # all but the last four characters hidden
-    NONE = "NONE"  # left unmasked: no strategy has been chosen
+    REMOVE = "REMOVE"  # left out of every generated table and view
+    KEEP = "KEEP"  # shown in clear, on a named person's recorded decision
+
+
+# The strategies that replace a value with an expression in a masked view.
+MASKING = frozenset(
+    {MaskStrategy.HASH, MaskStrategy.REDACT, MaskStrategy.YEAR_ONLY, MaskStrategy.LAST4}
+)
 
 
 @dataclass(frozen=True)
@@ -53,7 +64,7 @@ SENSITIVITY_TYPES: tuple[SensitivityType, ...] = (
         "GOVERNMENT_ID",
         "Government identifier",
         Sensitivity.RESTRICTED,
-        MaskStrategy.HASH,
+        MaskStrategy.REMOVE,
         _phrases("ssn", "social_security", "tax_id", "tin", "itin", "passport", "visa_number"),
     ),
     SensitivityType(
@@ -177,6 +188,7 @@ _BY_CODE = {entry.code: entry for entry in SENSITIVITY_TYPES}
 def _tokens(column_name: str) -> list[str]:
     """Lower-case name tokens. Splits on punctuation and on camelCase."""
     spaced = re.sub(r"([a-z0-9])([A-Z])", r"\1 \2", column_name)
+    spaced = re.sub(r"([A-Z])([A-Z][a-z])", r"\1 \2", spaced)  # SSNValue -> SSN Value
     return [token for token in re.split(r"[^a-z0-9]+", spaced.lower()) if token]
 
 
@@ -199,18 +211,27 @@ def sensitivity_type(code: str) -> SensitivityType:
     return _BY_CODE[code]
 
 
-# --- one column, with what its owner said about it -----------------------------
+# --- one column, with the decision recorded for it ------------------------------
 
 OWNER_MARKED = "OWNER_MARKED"
-CLEARED = "CLEARED"
+NOT_SENSITIVE = "NOT_SENSITIVE"
 
 SUGGESTED = "suggested"
 OWNER = "owner"
 
+# A hash without a secret key can be reversed for a short identifier by trying
+# every value, and the last four digits of one are still sensitive.
+_UNSAFE_FOR_GOVERNMENT_ID = frozenset({MaskStrategy.HASH, MaskStrategy.LAST4})
+
 
 @dataclass(frozen=True)
 class ColumnFlag:
-    """The sensitivity of one intake column, after the owner's overrides."""
+    """The sensitivity of one intake column and what the design does with it.
+
+    ``strategy`` is always safe to apply. When ``decided`` is false it is the
+    fail-closed default, not something a person chose, and ``problem`` says why
+    a stated decision was not accepted, if one was stated.
+    """
 
     column_name: str
     code: str
@@ -218,6 +239,10 @@ class ColumnFlag:
     sensitivity: Sensitivity
     strategy: MaskStrategy
     source: str  # "suggested" from the name, or "owner" when the owner marked it
+    decided: bool
+    decided_by: str = ""
+    reason: str = ""
+    problem: str = ""
 
 
 def _enum_or_none(enum: type[StrEnum], value: Any) -> Any:
@@ -225,36 +250,80 @@ def _enum_or_none(enum: type[StrEnum], value: Any) -> Any:
     return enum(text) if text in enum.__members__ else None
 
 
+def _text(column: dict[str, Any], key: str) -> str:
+    return str(column.get(key) or "").strip()
+
+
 def flag_column(column: dict[str, Any]) -> ColumnFlag | None:
     """The flag for one intake column row, or None when it is not sensitive.
 
-    The name gives a suggestion. The owner can override it on the row:
+    The name gives a suggestion. Four keys on the row record a decision:
 
     - ``sensitivity``: ``RESTRICTED`` or ``CONFIDENTIAL`` marks the column
-      whatever its name says. ``CLEARED`` removes a suggestion.
-    - ``masking_strategy``: one of the ``MaskStrategy`` values, replacing the
-      default for the type.
+      whatever its name says. ``NOT_SENSITIVE`` removes a suggestion.
+    - ``masking_strategy``: one of the ``MaskStrategy`` values.
+    - ``decision_by`` and ``decision_reason``: who decided and why. Both are
+      needed to keep a column in clear, and to mark a column not sensitive
+      when its name suggests a restricted type.
 
-    A column the owner marks that matches no type has no default strategy, so
-    it carries ``NONE`` until one is chosen.
+    Until a decision is recorded the design fails closed. A column flagged
+    from its name gets the default masking for its type. A column the owner
+    marked restricted, and any government identifier, is left out.
     """
-    name = str(column.get("column_name") or "").lower()
-    stated = str(column.get("sensitivity") or "").strip().upper()
-    if not name or stated == CLEARED:
+    written = _text(column, "column_name")
+    if not written:
         return None
+    name = written.lower()
+    stated = _text(column, "sensitivity").upper()
+    decided_by = _text(column, "decision_by")
+    reason = _text(column, "decision_reason")
+    named = bool(decided_by and reason)
 
-    suggestion = classify_column(name)
+    suggestion = classify_column(written)  # as written: camelCase splits before lower-casing
     marked = _enum_or_none(Sensitivity, stated)
+    problem = ""
+    if stated == NOT_SENSITIVE:
+        suggests_restricted = (
+            suggestion is not None and suggestion.sensitivity is Sensitivity.RESTRICTED
+        )
+        if not suggests_restricted or named:
+            return None
+        problem = "Marking this column not sensitive needs a name and a reason."
     if suggestion is None and marked is None:
         return None
 
+    code = suggestion.code if suggestion else OWNER_MARKED
     chosen = _enum_or_none(MaskStrategy, column.get("masking_strategy"))
-    default = suggestion.strategy if suggestion else MaskStrategy.NONE
+    if chosen is MaskStrategy.KEEP and not named:
+        problem = "Keeping this column in clear needs a name and a reason."
+    elif code == "GOVERNMENT_ID" and chosen in _UNSAFE_FOR_GOVERNMENT_ID:
+        problem = (
+            "A government identifier cannot be hashed or shortened. "
+            "Remove it, redact it, or keep it with a named decision."
+        )
+    decided = chosen is not None and not problem
+
+    if decided:
+        strategy = chosen
+    elif marked is Sensitivity.RESTRICTED:
+        strategy = MaskStrategy.REMOVE
+    else:
+        strategy = suggestion.strategy if suggestion else MaskStrategy.REDACT
     return ColumnFlag(
         column_name=name,
-        code=suggestion.code if suggestion else OWNER_MARKED,
+        code=code,
         label=suggestion.label if suggestion else "Marked by the data owner",
         sensitivity=marked or suggestion.sensitivity,
-        strategy=chosen or default,
+        strategy=strategy,
         source=OWNER if marked else SUGGESTED,
+        decided=decided,
+        decided_by=decided_by if decided else "",
+        reason=reason if decided else "",
+        problem=problem,
     )
+
+
+def is_removed(column: dict[str, Any]) -> bool:
+    """True when the design leaves this column out."""
+    flag = flag_column(column)
+    return flag is not None and flag.strategy is MaskStrategy.REMOVE

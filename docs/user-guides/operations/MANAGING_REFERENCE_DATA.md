@@ -3,7 +3,7 @@
 > **Out of date since slice U6.** The `ref_*` tables and the migration script this guide
 > describes no longer exist. Pick lists now live in one table, `nidata.reference_value`, and are
 > seeded from `reference_data` in `docker/config/config.yaml` when a list is empty. To change a
-> list before first start, edit that file. The admin screen in the wizard is rebuilt in slice U7,
+> list before first start, edit that file. After first start, edit the unit list on the Units screen of the web app,
 > and this guide is rewritten with it.
 
 This guide explains how to manage reference data in the NiData platform, with a focus on customizing business domains and other configurable values.

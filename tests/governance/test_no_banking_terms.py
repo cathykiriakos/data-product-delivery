@@ -50,7 +50,6 @@ PERMANENT = (
 
 # Paths a later slice removes or rewrites: prefix -> the slice that clears it.
 PENDING = {
-    "docker/app/streamlit_app.py": "U7",  # the approver checkbox in the wizard
     "README.md": "U8",
     "SOLUTION_ARCHITECTURE.md": "U8",
     "docs/user-guides/": "U8",

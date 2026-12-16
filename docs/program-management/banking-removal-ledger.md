@@ -20,7 +20,7 @@ Line numbers are from the initial import and will drift. The file path is the st
 | BL08 | `docker/docker/schema.sql` | `use_case_implementation.governance_approval_status`, `governance_approver`, `governance_approval_date` | U6 | removed |
 | BL09 | `docker/docker/schema.sql`, `databricks/sql/02_seed_reference_data.sql` | `IN_REVIEW` and `APPROVED` lifecycle statuses, `requires_approval` Removed from the PostgreSQL schema in U6. Databricks seeds remain for U9. | U6, U9 | open |
 | BL10 | `docker/config/config.yaml`, `config.prod.yaml`, `databricks/config/` | Seven-year audit retention defaults, `use_case_approved` notification Removed from `docker/config` in U5. `databricks/config` remains for U9. | U5, U9 | open |
-| BL11 | `docker/app/streamlit_app.py` | `is_approver` checkbox, "Stakeholders & Approvals" step, completion copy promising approver notification | U7 | open |
+| BL11 | `docker/app/streamlit_app.py` | `is_approver` checkbox, "Stakeholders & Approvals" step, completion copy promising approver notification | U7 | done in U7 |
 | BL12 | `docs/INTAKE_GATE_IMPLEMENTATION_PLAN.md`, `docs/INTAKE_GATE_CONFIGURATION_GUIDE.md` | Documents for the unwired gate | U5 | removed |
 | BL13 | `docker/output/UC-CR-2026-001/`, `docker/artifacts/UC-CR-2026-001/`, `output/UC-2026-001/` | Credit-risk demo artifacts, partly hand-authored | U8 | open |
 | BL14 | `databricks/volumes/app_data/test_data/` | Credit-risk seed data. Used by the characterization fixture until U8. | U8 | open |
@@ -30,7 +30,7 @@ Line numbers are from the initial import and will drift. The file path is the st
 
 | ID | Location | Item | Slice | Status |
 |---|---|---|---|---|
-| BL20 | Wizard, config, schema | Business Owner, Technical Owner, Business Domain, Business Unit, business justification | U5, U7 | open |
+| BL20 | Wizard, config, schema | Business Owner, Technical Owner, Business Domain, Business Unit, business justification | U5, U7 | done in U7 |
 | BL21 | `docker/config/config.yaml` | Stakeholder roles `Data Steward`, `Approver`, `Executive Sponsor` | U5 | renamed |
 | BL22 | `docker/app/multi_agent_delivery.py` | Enterprise RBAC role names The architect agent's role descriptions were reworded in U4. The role names themselves are still enterprise ones. | U5 | open |
 | BL23 | `nidata/pipeline/agents/review.py`, `nidata/artifacts/templates/` | `audit_status`, `audit_findings`, "Agent Audit". It is an internal quality review. Renamed to `review_status` and `review_findings`. The wording in `nidata/pipeline/prompts/review_summary.txt` is still open. | U4 | renamed |

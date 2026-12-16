@@ -7,6 +7,9 @@
           "title": "Check",
           "type": "string"
         },
+        "group": {
+          "$ref": "#/$defs/Group"
+        },
         "guidance": {
           "title": "Guidance",
           "type": "string"
@@ -25,6 +28,7 @@
       },
       "required": [
         "check",
+        "group",
         "severity",
         "title",
         "issue",
@@ -32,6 +36,15 @@
       ],
       "title": "Gap",
       "type": "object"
+    },
+    "Group": {
+      "description": "Which part of the review page a gap belongs on.",
+      "enum": [
+        "ethics_and_privacy",
+        "data_design"
+      ],
+      "title": "Group",
+      "type": "string"
     },
     "Severity": {
       "enum": [
@@ -52,7 +65,7 @@
     }
   },
   "additionalProperties": false,
-  "description": "What a policy check found. ``ready_for_promotion`` is false if anything blocks.",
+  "description": "What a policy check found.\n\n``ready_for_promotion`` means no blocking gap was recorded on the date\nshown. It is not a clearance and does not mean the data may be shared.",
   "properties": {
     "evaluated_on": {
       "format": "date",
@@ -92,5 +105,5 @@
   ],
   "title": "GapReport",
   "type": "object",
-  "x-contract-version": "1.0.0"
+  "x-contract-version": "2.0.0"
 }

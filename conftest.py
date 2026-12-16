@@ -155,6 +155,8 @@ def governed_use_case(student_use_case) -> dict:
         if column["column_name"] in {"student_id", "enrollment_id", "response_id"}:
             is_key = column["column_name"] != "student_id" or column["table_name"] == "students"
             column["is_primary_key" if is_key else "is_foreign_key"] = "true"
+        if column["column_name"] in {"cumulative_gpa", "final_grade"}:
+            column["masking_strategy"] = "REDACT"  # the decision a restricted column needs
     student_use_case["governance"] = {
         "tier": "sandbox",
         "submitted_on": "2026-12-01",
@@ -171,6 +173,9 @@ def governed_use_case(student_use_case) -> dict:
         "deidentification_level": "coded",
         "data_subjects": ["students"],
         "contains_education_records": "yes",
+        "education_records_basis": "studies_exception",
+        "education_records_confirmed_by": "Office of the Registrar",
+        "from_covered_component": "no",
         "ethics": {
             "human_subjects": "yes",
             "irb_protocol": "IRB24-0917",

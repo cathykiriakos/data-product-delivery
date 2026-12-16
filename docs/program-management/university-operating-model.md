@@ -2,7 +2,7 @@
 
 This document records how the platform's governance is meant to work for a university, and which frameworks from `Data_Program_Management_Resources` it adopts, lightens or drops. It is the reference for slices U5, U7, U11 and U14 in the refactor plan.
 
-Status on 2026-12-14: the sensitivity types (U4) and the policy check with its intake fields (U5) are implemented. The wizard (U7), promotion and expiry (U11), and file provenance (U14) are not. `CLAUDE.md` describes what the code does today.
+Status on 2026-12-15: the sensitivity types (U4), the policy check with its intake fields (U5) and the wizard that collects them and shows the gap report (U7) are implemented. An undecided restricted column is masked in, or left out of, every generated design (ADR 0006). Promotion and expiry (U11) are not built yet. The policy wording was reviewed by model personas of an IRB administrator and a privacy officer, not by those offices.
 
 ## Principles
 
@@ -28,7 +28,7 @@ A fellow cannot submit without a sponsor. No other role has a prerequisite.
 | Tier | Meaning | How it is reached |
 |---|---|---|
 | Sandbox | Default. Expires 90 days after submission unless renewed. | Submitting the intake |
-| Managed | The owner has attested that the promotion checks pass. No expiry. Marked shareable. | Owner promotes, pre-flight passes |
+| Managed | The responsible person has attested that the promotion checks pass. No expiry. It means the recorded facts were complete on that date. It does not mean the data may be shared. | Owner promotes, pre-flight passes |
 | Governed, Institutional | Reserved for stewarded and officially reported data. | Not implemented |
 
 A Managed use case returns to Sandbox when an IRB expiry or an agreement expiry passes. The tier is computed from current dates whenever the use case is loaded, so a lapse needs no scheduler.

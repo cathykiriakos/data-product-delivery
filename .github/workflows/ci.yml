@@ -14,6 +14,8 @@ jobs:
           python-version: "3.11"
       - run: pip install -r requirements-test.txt
       - run: ruff check .
+      # docker/ is excluded from the lint. The rewritten wizard is linted by name.
+      - run: ruff check docker/app/streamlit_app.py
       - run: python -m nidata.contracts.export --check
       - run: python -m nidata.persistence.render --check
       - run: python -m pytest
@@ -46,8 +48,43 @@ jobs:
       - run: pip install -r requirements-test.txt psycopg2-binary==2.9.9
       - name: Integration tests (must run, not skip)
         shell: bash  # explicit bash runs with pipefail, so a pytest failure is not hidden by tee
-        run: python -m pytest -m postgres -rs --strict-markers -p no:cacheprovider | tee result.txt
+        run: python -m pytest -m postgres -rs --strict-markers -p no:cacheprovider --ignore=tests/unit/app --ignore=tests/integration/test_wizard_submit.py | tee result.txt
       - name: No integration test was skipped
+        run: "! grep -E '[0-9]+ skipped' result.txt"
+
+  app:
+    # The wizard, driven without a browser: in memory, then against PostgreSQL,
+    # with the same packages the image installs.
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_USER: nidata
+          POSTGRES_PASSWORD: nidata
+          POSTGRES_DB: nidata_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U nidata"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      NIDATA_TEST_DATABASE_URL: postgresql://nidata:nidata@localhost:5432/nidata_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r docker/requirements.txt -r requirements-test.txt
+      - name: Wizard tests (must run, not skip)
+        shell: bash  # explicit bash runs with pipefail, so a pytest failure is not hidden by tee
+        run: >
+          python -m pytest tests/unit/app tests/integration/test_wizard_submit.py
+          tests/test_imports.py -rs --strict-markers -p no:cacheprovider | tee result.txt
+      - name: No wizard test was skipped
         run: "! grep -E '[0-9]+ skipped' result.txt"
 
   docker:
