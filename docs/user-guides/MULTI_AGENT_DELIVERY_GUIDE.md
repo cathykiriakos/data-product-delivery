@@ -122,7 +122,7 @@ Formatted Artifacts:
 **Inputs:** Architecture, model, use case data
 
 **Outputs:**
-- **PII Masking:** SQL masking views per identified PII column (SSN, Email, Phone, Credit Card, etc.)
+- **PII Masking:** SQL masking views per identified PII column (SSN, Email, Phone, etc.)
 - **Transformation Logic:** Bronze-to-Silver (schema enforcement, DQ), Silver-to-Gold (SCD merge, surrogate keys), Gold-to-Semantic (denormalized views)
 - **Pipeline Configurations:** Schedules, triggers, dependencies, compute settings
 - **Lineage Chains:** Source-to-Gold lineage for every data path
@@ -137,7 +137,6 @@ Formatted Artifacts:
 | SSN | HASH | `SHA2(ssn \|\| current_timestamp(), 256)` |
 | Email | TOKENIZE | `MD5(email)` |
 | Phone | TRUNCATE | `CONCAT('***-***-', RIGHT(phone, 4))` |
-| Credit Card | HASH | `SHA2(cc_num, 256)` |
 | Health Info | REDACT | `'[REDACTED]'` |
 | Financial | GENERALIZE | Range buckets (Under 50K, 50K-100K, Over 100K) |
 
@@ -264,7 +263,7 @@ All artifacts are written to `output/{use_case_id}/`:
 |----------|------|--------|-------------|
 | DDL Script | `sql/ddl_complete.sql` | SQL | Complete DDL with Bronze/Silver/Gold/Semantic tables, PII views |
 | Test Suite | `tests/test_suite.py` | Python | Executable pytest suite (DQ, PII, reconciliation, pipeline) |
-| Delivery Summary | `delivery_summary.md` | Markdown | Executive summary for stakeholder sign-off |
+| Delivery Summary | `delivery_summary.md` | Markdown | Executive summary for stakeholder review |
 | SDLC Artifacts | `sdlc_artifacts.md` | Markdown | Epics, Features, User Stories, Spikes |
 | Lineage Metadata | `metadata/lineage_metadata.json` | JSON | Source-to-Gold lineage chains (JSON is best practice for graph data) |
 

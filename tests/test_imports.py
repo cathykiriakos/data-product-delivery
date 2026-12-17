@@ -19,7 +19,6 @@ MODULES = {
     "graph_query_layer": [],
     "schema_setup": ["yaml"],
     "csv_bulk_loader": ["yaml"],
-    "demo_runner": ["yaml"],
     "streamlit_app": ["streamlit", "pandas", "yaml"],
     "streamlit_artifact_viewer": ["streamlit"],
 }

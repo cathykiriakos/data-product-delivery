@@ -133,12 +133,12 @@ jobs:
         run: docker compose run --rm schema-setup
       - name: Schema setup is safe to run again
         run: docker compose run --rm schema-setup
-      - name: Seed the use case from the CSV folder
-        run: docker compose --profile seed run --rm csv-loader
+      - name: Build the demo from its extracts and submit it
+        run: docker compose --profile seed run --rm demo-seed
       - name: Pipeline loads the stored use case and records the run
         run: >
           docker compose run --rm schema-setup
-          python multi_agent_delivery.py --use-case-id UC-CR-2026-001 --output-dir /tmp/out
+          python multi_agent_delivery.py --use-case-id UC-STU-2026-001 --output-dir /tmp/out
       - name: The use case and its run are in the database
         shell: bash
         run: |
@@ -146,6 +146,7 @@ jobs:
           test "$(query 'SELECT count(*) FROM nidata.use_case')" = "1"
           test "$(query "SELECT status FROM nidata.run")" = "COMPLETED"
           test "$(query 'SELECT count(*) FROM nidata.artifact')" = "8"
+          test "$(query "SELECT column_name FROM nidata.quarantine_item WHERE status = 'OPEN'")" = "ssn"
           test "$(query "SELECT count(*) FROM nidata.reference_value WHERE list_name = 'units'")" -gt 0
       - name: The web app starts and reports healthy
         shell: bash

@@ -208,7 +208,8 @@ __marimo__/
 
 # Project: generated output and local state
 /output/
-/docker/output/_feedback_loop/
+/docker/output/
+/docker/artifacts/
 /docker/logs/*
 !/docker/logs/.gitkeep
 /logs/

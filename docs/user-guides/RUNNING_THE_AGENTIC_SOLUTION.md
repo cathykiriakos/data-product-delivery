@@ -538,7 +538,7 @@ For issues and feedback:
 2. Run the **7-agent delivery pipeline** for production-ready artifacts
 3. Review artifacts in the Streamlit Artifact Viewer (DDL, Tests, Summary, SDLC)
 4. Submit feedback via the Feedback Loop tab
-5. Present the `delivery_summary.md` to stakeholders for sign-off
+5. Present the `delivery_summary.md` to stakeholders for review
 6. Deploy `ddl_complete.sql` to your target environment
 7. Run `test_suite.py` to validate the deployment
 8. Use `sdlc_artifacts.md` for sprint planning

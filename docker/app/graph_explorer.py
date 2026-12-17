@@ -12,7 +12,7 @@ Entry point:
     render_graph_explorer(use_case_id, config)
 
 Graph data is sourced (in priority order):
-  1. Loaded from docker/output/{use_case_id}/graph.json  (preferred — full edges)
+  1. Loaded from output/{use_case_id}/graph.json  (preferred — full edges)
   2. Built from the stored intake, through the persistence port
   3. Empty-state UI shown with guidance to run the pipeline
 """
@@ -70,6 +70,7 @@ except ImportError:
 NODE_COLORS: Dict[str, str] = {
     "USE_CASE":       "#FF6B6B",
     "SOURCE_SYSTEM":  "#4ECDC4",
+    "SOURCE_FILE":    "#A8DADC",
     "SOURCE_TABLE":   "#45B7D1",
     "SOURCE_COLUMN":  "#96CEB4",
     "TARGET_TABLE":   "#FECA57",
@@ -239,7 +240,7 @@ def _render_interactive(
     # Default "story view": hide column-level and ancillary nodes so the
     # data-flow narrative (sources → transforms → targets → reports) is clear.
     _STORY_VIEW_TYPES = {
-        "USE_CASE", "SOURCE_SYSTEM", "SOURCE_TABLE",
+        "USE_CASE", "SOURCE_SYSTEM", "SOURCE_FILE", "SOURCE_TABLE",
         "TRANSFORMATION", "TARGET_TABLE", "REPORT", "BUSINESS_UNIT",
     }
     default_types = [t for t in all_types if t in _STORY_VIEW_TYPES]

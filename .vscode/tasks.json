@@ -79,26 +79,8 @@
       "type": "shell",
       "command": "${command:python.interpreterPath}",
       "args": [
-        "-m", "pytest"
-      ],
-      "group": "test",
-      "presentation": {
-        "reveal": "always",
-        "panel": "dedicated",
-        "clear": true,
-        "showReuseMessage": false
-      },
-      "problemMatcher": []
-    },
-    {
-      "label": "Docker: E2E Playwright",
-      "type": "shell",
-      "command": "${command:python.interpreterPath}",
-      "args": [
         "-m",
-        "pytest",
-        "tests/e2e/test_credit_risk_ui.py",
-        "-v"
+        "pytest"
       ],
       "group": "test",
       "presentation": {

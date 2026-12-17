@@ -1,0 +1,394 @@
+{
+  "use_case_id": "UC-STU-2026-001",
+  "nodes": [
+    {
+      "node_id": "file.registrar_enrollment.csv",
+      "node_type": "SOURCE_FILE",
+      "node_name": "registrar_enrollment.csv",
+      "attributes": {
+        "layer": "file"
+      },
+      "agent_source": "senior_data_engineering"
+    },
+    {
+      "node_id": "source.registrar_enrollment",
+      "node_type": "SOURCE_TABLE",
+      "node_name": "registrar_enrollment",
+      "attributes": {
+        "layer": "source"
+      },
+      "agent_source": "senior_data_engineering"
+    },
+    {
+      "node_id": "file.registrar_grades.csv",
+      "node_type": "SOURCE_FILE",
+      "node_name": "registrar_grades.csv",
+      "attributes": {
+        "layer": "file"
+      },
+      "agent_source": "senior_data_engineering"
+    },
+    {
+      "node_id": "source.registrar_grades",
+      "node_type": "SOURCE_TABLE",
+      "node_name": "registrar_grades",
+      "attributes": {
+        "layer": "source"
+      },
+      "agent_source": "senior_data_engineering"
+    },
+    {
+      "node_id": "file.advising_contacts.csv",
+      "node_type": "SOURCE_FILE",
+      "node_name": "advising_contacts.csv",
+      "attributes": {
+        "layer": "file"
+      },
+      "agent_source": "senior_data_engineering"
+    },
+    {
+      "node_id": "source.advising_contacts",
+      "node_type": "SOURCE_TABLE",
+      "node_name": "advising_contacts",
+      "attributes": {
+        "layer": "source"
+      },
+      "agent_source": "senior_data_engineering"
+    },
+    {
+      "node_id": "file.belonging_survey.csv",
+      "node_type": "SOURCE_FILE",
+      "node_name": "belonging_survey.csv",
+      "attributes": {
+        "layer": "file"
+      },
+      "agent_source": "senior_data_engineering"
+    },
+    {
+      "node_id": "source.belonging_survey",
+      "node_type": "SOURCE_TABLE",
+      "node_name": "belonging_survey",
+      "attributes": {
+        "layer": "source"
+      },
+      "agent_source": "senior_data_engineering"
+    },
+    {
+      "node_id": "bronze.registrar_enrollment_raw",
+      "node_type": "TARGET_TABLE",
+      "node_name": "registrar_enrollment_raw",
+      "attributes": {
+        "layer": "bronze"
+      },
+      "agent_source": "senior_data_engineering"
+    },
+    {
+      "node_id": "silver.registrar_enrollment_cleaned",
+      "node_type": "TARGET_TABLE",
+      "node_name": "registrar_enrollment_cleaned",
+      "attributes": {
+        "layer": "silver"
+      },
+      "agent_source": "senior_data_engineering"
+    },
+    {
+      "node_id": "gold.dim_date",
+      "node_type": "TARGET_TABLE",
+      "node_name": "dim_date",
+      "attributes": {
+        "layer": "gold"
+      },
+      "agent_source": "senior_data_engineering"
+    },
+    {
+      "node_id": "gold.fact_registrar_enrollment",
+      "node_type": "TARGET_TABLE",
+      "node_name": "fact_registrar_enrollment",
+      "attributes": {
+        "layer": "gold"
+      },
+      "agent_source": "senior_data_engineering"
+    },
+    {
+      "node_id": "gold.fact_registrar_grades",
+      "node_type": "TARGET_TABLE",
+      "node_name": "fact_registrar_grades",
+      "attributes": {
+        "layer": "gold"
+      },
+      "agent_source": "senior_data_engineering"
+    },
+    {
+      "node_id": "bronze.registrar_grades_raw",
+      "node_type": "TARGET_TABLE",
+      "node_name": "registrar_grades_raw",
+      "attributes": {
+        "layer": "bronze"
+      },
+      "agent_source": "senior_data_engineering"
+    },
+    {
+      "node_id": "silver.registrar_grades_cleaned",
+      "node_type": "TARGET_TABLE",
+      "node_name": "registrar_grades_cleaned",
+      "attributes": {
+        "layer": "silver"
+      },
+      "agent_source": "senior_data_engineering"
+    },
+    {
+      "node_id": "bronze.advising_contacts_raw",
+      "node_type": "TARGET_TABLE",
+      "node_name": "advising_contacts_raw",
+      "attributes": {
+        "layer": "bronze"
+      },
+      "agent_source": "senior_data_engineering"
+    },
+    {
+      "node_id": "silver.advising_contacts_cleaned",
+      "node_type": "TARGET_TABLE",
+      "node_name": "advising_contacts_cleaned",
+      "attributes": {
+        "layer": "silver"
+      },
+      "agent_source": "senior_data_engineering"
+    },
+    {
+      "node_id": "bronze.belonging_survey_raw",
+      "node_type": "TARGET_TABLE",
+      "node_name": "belonging_survey_raw",
+      "attributes": {
+        "layer": "bronze"
+      },
+      "agent_source": "senior_data_engineering"
+    },
+    {
+      "node_id": "silver.belonging_survey_cleaned",
+      "node_type": "TARGET_TABLE",
+      "node_name": "belonging_survey_cleaned",
+      "attributes": {
+        "layer": "silver"
+      },
+      "agent_source": "senior_data_engineering"
+    }
+  ],
+  "edges": [
+    {
+      "edge_id": "E-0001",
+      "source_node_id": "file.registrar_enrollment.csv",
+      "target_node_id": "source.registrar_enrollment",
+      "edge_type": "FEEDS_INTO",
+      "weight": 1.0,
+      "attributes": {},
+      "discovered_by": "senior_data_engineering"
+    },
+    {
+      "edge_id": "E-0002",
+      "source_node_id": "file.registrar_grades.csv",
+      "target_node_id": "source.registrar_grades",
+      "edge_type": "FEEDS_INTO",
+      "weight": 1.0,
+      "attributes": {},
+      "discovered_by": "senior_data_engineering"
+    },
+    {
+      "edge_id": "E-0003",
+      "source_node_id": "file.advising_contacts.csv",
+      "target_node_id": "source.advising_contacts",
+      "edge_type": "FEEDS_INTO",
+      "weight": 1.0,
+      "attributes": {},
+      "discovered_by": "senior_data_engineering"
+    },
+    {
+      "edge_id": "E-0004",
+      "source_node_id": "file.belonging_survey.csv",
+      "target_node_id": "source.belonging_survey",
+      "edge_type": "FEEDS_INTO",
+      "weight": 1.0,
+      "attributes": {},
+      "discovered_by": "senior_data_engineering"
+    },
+    {
+      "edge_id": "E-0005",
+      "source_node_id": "source.registrar_enrollment",
+      "target_node_id": "bronze.registrar_enrollment_raw",
+      "edge_type": "FEEDS_INTO",
+      "weight": 1.0,
+      "attributes": {},
+      "discovered_by": "senior_data_engineering"
+    },
+    {
+      "edge_id": "E-0006",
+      "source_node_id": "bronze.registrar_enrollment_raw",
+      "target_node_id": "silver.registrar_enrollment_cleaned",
+      "edge_type": "FEEDS_INTO",
+      "weight": 1.0,
+      "attributes": {},
+      "discovered_by": "senior_data_engineering"
+    },
+    {
+      "edge_id": "E-0007",
+      "source_node_id": "silver.registrar_enrollment_cleaned",
+      "target_node_id": "gold.dim_date",
+      "edge_type": "FEEDS_INTO",
+      "weight": 1.0,
+      "attributes": {},
+      "discovered_by": "senior_data_engineering"
+    },
+    {
+      "edge_id": "E-0008",
+      "source_node_id": "silver.registrar_enrollment_cleaned",
+      "target_node_id": "gold.fact_registrar_enrollment",
+      "edge_type": "FEEDS_INTO",
+      "weight": 1.0,
+      "attributes": {},
+      "discovered_by": "senior_data_engineering"
+    },
+    {
+      "edge_id": "E-0009",
+      "source_node_id": "silver.registrar_enrollment_cleaned",
+      "target_node_id": "gold.fact_registrar_grades",
+      "edge_type": "FEEDS_INTO",
+      "weight": 1.0,
+      "attributes": {},
+      "discovered_by": "senior_data_engineering"
+    },
+    {
+      "edge_id": "E-0010",
+      "source_node_id": "source.registrar_grades",
+      "target_node_id": "bronze.registrar_grades_raw",
+      "edge_type": "FEEDS_INTO",
+      "weight": 1.0,
+      "attributes": {},
+      "discovered_by": "senior_data_engineering"
+    },
+    {
+      "edge_id": "E-0011",
+      "source_node_id": "bronze.registrar_grades_raw",
+      "target_node_id": "silver.registrar_grades_cleaned",
+      "edge_type": "FEEDS_INTO",
+      "weight": 1.0,
+      "attributes": {},
+      "discovered_by": "senior_data_engineering"
+    },
+    {
+      "edge_id": "E-0012",
+      "source_node_id": "silver.registrar_grades_cleaned",
+      "target_node_id": "gold.dim_date",
+      "edge_type": "FEEDS_INTO",
+      "weight": 1.0,
+      "attributes": {},
+      "discovered_by": "senior_data_engineering"
+    },
+    {
+      "edge_id": "E-0013",
+      "source_node_id": "silver.registrar_grades_cleaned",
+      "target_node_id": "gold.fact_registrar_enrollment",
+      "edge_type": "FEEDS_INTO",
+      "weight": 1.0,
+      "attributes": {},
+      "discovered_by": "senior_data_engineering"
+    },
+    {
+      "edge_id": "E-0014",
+      "source_node_id": "silver.registrar_grades_cleaned",
+      "target_node_id": "gold.fact_registrar_grades",
+      "edge_type": "FEEDS_INTO",
+      "weight": 1.0,
+      "attributes": {},
+      "discovered_by": "senior_data_engineering"
+    },
+    {
+      "edge_id": "E-0015",
+      "source_node_id": "source.advising_contacts",
+      "target_node_id": "bronze.advising_contacts_raw",
+      "edge_type": "FEEDS_INTO",
+      "weight": 1.0,
+      "attributes": {},
+      "discovered_by": "senior_data_engineering"
+    },
+    {
+      "edge_id": "E-0016",
+      "source_node_id": "bronze.advising_contacts_raw",
+      "target_node_id": "silver.advising_contacts_cleaned",
+      "edge_type": "FEEDS_INTO",
+      "weight": 1.0,
+      "attributes": {},
+      "discovered_by": "senior_data_engineering"
+    },
+    {
+      "edge_id": "E-0017",
+      "source_node_id": "silver.advising_contacts_cleaned",
+      "target_node_id": "gold.dim_date",
+      "edge_type": "FEEDS_INTO",
+      "weight": 1.0,
+      "attributes": {},
+      "discovered_by": "senior_data_engineering"
+    },
+    {
+      "edge_id": "E-0018",
+      "source_node_id": "silver.advising_contacts_cleaned",
+      "target_node_id": "gold.fact_registrar_enrollment",
+      "edge_type": "FEEDS_INTO",
+      "weight": 1.0,
+      "attributes": {},
+      "discovered_by": "senior_data_engineering"
+    },
+    {
+      "edge_id": "E-0019",
+      "source_node_id": "silver.advising_contacts_cleaned",
+      "target_node_id": "gold.fact_registrar_grades",
+      "edge_type": "FEEDS_INTO",
+      "weight": 1.0,
+      "attributes": {},
+      "discovered_by": "senior_data_engineering"
+    },
+    {
+      "edge_id": "E-0020",
+      "source_node_id": "source.belonging_survey",
+      "target_node_id": "bronze.belonging_survey_raw",
+      "edge_type": "FEEDS_INTO",
+      "weight": 1.0,
+      "attributes": {},
+      "discovered_by": "senior_data_engineering"
+    },
+    {
+      "edge_id": "E-0021",
+      "source_node_id": "bronze.belonging_survey_raw",
+      "target_node_id": "silver.belonging_survey_cleaned",
+      "edge_type": "FEEDS_INTO",
+      "weight": 1.0,
+      "attributes": {},
+      "discovered_by": "senior_data_engineering"
+    },
+    {
+      "edge_id": "E-0022",
+      "source_node_id": "silver.belonging_survey_cleaned",
+      "target_node_id": "gold.dim_date",
+      "edge_type": "FEEDS_INTO",
+      "weight": 1.0,
+      "attributes": {},
+      "discovered_by": "senior_data_engineering"
+    },
+    {
+      "edge_id": "E-0023",
+      "source_node_id": "silver.belonging_survey_cleaned",
+      "target_node_id": "gold.fact_registrar_enrollment",
+      "edge_type": "FEEDS_INTO",
+      "weight": 1.0,
+      "attributes": {},
+      "discovered_by": "senior_data_engineering"
+    },
+    {
+      "edge_id": "E-0024",
+      "source_node_id": "silver.belonging_survey_cleaned",
+      "target_node_id": "gold.fact_registrar_grades",
+      "edge_type": "FEEDS_INTO",
+      "weight": 1.0,
+      "attributes": {},
+      "discovered_by": "senior_data_engineering"
+    }
+  ]
+}

@@ -24,5 +24,5 @@ An audit on 2026-12-12 found that the repository's documentation described more 
 ## Consequences
 
 - The characterization snapshot must be regenerated on purpose (`UPDATE_SNAPSHOTS=1`) whenever a slice changes agent output.
-- The seed fixture is still the credit-risk use case under `databricks/volumes/app_data/test_data`. U8 replaces it with a university scenario and the snapshot changes with it.
+- The seed fixture is still the credit-risk use case under `databricks/volumes/app_data/test_data`. U8 replaces it with a university scenario and the snapshot changes with it. Done on 2026-12-17: see ADR 0011.
 - Local development on Python 3.14 runs the offline suite. The pinned wheels in `docker/requirements.txt` target 3.11.

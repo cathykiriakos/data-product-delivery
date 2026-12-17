@@ -188,8 +188,8 @@ def test_databricks_masking_uses_sha2(student_use_case):
     assert "sha2(CAST(`student_id` AS STRING), 256) AS `student_id`" in students
 
 
-def test_no_masked_view_without_a_flagged_column(full_use_case):
-    kinds = {s.kind for s in _statements(full_use_case, POSTGRES)}
+def test_no_masked_view_without_a_flagged_column(minimal_use_case):
+    kinds = {s.kind for s in _statements(minimal_use_case, POSTGRES)}
 
     assert "masked_view" not in kinds
 

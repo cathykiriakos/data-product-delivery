@@ -44,8 +44,6 @@ extend-exclude = [
     "databricks",
     "output",
     "pitchbook",
-    "tests/stress",
-    "tests/e2e",
     "tests/e2e_databricks",
     "tests/run_databricks_e2e.py",
     "tests/databricks_autorun.py",

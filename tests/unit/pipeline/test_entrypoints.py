@@ -207,13 +207,6 @@ def test_viewer_does_not_reach_into_runner_internals():
         assert forbidden not in source
 
 
-def test_demo_runner_does_not_reach_into_runner_internals():
-    source = (APP_DIR / "demo_runner.py").read_text(encoding="utf-8")
-
-    for forbidden in ("MultiAgentDeliveryOrchestrator", "_call_claude", "_generate_artifacts"):
-        assert forbidden not in source
-
-
 # --- docker build context ---------------------------------------------------------
 
 
