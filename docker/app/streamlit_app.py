@@ -26,7 +26,7 @@ import yaml
 from streamlit_artifact_viewer import render_artifact_viewer
 from utils.error_manager import get_error_manager
 
-from nidata.contracts import QuarantineItem
+from nidata.contracts import OutstandingIssue, QuarantineItem
 from nidata.contracts.governance import (
     Answer,
     Classification,
@@ -1084,6 +1084,61 @@ def resolve_item(app: App, item: QuarantineItem) -> None:
     )
 
 
+def nudge_item(app: App, item: QuarantineItem) -> None:
+    try:
+        nudged = quarantine_service.nudge(
+            app.repository,
+            item.use_case_id,
+            item.item_id,
+            _value(f"q_nudge_by_{item.item_id}"),
+            app.today,
+        )
+    except (ValueError, LookupError) as error:
+        _flash("error", str(error))
+        return
+    people = ", ".join(nudged.notices[-1].recipients)
+    _flash("success", f"Nudge recorded for {item.label}, addressed to {people}.")
+
+
+def _aging_rows(issues: list[OutstandingIssue]) -> list[dict[str, Any]]:
+    return [
+        {
+            "Project": issue.use_case_name or issue.use_case_id,
+            "Column": f"{issue.table_name}.{issue.column_name}",
+            "First seen": issue.observed_on.isoformat(),
+            "Days open": issue.days_open,
+            "Waiting for": issue.waiting_for.capitalize(),
+            "Waiting on": issue.waiting_on,
+            "Due": (
+                issue.resolve_by if issue.waiting_for == "DECISION" else issue.acknowledge_by
+            ).isoformat(),
+            "Days overdue": issue.days_overdue,
+            "Escalated to": ", ".join(issue.escalated_to),
+            "Nudges": issue.nudges,
+        }
+        for issue in issues
+    ]
+
+
+def _aging(app: App, issues: list[OutstandingIssue]) -> None:
+    """The summary numbers, the aging table and its download."""
+    overdue_count = sum(1 for issue in issues if issue.days_overdue)
+    left, middle, right = st.columns(3)
+    left.metric("Waiting for a decision", len(issues))
+    middle.metric("Overdue", overdue_count)
+    right.metric("Oldest, in days", max(issue.days_open for issue in issues))
+    st.checkbox("Show overdue only", key=WIDGET + "q_overdue_only")
+    shown = [i for i in issues if i.days_overdue] if _value("q_overdue_only") else issues
+    st.dataframe(_aging_rows(shown), use_container_width=True, hide_index=True)
+    st.download_button(
+        "Download this list as CSV",
+        data=quarantine_service.as_csv(shown),
+        file_name=f"quarantine_{app.today.isoformat()}.csv",
+        mime="text/csv",
+        key=WIDGET + "q_download",
+    )
+
+
 def _open_item(app: App, item: QuarantineItem) -> None:
     key = item.item_id
     st.markdown(f"**{item.label}** in {item.use_case_id} ({item.status.value.lower()})")
@@ -1097,6 +1152,9 @@ def _open_item(app: App, item: QuarantineItem) -> None:
     for notice in item.notices:
         people = ", ".join(notice.recipients) or "nobody named on the project"
         st.caption(f"Notice {notice.sent_on.isoformat()} to {people}: {notice.message}")
+    left, right = st.columns([3, 1])
+    left.text_input("Your name, to nudge", key=f"{WIDGET}q_nudge_by_{key}")
+    right.button("Nudge", key=f"{WIDGET}q_nudge_{key}", on_click=nudge_item, args=(app, item))
     if item.acknowledged_by:
         st.caption(f"Acknowledged by {item.acknowledged_by} on {item.acknowledged_on}.")
     else:
@@ -1132,19 +1190,24 @@ def screen_quarantine(app: App) -> None:
         "and the next design applies it."
     )
     st.caption(
-        "Notices are recorded here for the people named on the project. This version "
-        "sends no email. " + DISCLAIMER
+        "Notices are recorded here for the people the escalation policy names at each "
+        "step. This version sends no email, so use the download to pass the list on. "
+        + DISCLAIMER
     )
     if app.repository is None:
         st.info("No database is configured, so no quarantine records are kept.")
         return
-    items = quarantine_service.refresh(app.repository, app.today)
-    waiting = [item for item in items if item.is_open]
-    if not waiting:
+    records = quarantine_service.refresh(app.repository, app.today)
+    issues = quarantine_service.outstanding(app.repository, app.today, records)
+    items = {item.item_id: item for item in records}
+    if issues:
+        _aging(app, issues)
+        st.subheader("Act on a column")
+    else:
         st.success("No column is waiting for a decision.")
-    for item in waiting:
-        _open_item(app, item)
-    settled = [item for item in items if not item.is_open]
+    for issue in issues:
+        _open_item(app, items[issue.item_id])
+    settled = [item for item in items.values() if not item.is_open]
     if settled:
         st.subheader("Resolved")
     for item in settled:

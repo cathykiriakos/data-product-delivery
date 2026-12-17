@@ -235,3 +235,58 @@ def test_deleting_the_use_case_deletes_its_records(repository, draft):
     repository.delete_use_case(draft["use_case_id"])
 
     assert repository.list_quarantine() == []
+
+
+# --- the aging view and the nudge ------------------------------------------------------------
+
+
+def test_the_aging_view_lists_open_records_with_the_longest_overdue_first(repository, draft):
+    first = service.submit(repository, draft, TODAY)
+    other = service.new_draft(datetime(2026, 12, 20, 9, 0, 0))
+    other["use_case_name"] = "Aid outcomes"
+    service.add_source_table(other, "aid", "awards", "award_id, varchar, key\npassport_number")
+    service.submit(repository, other, TODAY + timedelta(days=4))
+    day = TODAY + timedelta(days=6)
+
+    issues = quarantine.outstanding(repository, day)
+
+    assert [(i.column_name, i.days_open, i.days_overdue) for i in issues] == [
+        ("ssn", 6, 3),
+        ("passport_number", 2, 0),
+    ]
+    assert issues[0].use_case_name == "Student retention study"
+    assert issues[0].escalation_step == "acknowledgement_overdue"  # refreshed on the way
+    assert first.quarantine[0].item_id == issues[0].item_id
+
+
+def test_a_resolved_record_leaves_the_aging_view(repository, draft):
+    (item,) = service.submit(repository, draft, TODAY).quarantine
+    service.resolve_quarantined(
+        repository, item.use_case_id, item.item_id, "REDACT", "A. Novak", "Not needed", TODAY
+    )
+
+    assert quarantine.outstanding(repository, TODAY) == []
+    assert quarantine.outstanding(None, TODAY) == []
+
+
+def test_a_nudge_is_stored_and_a_second_one_the_same_day_is_refused(repository, draft):
+    (item,) = service.submit(repository, draft, TODAY).quarantine
+
+    quarantine.nudge(repository, item.use_case_id, item.item_id, "Sam Rivera", TODAY)
+
+    (stored,) = repository.list_quarantine()
+    assert stored.notices[-1].kind is NoticeKind.NUDGE
+    (issue,) = quarantine.outstanding(repository, TODAY)
+    assert (issue.nudges, issue.last_nudged_on) == (1, TODAY)
+    with pytest.raises(ValueError, match="The next nudge can go on"):
+        quarantine.nudge(repository, item.use_case_id, item.item_id, "Sam Rivera", TODAY)
+    assert repository.list_quarantine() == [stored]
+
+
+def test_the_aging_view_exports_as_csv_with_the_contract_fields(repository, draft):
+    service.submit(repository, draft, TODAY)
+
+    header, row, *rest = quarantine.as_csv(quarantine.outstanding(repository, TODAY)).splitlines()
+
+    assert header.startswith("item_id,use_case_id,use_case_name,table_name,column_name")
+    assert "students,ssn,GOVERNMENT_ID,OPEN,2026-12-16,0," in row and rest == []

@@ -5,14 +5,17 @@ and saves. Recording a decision on a quarantined column is an edit to the
 intake, so it is in ``nidata.services.intake``.
 
 A notice is a record of who should be told and what. Nothing here sends mail:
-the notices are shown on the Quarantine screen.
+the notices are shown on the Quarantine screen, and ``as_csv`` gives the aging
+view as a file that can be sent on.
 """
 
 from __future__ import annotations
 
+import csv
+import io
 from datetime import date
 
-from nidata.contracts import QuarantineItem, UseCaseIntake
+from nidata.contracts import OutstandingIssue, QuarantineItem, UseCaseIntake
 from nidata.contracts.quarantine import QuarantineStatus
 from nidata.governance import quarantine as rules
 from nidata.persistence.port import Repository, UseCaseNotFound
@@ -78,3 +81,54 @@ def mark_applied(repository: Repository, use_case_id: str, run_id: str) -> list[
     if applied:
         repository.save_quarantine(applied)
     return applied
+
+
+def _intake_or_none(repository: Repository, use_case_id: str) -> UseCaseIntake | None:
+    try:
+        return repository.load_use_case(use_case_id)
+    except UseCaseNotFound:
+        return None
+
+
+def outstanding(
+    repository: Repository | None, today: date, items: list[QuarantineItem] | None = None
+) -> list[OutstandingIssue]:
+    """The aging view: every open record, the longest overdue and then the oldest first.
+
+    Pass ``items`` when ``refresh`` has just been called, to skip a second one.
+    """
+    records = refresh(repository, today) if items is None else items
+    items = [item for item in records if item.is_open]
+    intakes = {
+        use_case_id: _intake_or_none(repository, use_case_id)
+        for use_case_id in {item.use_case_id for item in items}
+    }
+    issues = [rules.outstanding(item, intakes[item.use_case_id], today) for item in items]
+    return sorted(issues, key=lambda issue: (-issue.days_overdue, -issue.days_open, issue.item_id))
+
+
+def nudge(
+    repository: Repository, use_case_id: str, item_id: str, nudged_by: str, today: date
+) -> QuarantineItem:
+    """Record a nudge from a named person. Raises ``ValueError`` when it is refused."""
+    item = rules.nudge(
+        find(repository, use_case_id, item_id),
+        _intake_or_none(repository, use_case_id),
+        nudged_by,
+        today,
+    )
+    repository.save_quarantine([item])
+    return item
+
+
+def as_csv(issues: list[OutstandingIssue]) -> str:
+    """The aging view as CSV text, one row per open record."""
+    fields = list(OutstandingIssue.model_fields)
+    out = io.StringIO()
+    writer = csv.DictWriter(out, fieldnames=fields, lineterminator="\n")
+    writer.writeheader()
+    for issue in issues:
+        row = issue.model_dump(mode="json")
+        row["escalated_to"] = "; ".join(row["escalated_to"])
+        writer.writerow(row)
+    return out.getvalue()

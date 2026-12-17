@@ -42,7 +42,7 @@ This is also the first slice in which the platform reads real data. ADR 0006 lef
 
 - **No hard stop.** Rejected by the decision above. The reasons in ADR 0006 still hold, and quarantine adds the follow-up that omission alone lacked.
 - **No email or chat delivery.** There is no mail service in either deployment yet. This is the main gap between this slice and a working notification.
-- **No escalation beyond the backup contact.** Nobody outside the project is told when a date passes. Whether the privacy office should be is a decision for that office.
+- **No escalation beyond the backup contact.** Changed on 2026-12-17: see ADR 0010, which adds a configurable escalation tree, the aging view and the nudge.
 - **No business-day or holiday calendar.** The periods are calendar days.
 - **No value patterns beyond the Social Security number shape.** Emails, phone numbers and names in free text are not detected from values.
 - **No profiling of database sources.** Uploaded files only, as the plan scopes it.

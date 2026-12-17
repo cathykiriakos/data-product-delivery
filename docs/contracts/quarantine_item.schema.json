@@ -18,9 +18,21 @@
           "title": "Recipients",
           "type": "array"
         },
+        "sent_by": {
+          "default": "",
+          "description": "The person who asked for a nudge.",
+          "title": "Sent By",
+          "type": "string"
+        },
         "sent_on": {
           "format": "date",
           "title": "Sent On",
+          "type": "string"
+        },
+        "step": {
+          "default": "",
+          "description": "The escalation step that produced the notice.",
+          "title": "Step",
           "type": "string"
         }
       },
@@ -38,7 +50,8 @@
         "OPENED",
         "ACKNOWLEDGEMENT_OVERDUE",
         "RESOLUTION_OVERDUE",
-        "RESOLVED"
+        "RESOLVED",
+        "NUDGE"
       ],
       "title": "NoticeKind",
       "type": "string"
@@ -190,5 +203,5 @@
   ],
   "title": "QuarantineItem",
   "type": "object",
-  "x-contract-version": "1.0.0"
+  "x-contract-version": "1.1.0"
 }

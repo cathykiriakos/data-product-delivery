@@ -388,7 +388,8 @@ def test_the_quarantine_page_takes_an_acknowledgement_and_then_a_decision():
     (item,) = _repository(at).list_quarantine()
     _key(at, "view_quarantine")
     assert "**students.ssn** in " in _text_of(at) and "(open)" in _text_of(at)
-    assert "Notice 2026-12-14 to Dana Reyes <dreyes@example.edu>" in _text_of(at)
+    notice = "Notice 2026-12-14 to Dana Reyes <dreyes@example.edu>, Data engineering team"
+    assert notice in _text_of(at)
 
     _fill(at, **{f"q_ack_by_{item.item_id}": "Dana Reyes"})
     _key(at, f"q_ack_{item.item_id}")
@@ -425,6 +426,35 @@ def test_a_decision_with_no_name_is_refused_on_the_quarantine_page():
 
     assert "A decision on a quarantined column needs a name and a reason." in _text_of(at)
     assert _repository(at).list_quarantine() == [item]
+
+
+def test_the_quarantine_page_shows_the_aging_table_and_records_a_nudge():
+    at = _submitted_with_a_government_identifier()
+    (item,) = _repository(at).list_quarantine()
+    _key(at, "view_quarantine")
+
+    assert [(m.label, m.value) for m in at.metric] == [
+        ("Waiting for a decision", "1"),
+        ("Overdue", "0"),
+        ("Oldest, in days", "0"),
+    ]
+    (table,) = at.dataframe
+    (row,) = table.value.to_dict("records")
+    assert (row["Column"], row["Waiting for"], row["Waiting on"]) == (
+        "students.ssn",
+        "Acknowledgement",
+        "Dana Reyes",
+    )
+    assert row["Escalated to"] == "Dana Reyes <dreyes@example.edu>, Data engineering team"
+
+    _fill(at, **{f"q_nudge_by_{item.item_id}": "Sam Rivera"})
+    _key(at, f"q_nudge_{item.item_id}")
+
+    assert "Nudge recorded for students.ssn, addressed to Dana Reyes," in _text_of(at)
+    assert at.dataframe[0].value.to_dict("records")[0]["Nudges"] == 1
+    _fill(at, **{f"q_nudge_by_{item.item_id}": "Sam Rivera"})
+    _key(at, f"q_nudge_{item.item_id}")
+    assert "The next nudge can go on 2026-12-15." in _text_of(at)
 
 
 # --- what the screens may not contain -------------------------------------------------------------
