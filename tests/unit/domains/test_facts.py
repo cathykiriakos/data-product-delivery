@@ -200,3 +200,14 @@ def test_a_tree_question_the_pack_does_not_declare_fails_at_load(monkeypatch):
 
     with pytest.raises(profile.ProfileError, match="node 'health_adjacent'.*declares no fact"):
         profile.validate_pack_profiles("education")
+
+
+def test_a_custom_policy_still_reads_the_intake_tree_answers(governed_use_case):
+    from delivery.governance.policy import load_policy
+
+    governed_use_case["governance"]["domain_facts"].update(HEALTH)
+    custom = copy.deepcopy(load_policy())
+
+    report = policy.evaluate(governed_use_case, TODAY, custom)
+
+    assert report.risk_profile.outcome == "health_source"

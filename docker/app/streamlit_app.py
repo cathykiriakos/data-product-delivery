@@ -1073,6 +1073,7 @@ def resolve_item(app: App, item: QuarantineItem) -> None:
             _value(f"q_by_{item.item_id}"),
             _value(f"q_reason_{item.item_id}"),
             app.today,
+            app.appetite,
         )
     except (ValueError, LookupError) as error:
         _flash("error", str(error))

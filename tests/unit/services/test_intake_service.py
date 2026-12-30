@@ -291,3 +291,15 @@ def test_a_decision_changes_what_the_review_finds(draft):
     service.record_decision(draft["source_columns"][2], "REDACT")
 
     assert undecided() == 0
+
+
+def test_a_fellow_with_no_name_entered_reviews_without_an_error(draft):
+    """The unnamed requester is dropped by the form; the fellow checks must not reach for it."""
+    draft["governance"]["requestor"] = {"name": ""}
+    draft["governance"]["domain_facts"] = {"requestor_role": "student_fellow"}
+
+    review = service.review(draft, TODAY)
+
+    assert review.problems == []
+    checks = {gap.check for gap in review.report.gaps}
+    assert {"fellow_names_sponsor", "fellow_access_end_date"} <= checks

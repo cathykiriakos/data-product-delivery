@@ -427,7 +427,7 @@ def test_student_fellow_without_a_sponsor_blocks_promotion(governed_use_case):
 
     assert _blocking(report) == ["fellow_names_sponsor"]
     [gap] = report.gaps
-    assert "Mina Okafor is a student fellow with no sponsoring faculty member" in gap.issue
+    assert gap.issue.startswith("The requester is a student fellow and no sponsoring faculty")
 
 
 def test_unknown_requestor_role_is_rejected_at_intake(governed_use_case):

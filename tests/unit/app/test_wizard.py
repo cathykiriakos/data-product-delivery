@@ -176,7 +176,7 @@ def test_fellow_without_a_sponsor_can_submit_and_sees_the_blocking_gap():
 
     text = _text_of(at)
     assert "Fix these before you submit" not in text
-    assert "student fellow with no sponsoring faculty member" in text
+    assert "student fellow and no sponsoring faculty member is recorded" in text
     assert [b for b in at.button if b.key == "w_submit"]
 
 

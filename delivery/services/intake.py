@@ -416,6 +416,7 @@ def resolve_quarantined(
     decided_by: str,
     reason: str,
     today: date,
+    appetite: str | None = None,
 ) -> QuarantineItem:
     """Record a decision on a quarantined column of a stored use case.
 
@@ -439,10 +440,13 @@ def resolve_quarantined(
     )
     if row is not None:
         record_decision(row, decision, decided_by, reason)
-        flag = flag_column(row)
+    intake = _validated(draft)
+    if row is not None:
+        # Checked under the profile the use case runs under, the same one sync and
+        # the next run apply, so a decision the profile refuses is refused here too.
+        flag = flag_column(row, profile_for(intake, appetite))
         if is_quarantined(flag):
             raise DecisionRejected(flag.problem or "That decision leaves the column undecided.")
-    intake = _validated(draft)
     repository.save_use_case(intake)
-    quarantine_service.sync(repository, intake, today)
+    quarantine_service.sync(repository, intake, today, appetite)
     return quarantine_service.find(repository, use_case_id, item_id)

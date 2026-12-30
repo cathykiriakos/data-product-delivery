@@ -276,7 +276,7 @@ checks:
       kind: fact_answered
       path: governance.domain_facts.sponsoring_faculty
       when: {path: governance.domain_facts.requestor_role, equals: student_fellow}
-      missing: "{intake.governance.requestor.name} is a student fellow with no sponsoring faculty member recorded."
+      missing: The requester is a student fellow and no sponsoring faculty member is recorded.
     group: ethics_and_privacy
     severity: blocks_promotion
     floor: false
@@ -291,7 +291,7 @@ checks:
       kind: fact_answered
       path: governance.requestor.access_end_date
       when: {path: governance.domain_facts.requestor_role, equals: student_fellow}
-      missing: "{intake.governance.requestor.name} is a student fellow with no end date recorded."
+      missing: The requester is a student fellow and no end date for their access is recorded.
     group: ethics_and_privacy
     severity: advisory
     title: Record when the student fellow should stop working with this data
