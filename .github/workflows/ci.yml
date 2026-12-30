@@ -14,11 +14,15 @@ jobs:
           python-version: "3.11"
       - run: pip install -r requirements-test.txt
       - run: ruff check .
+      # docker/ is excluded from the lint. The rewritten wizard is linted by name.
+      - run: ruff check docker/app/streamlit_app.py
       - run: python -m nidata.contracts.export --check
+      - run: python -m nidata.persistence.render --check
       - run: python -m pytest
 
   postgres:
-    # Generated PostgreSQL DDL and assertions run against a real database.
+    # Generated PostgreSQL DDL, assertions and the PostgreSQL repository run
+    # against a real database.
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -44,8 +48,43 @@ jobs:
       - run: pip install -r requirements-test.txt psycopg2-binary==2.9.9
       - name: Integration tests (must run, not skip)
         shell: bash  # explicit bash runs with pipefail, so a pytest failure is not hidden by tee
-        run: python -m pytest -m postgres -rs --strict-markers -p no:cacheprovider | tee result.txt
+        run: python -m pytest -m postgres -rs --strict-markers -p no:cacheprovider --ignore=tests/unit/app --ignore=tests/integration/test_wizard_submit.py | tee result.txt
       - name: No integration test was skipped
+        run: "! grep -E '[0-9]+ skipped' result.txt"
+
+  app:
+    # The wizard, driven without a browser: in memory, then against PostgreSQL,
+    # with the same packages the image installs.
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_USER: nidata
+          POSTGRES_PASSWORD: nidata
+          POSTGRES_DB: nidata_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U nidata"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      NIDATA_TEST_DATABASE_URL: postgresql://nidata:nidata@localhost:5432/nidata_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r docker/requirements.txt -r requirements-test.txt
+      - name: Wizard tests (must run, not skip)
+        shell: bash  # explicit bash runs with pipefail, so a pytest failure is not hidden by tee
+        run: >
+          python -m pytest tests/unit/app tests/integration/test_wizard_submit.py
+          tests/test_imports.py -rs --strict-markers -p no:cacheprovider | tee result.txt
+      - name: No wizard test was skipped
         run: "! grep -E '[0-9]+ skipped' result.txt"
 
   docker:
@@ -67,7 +106,7 @@ jobs:
       - name: Pipeline runs inside the image and its artifacts pass validation
         run: >
           docker run --rm nidata-streamlit sh -c
-          "python multi_agent_delivery.py --use-case-id UC-SMOKE-001 --platform postgresql &&
+          "python multi_agent_delivery.py --use-case-id UC-SMOKE-001 --platform postgres &&
           grep -q '\"passed\": true' output/UC-SMOKE-001/validation_report.json"
       - name: Image holds no output, tests or media
         run: >
@@ -78,3 +117,46 @@ jobs:
         run: docker build -f docker/docker/Dockerfile -t nidata-worker .
       - name: Shared package imports inside the worker image
         run: docker run --rm nidata-worker python -c "import nidata.pipeline"
+
+  compose:
+    # The whole stack, started the way a person starts it: database, schema
+    # setup, seed data, a pipeline run that reads from and records to the
+    # database, and the web app coming up healthy.
+    runs-on: ubuntu-latest
+    env:
+      COMPOSE_FILE: docker/docker/docker-compose.yml
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start the database
+        run: docker compose up -d --wait postgres
+      - name: Schema setup creates the platform schema
+        run: docker compose run --rm schema-setup
+      - name: Schema setup is safe to run again
+        run: docker compose run --rm schema-setup
+      - name: Seed the use case from the CSV folder
+        run: docker compose --profile seed run --rm csv-loader
+      - name: Pipeline loads the stored use case and records the run
+        run: >
+          docker compose run --rm schema-setup
+          python multi_agent_delivery.py --use-case-id UC-CR-2026-001 --output-dir /tmp/out
+      - name: The use case and its run are in the database
+        shell: bash
+        run: |
+          query() { docker compose exec -T postgres psql -U nidata -d nidata -tAc "$1"; }
+          test "$(query 'SELECT count(*) FROM nidata.use_case')" = "1"
+          test "$(query "SELECT status FROM nidata.run")" = "COMPLETED"
+          test "$(query 'SELECT count(*) FROM nidata.artifact')" = "8"
+          test "$(query "SELECT count(*) FROM nidata.reference_value WHERE list_name = 'units'")" -gt 0
+      - name: The web app starts and reports healthy
+        shell: bash
+        run: |
+          docker compose up -d streamlit-app
+          for attempt in $(seq 1 60); do
+            if curl -fs http://localhost:8501/_stcore/health; then exit 0; fi
+            sleep 3
+          done
+          echo "the web app did not become healthy in 180 seconds"
+          exit 1
+      - name: Logs on failure
+        if: failure()
+        run: docker compose logs --no-color | tail -200

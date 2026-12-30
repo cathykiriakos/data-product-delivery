@@ -10,17 +10,21 @@ source are injected, so two runs with the same inputs return the same result.
 
 from __future__ import annotations
 
+import json
 import logging
 import uuid
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from datetime import datetime
+from pathlib import Path
 from typing import Any
 
 from pydantic import ValidationError
 
+from nidata.artifacts.lineage import build_graph
 from nidata.artifacts.writer import ArtifactError, write_artifacts
 from nidata.contracts import AGENT_CONTRACTS, DeliveryState
+from nidata.persistence.port import Repository, RunSnapshot
 from nidata.pipeline.agents import DELIVERY_AGENTS
 from nidata.pipeline.checks import soft_check
 from nidata.pipeline.events import (
@@ -101,15 +105,21 @@ def iter_pipeline(
     clock: Clock = datetime.now,
     new_id: IdSource = _new_id,
     feedback: FeedbackLoop | None = None,
+    repository: Repository | None = None,
 ) -> Iterator[Event]:
     """Run the seven agents in order, yielding an event at each step.
 
     The last event is always ``PipelineFinished`` and carries the result.
+
+    With a ``repository``, feedback is stored there instead of in files, and
+    the run is recorded when it ends, whether it completed or failed.
     """
     config = config or {}
-    feedback = feedback or FeedbackLoop(config, platform=platform, clock=clock, new_id=new_id)
+    feedback = feedback or FeedbackLoop(
+        config, platform=platform, clock=clock, new_id=new_id, store=repository
+    )
 
-    feedback.load_from_file(use_case_id)
+    feedback.load(use_case_id)
 
     state = PipelineState(
         workflow_id=new_id(),
@@ -191,6 +201,8 @@ def iter_pipeline(
             yield ArtifactsWritten(manifest)
 
     state.completed_at = clock().isoformat()
+    if repository is not None:
+        repository.save_run(snapshot_run(state, platform, manifest))
     yield PipelineFinished(
         PipelineResult(
             state=state,
@@ -208,3 +220,44 @@ def run_pipeline(use_case_id: str, use_case_data: dict[str, Any], **options: Any
             result = event.result
     assert result is not None, "iter_pipeline always ends with PipelineFinished"
     return result
+
+
+def snapshot_run(state: PipelineState, platform: str, manifest: dict[str, Any]) -> RunSnapshot:
+    """What a repository keeps about a run, as plain values."""
+    run_record = None
+    record_path = manifest.get("run_record")
+    if record_path:
+        run_record = json.loads(Path(record_path).read_text(encoding="utf-8"))
+
+    flags: list[dict[str, Any]] = []
+    nodes: tuple[str, ...] = ()
+    edges: tuple[tuple[str, str], ...] = ()
+    engineering = state.agent_outputs.get("senior_data_engineering")
+    if engineering:
+        flags = [
+            {key: str(value) for key, value in flag.items()}
+            for flag in engineering["sensitive_columns"]
+        ]
+        flags.sort(key=lambda flag: (flag["table_name"], flag["column_name"]))
+        graph = build_graph(state.use_case_id, engineering)
+        nodes, edges = tuple(sorted(graph.nodes)), tuple(sorted(graph.edges))
+
+    return RunSnapshot(
+        run_id=state.workflow_id,
+        use_case_id=state.use_case_id,
+        platform=platform,
+        status=state.state.value,
+        started_at=state.started_at,
+        completed_at=state.completed_at,
+        errors=tuple(state.errors),
+        run_record=run_record,
+        artifacts=tuple(
+            sorted(
+                (file["filename"], Path(file["path"]).as_posix(), Path(file["path"]).stat().st_size)
+                for file in manifest.get("files", [])
+            )
+        ),
+        sensitive_columns=tuple(flags),
+        lineage_nodes=nodes,
+        lineage_edges=edges,
+    )

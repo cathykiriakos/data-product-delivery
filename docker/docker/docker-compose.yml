@@ -11,7 +11,6 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-secure_password_change_me}
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      - ./schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
     ports:
       - "5432:5432"
     healthcheck:
@@ -23,13 +22,15 @@ services:
       - nidata-network
     restart: unless-stopped
 
-  # Schema setup service - runs once to initialize database
+  # Schema setup: the only path that applies the platform schema. It creates what is
+  # missing and never touches stored data, so it is safe on every start.
+  # To drop and rebuild: docker compose run --rm schema-setup python schema_setup.py --recreate
   schema-setup:
     build:
       context: ../..
       dockerfile: docker/docker/Dockerfile
     container_name: nidata-schema-setup
-    command: python schema_setup.py --environment standalone
+    command: python schema_setup.py
     environment:
       - PLATFORM_TYPE=standalone
       - DEPLOYMENT_MODE=standalone
@@ -46,27 +47,29 @@ services:
       - nidata-network
     restart: "no"
 
-  # CSV bulk loader service
+  # Seed loader: stores the use cases in a folder of CSV files. One shot, on request:
+  #   docker compose --profile seed run --rm csv-loader
   csv-loader:
     build:
       context: ../..
       dockerfile: docker/docker/Dockerfile
     container_name: nidata-csv-loader
-    command: python csv_bulk_loader.py --environment standalone
+    command: python csv_bulk_loader.py --dir /app/seed
     environment:
       - PLATFORM_TYPE=standalone
       - DEPLOYMENT_MODE=standalone
       - DATABASE_URL=postgresql://nidata:${POSTGRES_PASSWORD:-secure_password_change_me}@postgres:5432/nidata
       - PYTHONUNBUFFERED=1
     volumes:
-      - ../config:/app/config:ro
-      - ../uploads:/app/uploads
-      - ../logs:/app/logs
+      - ../../databricks/volumes/app_data/test_data:/app/seed:ro
     depends_on:
-      - schema-setup
+      schema-setup:
+        condition: service_completed_successfully
     networks:
       - nidata-network
-    restart: unless-stopped
+    restart: "no"
+    profiles:
+      - seed
 
   # Agent orchestration service
   agent-orchestrator:
@@ -140,7 +143,8 @@ services:
     ports:
       - "8501:8501"
     depends_on:
-      - postgres
+      schema-setup:
+        condition: service_completed_successfully
     networks:
       - nidata-network
     restart: unless-stopped

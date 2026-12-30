@@ -7,7 +7,7 @@ produce valid PostgreSQL or valid Databricks SQL.
 
 from typing import Any
 
-from nidata.governance import classify_column
+from nidata.governance import flag_column
 from nidata.pipeline.intake_rows import columns_of, table_name
 from nidata.pipeline.state import PipelineState
 
@@ -43,7 +43,7 @@ class SeniorDataEngineeringAgent:
         }
 
     def _flag_sensitive_columns(self, use_case: dict) -> list[dict]:
-        """Columns whose names suggest sensitive data, with the masking to apply.
+        """Flagged columns, with what the design does to each and who decided.
 
         Each flag names the silver table the column lands in, so the artifact
         layer can build one masked view per table.
@@ -53,18 +53,21 @@ class SeniorDataEngineeringAgent:
             silver_table = f"{table_name(table)}_cleaned"
             seen: set[str] = set()
             for column in columns_of(use_case, table):
-                name = str(column.get("column_name") or "").lower()
-                match = classify_column(name)
-                if match is None or name in seen:
+                flag = flag_column(column)
+                if flag is None or flag.column_name in seen:
                     continue
-                seen.add(name)
+                seen.add(flag.column_name)
                 flagged.append({
-                    "column_name": name,
+                    "column_name": flag.column_name,
                     "table_name": silver_table,
-                    "sensitivity_type": match.code,
-                    "label": match.label,
-                    "sensitivity": match.sensitivity.value,
-                    "strategy": match.strategy.value,
+                    "sensitivity_type": flag.code,
+                    "label": flag.label,
+                    "sensitivity": flag.sensitivity.value,
+                    "strategy": flag.strategy.value,
+                    "source": flag.source,
+                    "decided": flag.decided,
+                    "decided_by": flag.decided_by,
+                    "reason": flag.reason,
                 })
         return flagged
 

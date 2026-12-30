@@ -13,7 +13,7 @@ dependencies = ["pydantic>=2.9,<3", "PyYAML>=6.0", "sqlglot>=30,<31", "Jinja2>=3
 include = ["nidata*"]
 
 [tool.setuptools.package-data]
-nidata = ["pipeline/prompts/*.txt", "artifacts/templates/*.j2"]
+nidata = ["pipeline/prompts/*.txt", "artifacts/templates/*.j2", "governance/*.yaml"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests", "docker/tests"]
@@ -28,6 +28,7 @@ norecursedirs = [
 markers = [
     "databricks: requires a live Databricks workspace",
     "postgres: requires the Compose PostgreSQL database",
+    "app: requires Streamlit and a PostgreSQL database",
     "asyncio: asynchronous test (needs pytest-asyncio)",
     "slow: long-running test",
 ]

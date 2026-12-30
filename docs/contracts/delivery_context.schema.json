@@ -167,6 +167,16 @@
       "title": "AlignmentBreakdown",
       "type": "object"
     },
+    "Answer": {
+      "description": "A yes or no question the requester may not be able to answer yet.",
+      "enum": [
+        "yes",
+        "no",
+        "unsure"
+      ],
+      "title": "Answer",
+      "type": "string"
+    },
     "AssessmentDiscoveryOutput": {
       "additionalProperties": false,
       "properties": {
@@ -292,6 +302,16 @@
       ],
       "title": "BsaOutput",
       "type": "object"
+    },
+    "Classification": {
+      "enum": [
+        "PUBLIC",
+        "INTERNAL",
+        "CONFIDENTIAL",
+        "RESTRICTED"
+      ],
+      "title": "Classification",
+      "type": "string"
     },
     "Column": {
       "additionalProperties": false,
@@ -529,6 +549,39 @@
       "title": "DataModelingOutput",
       "type": "object"
     },
+    "DataUseAgreement": {
+      "additionalProperties": false,
+      "properties": {
+        "expiry": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Expiry"
+        },
+        "provider": {
+          "default": "",
+          "title": "Provider",
+          "type": "string"
+        },
+        "reference": {
+          "minLength": 1,
+          "title": "Reference",
+          "type": "string"
+        }
+      },
+      "required": [
+        "reference"
+      ],
+      "title": "DataUseAgreement",
+      "type": "object"
+    },
     "DdlValidation": {
       "additionalProperties": false,
       "properties": {
@@ -557,6 +610,17 @@
       ],
       "title": "DdlValidation",
       "type": "object"
+    },
+    "DeidentificationLevel": {
+      "enum": [
+        "identified",
+        "coded",
+        "limited_data_set",
+        "deidentified",
+        "aggregate"
+      ],
+      "title": "DeidentificationLevel",
+      "type": "string"
     },
     "DeliveryState": {
       "enum": [
@@ -645,6 +709,18 @@
       "title": "DqRule",
       "type": "object"
     },
+    "EducationRecordsBasis": {
+      "description": "Why the requester may use education records, as the registrar confirmed it.",
+      "enum": [
+        "school_official",
+        "studies_exception",
+        "consent",
+        "deidentified",
+        "other"
+      ],
+      "title": "EducationRecordsBasis",
+      "type": "string"
+    },
     "Epic": {
       "additionalProperties": false,
       "properties": {
@@ -675,6 +751,118 @@
         "features"
       ],
       "title": "Epic",
+      "type": "object"
+    },
+    "Ethics": {
+      "additionalProperties": false,
+      "properties": {
+        "award_number": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Award Number"
+        },
+        "funder": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Funder"
+        },
+        "human_subjects": {
+          "$ref": "#/$defs/Answer",
+          "default": "unsure"
+        },
+        "human_subjects_determined_by": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Who said this is not human subjects research.",
+          "title": "Human Subjects Determined By"
+        },
+        "human_subjects_determined_on": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Human Subjects Determined On"
+        },
+        "irb_determination": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/IrbDetermination"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "irb_expiry": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Only an approval with continuing review has one. Exempt studies do not.",
+          "title": "Irb Expiry"
+        },
+        "irb_protocol": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The protocol or determination number on the IRB's letter.",
+          "title": "Irb Protocol"
+        },
+        "reviewing_irb": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The IRB that reviewed, when another institution's did.",
+          "title": "Reviewing Irb"
+        }
+      },
+      "title": "Ethics",
       "type": "object"
     },
     "Fact": {
@@ -795,6 +983,195 @@
       "title": "Gap",
       "type": "object"
     },
+    "Governance": {
+      "additionalProperties": false,
+      "properties": {
+        "agreements": {
+          "items": {
+            "$ref": "#/$defs/DataUseAgreement"
+          },
+          "title": "Agreements",
+          "type": "array"
+        },
+        "backup_owner": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Person"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "classification": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Classification"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "contains_education_records": {
+          "$ref": "#/$defs/Answer",
+          "default": "unsure"
+        },
+        "data_subjects": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Data Subjects",
+          "type": "array"
+        },
+        "deidentification_determined_by": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Deidentification Determined By"
+        },
+        "deidentification_level": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DeidentificationLevel"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "education_records_basis": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/EducationRecordsBasis"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "education_records_confirmed_by": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Education Records Confirmed By"
+        },
+        "ethics": {
+          "$ref": "#/$defs/Ethics"
+        },
+        "from_covered_component": {
+          "$ref": "#/$defs/Answer",
+          "default": "unsure",
+          "description": "Whether any source is a clinic, hospital or health plan unit."
+        },
+        "fund_account": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Fund Account"
+        },
+        "owner": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Person"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "project_end_date": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Project End Date"
+        },
+        "requestor": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Requestor"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "storage_estimate_gb": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Storage Estimate Gb"
+        },
+        "submitted_on": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Submitted On"
+        },
+        "technical_contact": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Person"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "tier": {
+          "$ref": "#/$defs/Tier",
+          "default": "sandbox"
+        }
+      },
+      "title": "Governance",
+      "type": "object"
+    },
     "GrainDefinition": {
       "additionalProperties": false,
       "properties": {
@@ -813,6 +1190,18 @@
       ],
       "title": "GrainDefinition",
       "type": "object"
+    },
+    "IrbDetermination": {
+      "enum": [
+        "approved_with_expiry",
+        "approved_no_continuing_review",
+        "exempt",
+        "not_human_subjects_research",
+        "relied_on_external_irb",
+        "pending"
+      ],
+      "title": "IrbDetermination",
+      "type": "string"
     },
     "LayerTransform": {
       "additionalProperties": false,
@@ -897,11 +1286,14 @@
       "type": "object"
     },
     "MaskStrategy": {
+      "description": "What the generated design does with a flagged column.",
       "enum": [
         "HASH",
         "REDACT",
         "YEAR_ONLY",
-        "LAST4"
+        "LAST4",
+        "REMOVE",
+        "KEEP"
       ],
       "title": "MaskStrategy",
       "type": "string"
@@ -952,6 +1344,32 @@
         "agent"
       ],
       "title": "PathStep",
+      "type": "object"
+    },
+    "Person": {
+      "additionalProperties": false,
+      "properties": {
+        "email": {
+          "default": "",
+          "title": "Email",
+          "type": "string"
+        },
+        "is_group": {
+          "default": false,
+          "description": "True when this is a team or shared mailbox, not one person.",
+          "title": "Is Group",
+          "type": "boolean"
+        },
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "Person",
       "type": "object"
     },
     "Pipeline": {
@@ -1120,6 +1538,67 @@
       ],
       "title": "Relationship",
       "type": "object"
+    },
+    "Requestor": {
+      "additionalProperties": false,
+      "properties": {
+        "access_end_date": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "When a fellow should stop working with the data. The platform grants and removes no access.",
+          "title": "Access End Date"
+        },
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "role": {
+          "$ref": "#/$defs/RequestorRole"
+        },
+        "sponsoring_faculty": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Required when the requestor is a student fellow.",
+          "title": "Sponsoring Faculty"
+        },
+        "unit": {
+          "default": "",
+          "title": "Unit",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "role"
+      ],
+      "title": "Requestor",
+      "type": "object"
+    },
+    "RequestorRole": {
+      "enum": [
+        "pi",
+        "institutional_researcher",
+        "administrative_unit",
+        "student_fellow"
+      ],
+      "title": "RequestorRole",
+      "type": "string"
     },
     "ReviewFinding": {
       "additionalProperties": false,
@@ -1304,14 +1783,28 @@
     },
     "SensitiveColumn": {
       "additionalProperties": false,
-      "description": "A column flagged from its name, and the masking to apply. No SQL.",
+      "description": "A flagged column and what the design does with it. No SQL.\n\nWhen ``decided`` is false, ``strategy`` is the fail-closed default: nobody\nchose it.",
       "properties": {
         "column_name": {
           "title": "Column Name",
           "type": "string"
         },
+        "decided": {
+          "title": "Decided",
+          "type": "boolean"
+        },
+        "decided_by": {
+          "default": "",
+          "title": "Decided By",
+          "type": "string"
+        },
         "label": {
           "title": "Label",
+          "type": "string"
+        },
+        "reason": {
+          "default": "",
+          "title": "Reason",
           "type": "string"
         },
         "sensitivity": {
@@ -1319,6 +1812,10 @@
         },
         "sensitivity_type": {
           "title": "Sensitivity Type",
+          "type": "string"
+        },
+        "source": {
+          "title": "Source",
           "type": "string"
         },
         "strategy": {
@@ -1335,7 +1832,9 @@
         "sensitivity_type",
         "label",
         "sensitivity",
-        "strategy"
+        "strategy",
+        "source",
+        "decided"
       ],
       "title": "SensitiveColumn",
       "type": "object"
@@ -1457,6 +1956,15 @@
       "title": "TestCoverageSummary",
       "type": "object"
     },
+    "Tier": {
+      "enum": [
+        "sandbox",
+        "managed",
+        "expired"
+      ],
+      "title": "Tier",
+      "type": "string"
+    },
     "UseCaseIntake": {
       "additionalProperties": true,
       "properties": {
@@ -1480,6 +1988,9 @@
           },
           "title": "Functional Requirements",
           "type": "array"
+        },
+        "governance": {
+          "$ref": "#/$defs/Governance"
         },
         "nonfunctional_requirements": {
           "items": {

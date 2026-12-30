@@ -46,7 +46,7 @@ Before finalizing design, verify:
 STEP 5: PROACTIVE DISCOVERY
 If information is missing, generate sample requests such as:
 - "What is the expected query pattern for this data?"
-- "Are there any compliance requirements (GDPR, CCPA)?"
+- "Does the data include education records or human-subjects research data, and is there an IRB protocol or a data use agreement?"
 - "What is the recovery time objective (RTO)?"
 
 =============================================================================

@@ -5,7 +5,7 @@ Moved unchanged from docker/app/multi_agent_delivery.py in slice U3."""
 from typing import Any
 
 from nidata.logical_types import is_numeric
-from nidata.pipeline.intake_rows import column_spec, columns_of
+from nidata.pipeline.intake_rows import column_spec, design_columns_of
 from nidata.pipeline.state import PipelineState
 
 
@@ -57,7 +57,7 @@ class DataModelingAgent:
                     "table_name": f"dim_{base}",
                     "scd_type": "Type 2" if any(p in tname for p in ["customer", "employee", "account", "student"]) else "Type 1",
                     "description": f"Dimension table for {tname}",
-                    "columns": self._build_dim_columns(base, columns_of(use_case, tbl)),
+                    "columns": self._build_dim_columns(base, design_columns_of(use_case, tbl)),
                 })
 
         # Always include a date dimension
@@ -101,7 +101,7 @@ class DataModelingAgent:
                     "grain": f"One row per {pattern}" if pattern else f"One row per {base} record",
                     "description": f"Fact table for {tname}",
                     "partition_column": "event_date",
-                    "columns": self._build_fact_columns(base, columns_of(use_case, tbl)),
+                    "columns": self._build_fact_columns(base, design_columns_of(use_case, tbl)),
                 })
 
         # Default fact if none inferred

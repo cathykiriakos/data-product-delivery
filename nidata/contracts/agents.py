@@ -165,7 +165,11 @@ class DataModelingOutput(Contract):
 
 
 class SensitiveColumn(Part):
-    """A column flagged from its name, and the masking to apply. No SQL."""
+    """A flagged column and what the design does with it. No SQL.
+
+    When ``decided`` is false, ``strategy`` is the fail-closed default: nobody
+    chose it.
+    """
 
     column_name: str
     table_name: str  # the silver table the column lands in
@@ -173,6 +177,10 @@ class SensitiveColumn(Part):
     label: str
     sensitivity: Sensitivity
     strategy: MaskStrategy
+    source: str  # "suggested" from the name, or "owner" when the owner marked it
+    decided: bool
+    decided_by: str = ""
+    reason: str = ""
 
 
 class LayerTransform(Part):
@@ -231,7 +239,7 @@ class ValidityMetadata(Part):
 
 
 class SeniorDataEngineeringOutput(Contract):
-    contract_version = "2.0.0"
+    contract_version = "3.0.0"
 
     sensitive_columns: list[SensitiveColumn]
     layer_transforms: LayerTransforms
@@ -278,7 +286,7 @@ class TestCoverageSummary(Part):
 
 
 class QualityEngineeringOutput(Contract):
-    contract_version = "2.0.0"
+    contract_version = "3.0.0"
 
     total_tests: int
     dq_rule_count: int

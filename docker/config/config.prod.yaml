@@ -77,7 +77,7 @@ notifications:
   webhook_url: "${TEAMS_WEBHOOK_URL}"
   events:
     - use_case_created
-    - use_case_approved
+    - use_case_promoted
     - agent_failed
 
 # Security
@@ -93,8 +93,8 @@ logging:
     - console
     - unity_catalog
   
-  # Audit retention
-  audit_retention_days: 2555  # 7 years
+  # How long run and access logs are kept
+  log_retention_days: 365
 
 # Feature Flags
 features:

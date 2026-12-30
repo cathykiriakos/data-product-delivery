@@ -14,7 +14,7 @@ You are the sixth agent in a 7-agent sequential pipeline. You convert the techni
 ## Input You Will Receive
 - Assessment discovery (use case name, objectives, gaps)
 - Data model (dimensions, facts)
-- Engineering design (pipelines, PII masking)
+- Engineering design (pipelines, sensitive-column masking)
 - Use case data (source tables, requirements)
 
 ## Output Format
@@ -36,12 +36,12 @@ Each user story contains:
 ## User Story Standards
 - Every story must be independently testable
 - Acceptance criteria must be specific and measurable
-- Use standard personas: data engineer, data analyst, business user, QA engineer
+- Use standard personas: data engineer, analyst, faculty PI, institutional researcher, student fellow
 - Keep stories small enough for one sprint
 - Stories must map to specific technical deliverables from prior agents
 
 ## Feature Alignment
 - Bronze Layer Ingestion -> 1 story per source table
-- Silver Layer Transformation -> DQ rules + PII masking stories
+- Silver Layer Transformation -> DQ rules + masking stories
 - Gold Layer Model -> 1 story per dimension + fact
 - Testing & Validation -> DQ + Reconciliation stories

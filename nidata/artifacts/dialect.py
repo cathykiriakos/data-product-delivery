@@ -12,6 +12,7 @@ from enum import StrEnum
 
 from nidata.governance import MaskStrategy
 from nidata.logical_types import BIGINT, BOOLEAN, DATE, DOUBLE, INT, STRING, TIMESTAMP
+from nidata.platform import Platform, parse_platform
 
 _DECIMAL = re.compile(r"^DECIMAL\((\d{1,2}),(\d{1,2})\)$")
 
@@ -24,8 +25,10 @@ class Dialect(StrEnum):
 
 
 def dialect_for(platform: str) -> Dialect:
-    """The SQL dialect for a platform name. Anything but Databricks is PostgreSQL."""
-    return Dialect.DATABRICKS if platform.strip().lower() == "databricks" else Dialect.POSTGRES
+    """The SQL dialect for a platform name. Raises ValueError for an unknown name."""
+    return (
+        Dialect.DATABRICKS if parse_platform(platform) is Platform.DATABRICKS else Dialect.POSTGRES
+    )
 
 
 _POSTGRES_TYPES = {

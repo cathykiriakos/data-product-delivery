@@ -1,0 +1,109 @@
+{
+  "$defs": {
+    "Gap": {
+      "additionalProperties": false,
+      "properties": {
+        "check": {
+          "title": "Check",
+          "type": "string"
+        },
+        "group": {
+          "$ref": "#/$defs/Group"
+        },
+        "guidance": {
+          "title": "Guidance",
+          "type": "string"
+        },
+        "issue": {
+          "title": "Issue",
+          "type": "string"
+        },
+        "severity": {
+          "$ref": "#/$defs/Severity"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "check",
+        "group",
+        "severity",
+        "title",
+        "issue",
+        "guidance"
+      ],
+      "title": "Gap",
+      "type": "object"
+    },
+    "Group": {
+      "description": "Which part of the review page a gap belongs on.",
+      "enum": [
+        "ethics_and_privacy",
+        "data_design"
+      ],
+      "title": "Group",
+      "type": "string"
+    },
+    "Severity": {
+      "enum": [
+        "advisory",
+        "blocks_promotion"
+      ],
+      "title": "Severity",
+      "type": "string"
+    },
+    "Tier": {
+      "enum": [
+        "sandbox",
+        "managed",
+        "expired"
+      ],
+      "title": "Tier",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "What a policy check found.\n\n``ready_for_promotion`` means no blocking gap was recorded on the date\nshown. It is not a clearance and does not mean the data may be shared.",
+  "properties": {
+    "evaluated_on": {
+      "format": "date",
+      "title": "Evaluated On",
+      "type": "string"
+    },
+    "gaps": {
+      "items": {
+        "$ref": "#/$defs/Gap"
+      },
+      "title": "Gaps",
+      "type": "array"
+    },
+    "policy_version": {
+      "title": "Policy Version",
+      "type": "integer"
+    },
+    "ready_for_promotion": {
+      "title": "Ready For Promotion",
+      "type": "boolean"
+    },
+    "tier": {
+      "$ref": "#/$defs/Tier"
+    },
+    "use_case_id": {
+      "title": "Use Case Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "use_case_id",
+    "tier",
+    "evaluated_on",
+    "policy_version",
+    "ready_for_promotion",
+    "gaps"
+  ],
+  "title": "GapReport",
+  "type": "object",
+  "x-contract-version": "2.0.0"
+}
