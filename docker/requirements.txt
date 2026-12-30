@@ -1,18 +1,18 @@
 # What the images install. The pipeline itself needs only PyYAML, Pydantic,
 # sqlglot and Jinja2 (see pyproject.toml); the rest is the web app.
-streamlit==1.30.0
-pandas==2.1.4
+streamlit==1.69.0
+pandas==3.1.2
 # pandas 2.1.4 needs NumPy 1.x. Without these two pins pip resolves a pyarrow
 # that requires NumPy 2, and `import streamlit` fails inside the image.
-numpy==1.26.4
-pyarrow==15.0.2
-plotly==5.18.0
-pydantic==2.13.4
-sqlglot==30.40.0
+numpy==2.4.6
+pyarrow==27.0.0
+plotly==7.3.0
+pydantic==2.14.4
+sqlglot==30.41.0
 Jinja2==3.1.6
-openpyxl==3.1.2
-psycopg2-binary==2.9.9
-PyYAML==6.0.1
+openpyxl==3.1.5
+psycopg2-binary==2.9.13
+PyYAML==6.0.5
 
 # Graph explorer renderers. The explorer falls back from one to the next.
 streamlit-agraph>=0.0.45

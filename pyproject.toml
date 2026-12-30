@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=84.2.1"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -7,7 +7,7 @@ name = "delivery"
 version = "0.1.0"
 description = "Shared logic for the data product delivery platform"
 requires-python = ">=3.11"
-dependencies = ["pydantic>=2.9,<3", "PyYAML>=6.0", "sqlglot>=30,<31", "Jinja2>=3.1,<4"]
+dependencies = ["pydantic>=2.14.4,<3", "PyYAML>=6.0.5", "sqlglot>=30.41.0,<31", "Jinja2>=3.1,<4"]
 
 [tool.setuptools.packages.find]
 include = ["delivery*"]
