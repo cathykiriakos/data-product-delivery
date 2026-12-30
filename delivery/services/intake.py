@@ -18,7 +18,7 @@ from delivery.contracts import GapReport, QuarantineItem, RiskProfile, UseCaseIn
 from delivery.governance import ColumnFlag, SensitivityType, flag_column, suggested_type
 from delivery.governance.classification import use_profile
 from delivery.governance.evaluate import evaluate
-from delivery.governance.profile import shipped_profile
+from delivery.governance.profile import configured_profile
 from delivery.governance.quarantine import is_quarantined
 from delivery.governance.tiers import sandbox_expiry
 from delivery.persistence.port import Repository, UseCaseSummary
@@ -159,7 +159,7 @@ def review(draft: Draft, today: date, profile: RiskProfile | None = None) -> Rev
         intake = _validated(draft)
     except IntakeRejected as rejected:
         return Review(None, rejected.problems, None)
-    profile = profile or shipped_profile()
+    profile = profile or configured_profile()
     with use_profile(profile):
         return Review(intake, [], evaluate(intake, today, profile=profile))
 
@@ -210,7 +210,7 @@ def submit(
     governance["submitted_on"] = governance.get("submitted_on") or today.isoformat()
     intake = _validated({**draft, "governance": governance})
     repository.save_use_case(intake)
-    profile = profile or shipped_profile()
+    profile = profile or configured_profile()
     with use_profile(profile):
         return Submission(
             intake,

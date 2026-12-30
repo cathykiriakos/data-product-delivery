@@ -26,7 +26,7 @@ import yaml
 from streamlit_artifact_viewer import render_artifact_viewer
 from utils.error_manager import get_error_manager
 
-from delivery.contracts import OutstandingIssue, QuarantineItem
+from delivery.contracts import OutstandingIssue, QuarantineItem, RiskProfile
 from delivery.contracts.governance import (
     Answer,
     Classification,
@@ -39,6 +39,7 @@ from delivery.contracts.governance import (
     RequestorRole,
 )
 from delivery.governance import DISCLAIMER, NOT_SENSITIVE, MaskStrategy
+from delivery.governance.profile import configured_profile
 from delivery.governance.quarantine import overdue
 from delivery.persistence import Repository, UseCaseNotFound, open_repository
 from delivery.profiling import ProfileError, join_hints
@@ -150,6 +151,11 @@ class App:
     @property
     def today(self) -> date:
         return self._today or date.today()
+
+    @property
+    def profile(self) -> RiskProfile:
+        """The risk profile this installation runs under, from its config."""
+        return configured_profile(self.config)
 
     def pick_list(self, list_name: str) -> list[Any]:
         return reference_service.pick_list(self.repository, self.config, list_name)
@@ -949,6 +955,7 @@ def _show_gaps(title: str, gaps: list[Gap]) -> None:
 
 def show_gap_report(report: GapReport) -> None:
     """The gap report, ethics and privacy apart from data design."""
+    st.caption(f"Risk profile: {report.risk_profile.label}.")
     if not report.gaps:
         st.success("No gaps recorded.")
         return
@@ -965,12 +972,11 @@ def show_gap_report(report: GapReport) -> None:
             "No blocking gaps recorded. That reflects what was entered here on "
             f"{report.evaluated_on.isoformat()}. It is not a clearance to share the data."
         )
-    st.caption(f"Risk profile: {report.risk_profile.label}.")
 
 
 def submit(app: App) -> None:
     try:
-        submission = intake_service.submit(app.repository, _draft(), app.today)
+        submission = intake_service.submit(app.repository, _draft(), app.today, app.profile)
     except (intake_service.NoStorage, intake_service.IntakeRejected) as error:
         _flash("error", str(error))
         return
@@ -989,7 +995,7 @@ def submit(app: App) -> None:
 
 def step_review(app: App) -> None:
     st.header("Review and submit")
-    review = intake_service.review(_draft(), app.today)
+    review = intake_service.review(_draft(), app.today, app.profile)
     if review.problems:
         st.error("Fix these before you submit:")
         for problem in review.problems:
@@ -1198,7 +1204,7 @@ def screen_quarantine(app: App) -> None:
     if app.repository is None:
         st.info("No database is configured, so no quarantine records are kept.")
         return
-    records = quarantine_service.refresh(app.repository, app.today)
+    records = quarantine_service.refresh(app.repository, app.today, app.profile)
     issues = quarantine_service.outstanding(app.repository, app.today, records)
     items = {item.item_id: item for item in records}
     if issues:

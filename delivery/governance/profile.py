@@ -245,8 +245,24 @@ def resolve_profile(
     With ``answers`` ``None`` no tree is consulted and the profile is the pack
     defaults under the appetite. With answers that stop short of an outcome,
     the profile says so (``complete`` false) and applies no outcome.
+
+    The first call for a pack resolves every appetite and every outcome of its
+    tree, so a bad overlay fails at load and not on the project that selects it.
     """
     pack_id = pack_id or active_pack_id()
+    if policy is None:
+        _pack_validated(pack_id)
+    return _resolve(policy, appetite=appetite, answers=answers, tree_id=tree_id, pack_id=pack_id)
+
+
+def _resolve(
+    policy: Mapping[str, Any] | None,
+    *,
+    appetite: str | None,
+    answers: Mapping[str, str] | None,
+    tree_id: str | None,
+    pack_id: str,
+) -> RiskProfile:
     policy = policy or load_policy()
     appetite = appetite or configured_appetite()
     pack = load_pack(pack_id)
@@ -291,21 +307,37 @@ def shipped_profile(appetite: str | None = None) -> RiskProfile:
     return resolve_profile(appetite=appetite or configured_appetite())
 
 
+def configured_profile(config: Mapping[str, Any] | None = None) -> RiskProfile:
+    """The profile this installation runs under: the shipped policy and its appetite.
+
+    Every service path that reads a column decision, a quarantine date or an
+    expiry outside a run goes through this, so the wizard, the Quarantine page
+    and the runner agree.
+    """
+    return shipped_profile(configured_appetite(config))
+
+
+@cache
+def _pack_validated(pack_id: str) -> bool:
+    validate_pack_profiles(pack_id)
+    return True
+
+
 def validate_pack_profiles(pack_id: str | None = None) -> list[str]:
     """Resolve every appetite and every tree outcome of a pack. Returns the outcomes tried.
 
-    Used by the pack tests so a bad overlay fails there, not on the first project.
+    ``resolve_profile`` runs this once per pack, and the pack tests call it directly.
     """
     pack_id = pack_id or active_pack_id()
     tried = []
     for appetite in APPETITES:
-        resolve_profile(appetite=appetite, pack_id=pack_id)
+        _resolve(None, appetite=appetite, answers=None, tree_id=None, pack_id=pack_id)
     tree = _tree_for(pack_id, None)
     if tree is not None:
         for outcome_id in tree.outcomes:
             answers = _answers_reaching(tree, outcome_id)
             for appetite in APPETITES:
-                resolve_profile(appetite=appetite, answers=answers, pack_id=pack_id)
+                _resolve(None, appetite=appetite, answers=answers, tree_id=None, pack_id=pack_id)
             tried.append(outcome_id)
     return tried
 

@@ -35,6 +35,7 @@ from delivery.governance.classification import (
     MaskStrategy,
     active_profile,
     flag_column,
+    use_profile,
 )
 from delivery.governance.policy import load_policy
 from delivery.pipeline.intake_rows import columns_of, table_name
@@ -276,7 +277,14 @@ def reconcile(
     quarantined again is opened again, with new dates. An open record gets
     the notice of each escalation step that has come to apply.
     """
-    rules = quarantine_policy(policy, profile)
+    profile = profile if profile is not None else active_profile()
+    with use_profile(profile):
+        return _reconcile(intake, items, today, quarantine_policy(policy, profile))
+
+
+def _reconcile(
+    intake: UseCaseIntake, items: list[QuarantineItem], today: date, rules: QuarantinePolicy
+) -> list[QuarantineItem]:
     columns = _columns(intake)
     quarantined = {
         key: flag for key, row in columns.items() if is_quarantined(flag := flag_column(row))

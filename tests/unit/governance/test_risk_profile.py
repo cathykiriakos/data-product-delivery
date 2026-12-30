@@ -361,3 +361,47 @@ def test_a_profile_makes_a_restricted_default_without_a_decision_a_quarantine(go
     [gap] = [g for g in report.gaps if g.check == "restricted_columns_decided"]
     assert "left out of the design" in gap.issue
     assert report.risk_profile.outcome == "health_source"
+
+
+# --- review fixes: the profile reaches every path -----------------------------------------
+
+
+def test_the_configured_profile_reads_the_config_when_the_variable_is_unset(monkeypatch):
+    monkeypatch.delenv(profile.APPETITE_VARIABLE, raising=False)
+
+    resolved = profile.configured_profile({"governance": {"appetite": "exploratory"}})
+
+    assert resolved.appetite == "exploratory"
+    assert profile.configured_profile({}).appetite == "balanced"
+
+
+def test_reconcile_holds_column_decisions_to_the_supplied_profile(governed_use_case):
+    from delivery.governance.quarantine import reconcile
+
+    governed_use_case["source_columns"].append(
+        {"table_name": "students", "column_name": "diagnosis_code"}
+    )
+    intake = UseCaseIntake.model_validate(governed_use_case)
+    health = profile.resolve_profile(answers=HEALTH)
+
+    opened = [item for item in reconcile(intake, [], TODAY, profile=health) if item.is_open]
+    assert "students.diagnosis_code" in {item.label for item in opened}
+
+    # And without the profile the same column is only redacted, so no record opens for it.
+    labels = {item.label for item in reconcile(intake, [], TODAY) if item.is_open}
+    assert "students.diagnosis_code" not in labels
+
+
+def test_a_bad_outcome_fails_the_first_resolve_even_when_no_project_selects_it():
+    data = _tree()
+    data["outcomes"]["high"]["overlay"] = {"mask_default": {"EMAIL": "KEEP"}}
+    bad_tree = tree.parse_tree(data, "t.yaml")
+    original = profile._tree_for
+    profile._tree_for = lambda pack_id, tree_id: bad_tree  # type: ignore[assignment]
+    profile._pack_validated.cache_clear()
+    try:
+        with pytest.raises(profile.ProfileError, match="outcome high of tree t: KEEP"):
+            profile.resolve_profile(appetite="balanced")  # no answers: the tree is not walked
+    finally:
+        profile._tree_for = original  # type: ignore[assignment]
+        profile._pack_validated.cache_clear()

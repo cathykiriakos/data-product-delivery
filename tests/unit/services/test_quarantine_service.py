@@ -290,3 +290,23 @@ def test_the_aging_view_exports_as_csv_with_the_contract_fields(repository, draf
 
     assert header.startswith("item_id,use_case_id,use_case_name,table_name,column_name")
     assert "students,ssn,GOVERNMENT_ID,OPEN,2026-12-16,0," in row and rest == []
+
+
+def test_refresh_reconciles_under_the_configured_profile(repository, draft, monkeypatch):
+    """A page refresh must not close a record that the configured appetite opened."""
+    from delivery.governance import quarantine as rules
+    from delivery.governance.profile import APPETITE_VARIABLE
+
+    monkeypatch.setenv(APPETITE_VARIABLE, "conservative")
+    service.submit(repository, draft, TODAY)
+    seen = []
+    original = rules.reconcile
+
+    def spy(intake, items, today, policy=None, profile=None):
+        seen.append(profile.appetite if profile else None)
+        return original(intake, items, today, policy, profile)
+
+    monkeypatch.setattr(rules, "reconcile", spy)
+    quarantine.refresh(repository, TODAY)
+
+    assert seen == ["conservative"]
