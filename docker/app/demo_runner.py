@@ -27,6 +27,8 @@ from typing import Dict, List, Optional, Any
 
 import _bootstrap  # noqa: F401  (makes nidata importable from a checkout)
 
+from nidata.persistence import open_repository, stored_use_case
+from nidata.persistence.seed import load_use_case_from_csv
 from nidata.pipeline import DELIVERY_AGENTS, iter_pipeline
 from nidata.pipeline.events import (
     AgentFailed,
@@ -56,87 +58,6 @@ sys.path.insert(0, APP_DIR)
 # ---------------------------------------------------------------------------
 # Data loaders
 # ---------------------------------------------------------------------------
-
-def _load_csv_data(use_case_id: str, test_data_dir: str) -> Optional[Dict]:
-    """Load use case data from test CSV files."""
-    try:
-        import csv
-
-        def read_csv(filename: str) -> List[Dict]:
-            path = os.path.join(test_data_dir, filename)
-            if not os.path.exists(path):
-                return []
-            with open(path, newline="", encoding="utf-8") as f:
-                return list(csv.DictReader(f))
-
-        def filter_by_uc(rows: List[Dict]) -> List[Dict]:
-            return [r for r in rows if r.get("use_case_id") == use_case_id]
-
-        # Master record
-        all_masters = read_csv("use_case_master.csv")
-        masters = [r for r in all_masters if r.get("use_case_id") == use_case_id]
-        if not masters:
-            return None
-
-        uc = dict(masters[0])
-        uc["source_systems"]             = filter_by_uc(read_csv("source_systems.csv"))
-        uc["source_tables"]              = filter_by_uc(read_csv("source_tables.csv"))
-        uc["source_columns"]             = filter_by_uc(read_csv("source_columns.csv"))
-        uc["target_tables"]              = filter_by_uc(read_csv("target_tables.csv"))
-        uc["target_columns"]             = filter_by_uc(read_csv("target_columns.csv"))
-        uc["functional_requirements"]    = filter_by_uc(read_csv("functional_requirements.csv"))
-        uc["nonfunctional_requirements"] = filter_by_uc(read_csv("nonfunctional_requirements.csv"))
-        uc["data_quality_rules"]         = filter_by_uc(read_csv("data_quality_rules.csv"))
-        uc["transformation_rules"]       = filter_by_uc(read_csv("transformation_rules.csv"))
-        uc["stakeholders"]               = filter_by_uc(read_csv("stakeholders.csv"))
-        return uc
-    except Exception as e:
-        logger.error(f"CSV load error: {e}")
-        return None
-
-
-def _load_db_data(use_case_id: str, db_url: str) -> Optional[Dict]:
-    """Load use case data from PostgreSQL."""
-    try:
-        import psycopg2
-        import psycopg2.extras
-        conn = psycopg2.connect(db_url)
-        cur = conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
-
-        def fetch(sql, params):
-            cur.execute(sql, params)
-            return [dict(r) for r in cur.fetchall()]
-
-        uc_rows = fetch("SELECT * FROM use_case_master WHERE use_case_id = %s", (use_case_id,))
-        if not uc_rows:
-            cur.close(); conn.close()
-            return None
-        uc = dict(uc_rows[0])
-
-        tables = {
-            "source_systems":             "SELECT * FROM source_systems WHERE use_case_id = %s",
-            "source_tables":              "SELECT * FROM source_tables WHERE use_case_id = %s",
-            "source_columns":             "SELECT * FROM source_columns WHERE use_case_id = %s",
-            "target_tables":              "SELECT * FROM target_tables WHERE use_case_id = %s",
-            "target_columns":             "SELECT * FROM target_columns WHERE use_case_id = %s",
-            "functional_requirements":    "SELECT * FROM functional_requirements WHERE use_case_id = %s",
-            "nonfunctional_requirements": "SELECT * FROM nonfunctional_requirements WHERE use_case_id = %s",
-            "data_quality_rules":         "SELECT * FROM data_quality_rules WHERE use_case_id = %s",
-            "transformation_rules":       "SELECT * FROM transformation_rules WHERE use_case_id = %s",
-            "stakeholders":               "SELECT * FROM stakeholders WHERE use_case_id = %s",
-        }
-        for key, sql in tables.items():
-            try:
-                uc[key] = fetch(sql, (use_case_id,))
-            except Exception:
-                uc[key] = []
-
-        cur.close(); conn.close()
-        return uc
-    except Exception as e:
-        logger.error(f"DB load error: {e}")
-        return None
-
 
 # ---------------------------------------------------------------------------
 # Progress display helpers
@@ -222,7 +143,7 @@ def main():
         help="Path to test_data directory (default: auto-detect from repo structure)",
     )
     parser.add_argument("--output-dir", default="output", help="Output directory for artifacts")
-    parser.add_argument("--platform", default="postgresql", help="Platform: postgresql|databricks|generic")
+    parser.add_argument("--platform", default="postgres", help="Platform: postgres or databricks")
     args = parser.parse_args()
 
     use_case_id = args.use_case_id
@@ -245,11 +166,12 @@ def main():
             print(f"{RED}Error: --db-url or DATABASE_URL env var required for --source db{RESET}")
             sys.exit(1)
         print(f"Loading {use_case_id} from database...")
-        use_case_data = _load_db_data(use_case_id, db_url)
+        repository = open_repository(env={"DATABASE_URL": db_url})
+        use_case_data = stored_use_case(repository, use_case_id)
         source_label = "PostgreSQL"
     else:
         print(f"Loading {use_case_id} from CSV files ({test_data_dir})...")
-        use_case_data = _load_csv_data(use_case_id, test_data_dir)
+        use_case_data = load_use_case_from_csv(test_data_dir, use_case_id)
         source_label = f"CSV ({test_data_dir})"
 
     if not use_case_data:

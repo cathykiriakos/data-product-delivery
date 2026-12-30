@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from nidata.artifacts.dialect import Target
-from nidata.governance import MaskStrategy
+from nidata.governance import MASKING, MaskStrategy
 
 LAYERS = ("bronze", "silver", "gold", "semantic")
 
@@ -82,11 +82,15 @@ def _create_table(
 def _masked_views(
     target: Target, architect: dict[str, Any], engineering: dict[str, Any]
 ) -> list[Statement]:
-    """One masked view per silver table that has a flagged column."""
+    """One masked view per silver table that has a column to mask.
+
+    A removed column is not in the silver table at all, and a column kept on a
+    recorded decision passes through as it is.
+    """
     strategies: dict[str, dict[str, MaskStrategy]] = {}
     for flag in engineering["sensitive_columns"]:
         strategy = MaskStrategy(flag["strategy"])
-        if strategy is not MaskStrategy.NONE:  # the owner has chosen no masking yet
+        if strategy in MASKING:
             strategies.setdefault(flag["table_name"], {})[flag["column_name"]] = strategy
 
     views = []

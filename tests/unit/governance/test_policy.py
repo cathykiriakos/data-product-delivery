@@ -52,7 +52,11 @@ def test_bare_use_case_is_valid_and_only_advised(minimal_use_case):
 
     assert intake.governance.tier is Tier.SANDBOX
     assert report.ready_for_promotion is False
-    assert _blocking(report) == ["owner_named", "human_subjects_answered"]
+    assert _blocking(report) == [
+        "owner_named",
+        "human_subjects_answered",
+        "education_records_answered",
+    ]
 
 
 def test_no_keys_and_no_quality_rules_is_ready_with_two_advisory_gaps(governed_use_case):
@@ -87,7 +91,10 @@ def test_expired_irb_approval_blocks(governed_use_case):
     report = _report(governed_use_case)
 
     assert _blocking(report) == ["irb_current"]
-    assert report.blocking[0].issue == "The IRB approval expired on 2026-11-30."
+    assert report.blocking[0].issue == (
+        "The IRB expiration date you recorded (2026-11-30) has passed."
+    )
+    assert "has to stop" in report.blocking[0].guidance
 
 
 def test_irb_approval_expiring_today_is_still_current(governed_use_case):
@@ -102,9 +109,7 @@ def test_approval_with_expiry_and_no_date_recorded_blocks(governed_use_case):
     assert _blocking(_report(governed_use_case)) == ["irb_current"]
 
 
-@pytest.mark.parametrize(
-    "determination", ["exempt", "approved_no_continuing_review", "not_human_subjects_research"]
-)
+@pytest.mark.parametrize("determination", ["exempt", "approved_no_continuing_review"])
 def test_determination_without_an_expiry_passes(governed_use_case, determination):
     ethics = governed_use_case["governance"]["ethics"]
     ethics["irb_determination"] = determination
@@ -131,19 +136,69 @@ def test_unsure_human_subjects_answer_blocks_promotion_and_points_to_the_irb(gov
     assert "ask the IRB office" in report.blocking[0].guidance
 
 
-def test_no_human_subjects_needs_no_irb_record(governed_use_case):
-    governed_use_case["governance"]["ethics"] = {"human_subjects": "no"}
+def test_no_human_subjects_needs_no_irb_record_once_someone_is_named(governed_use_case):
+    governed_use_case["governance"]["ethics"] = {
+        "human_subjects": "no",
+        "human_subjects_determined_by": "IRB office, J. Park",
+        "human_subjects_determined_on": "2026-11-02",
+    }
 
     assert _report(governed_use_case).gaps == []
 
 
-def test_determination_without_a_protocol_number_is_advisory(governed_use_case):
+def test_a_self_answered_no_for_data_about_people_blocks(governed_use_case):
+    governed_use_case["governance"]["ethics"] = {"human_subjects": "no"}
+
+    report = _report(governed_use_case)
+
+    assert _blocking(report) == ["human_subjects_answered"]
+    assert "did not record who told you so" in report.blocking[0].issue
+
+
+def test_a_no_for_data_that_is_not_about_people_needs_no_name(minimal_use_case):
+    minimal_use_case["governance"] = {"ethics": {"human_subjects": "no"}}
+
+    assert "human_subjects_answered" not in _checks(_report(minimal_use_case))
+
+
+def test_determination_without_a_number_blocks(governed_use_case):
     del governed_use_case["governance"]["ethics"]["irb_protocol"]
 
     report = _report(governed_use_case)
 
-    assert _advisory(report) == ["irb_protocol_recorded"]
-    assert report.ready_for_promotion is True
+    assert _blocking(report) == ["irb_determination_recorded"]
+    assert "without a protocol or determination number" in report.blocking[0].issue
+
+
+def test_pending_irb_submission_blocks(governed_use_case):
+    governed_use_case["governance"]["ethics"].update(irb_determination="pending")
+
+    report = _report(governed_use_case)
+
+    assert _blocking(report) == ["irb_determination_recorded"]
+    assert "pending" in report.blocking[0].issue
+
+
+def test_review_by_another_institution_needs_its_name(governed_use_case):
+    ethics = governed_use_case["governance"]["ethics"]
+    ethics.update(irb_determination="relied_on_external_irb")
+    del ethics["irb_expiry"]
+
+    assert _blocking(_report(governed_use_case)) == ["irb_determination_recorded"]
+
+    ethics["reviewing_irb"] = "Northwestern University IRB"
+    assert _report(governed_use_case).gaps == []
+
+
+def test_yes_with_a_not_human_subjects_decision_is_a_contradiction(governed_use_case):
+    ethics = governed_use_case["governance"]["ethics"]
+    ethics.update(irb_determination="not_human_subjects_research")
+    del ethics["irb_expiry"]
+
+    report = _report(governed_use_case)
+
+    assert _blocking(report) == ["irb_determination_recorded"]
+    assert "Change one of them" in report.blocking[0].issue
 
 
 # --- agreements ----------------------------------------------------------------------
@@ -155,7 +210,7 @@ def test_expired_data_use_agreement_blocks(governed_use_case):
     report = _report(governed_use_case)
 
     assert _blocking(report) == ["agreements_current"]
-    assert "'DUA-2026-014' expired on 2026-06-30" in report.blocking[0].issue
+    assert "agreement 'DUA-2026-014' (2026-06-30) has passed" in report.blocking[0].issue
 
 
 def test_each_expired_agreement_is_its_own_gap(governed_use_case):
@@ -207,16 +262,21 @@ def test_a_person_whose_address_contains_a_group_word_is_still_a_person(governed
 # --- sensitive columns ---------------------------------------------------------------
 
 
-def test_owner_marked_restricted_column_without_a_strategy_blocks(governed_use_case):
+def _column(use_case: dict, name: str) -> dict:
+    return next(c for c in use_case["source_columns"] if c["column_name"] == name)
+
+
+def test_owner_marked_restricted_column_without_a_decision_blocks(governed_use_case):
     governed_use_case["source_columns"].append(
         {"table_name": "students", "column_name": "advising_notes", "sensitivity": "RESTRICTED"}
     )
 
     report = _report(governed_use_case)
 
-    assert _blocking(report) == ["restricted_columns_masked"]
+    assert _blocking(report) == ["restricted_columns_decided"]
     assert report.blocking[0].issue == (
-        "students.advising_notes is restricted and has no masking strategy."
+        "students.advising_notes looks restricted and has no recorded decision. "
+        "Until then it is left out of the design."
     )
 
 
@@ -233,28 +293,104 @@ def test_owner_marked_restricted_column_with_a_strategy_passes(governed_use_case
     assert _report(governed_use_case).gaps == []
 
 
-def test_turning_masking_off_on_a_restricted_column_blocks(governed_use_case):
-    gpa = next(
-        c for c in governed_use_case["source_columns"] if c["column_name"] == "cumulative_gpa"
+def test_a_default_masking_nobody_chose_blocks_promotion(governed_use_case):
+    # The name suggests an education record. The default redaction protects
+    # the artifact, and it is not a decision.
+    del _column(governed_use_case, "cumulative_gpa")["masking_strategy"]
+
+    report = _report(governed_use_case)
+
+    assert _blocking(report) == ["restricted_columns_decided"]
+    assert "masked by default" in report.blocking[0].issue
+
+
+def test_keeping_a_restricted_column_needs_a_name_and_a_reason(governed_use_case):
+    gpa = _column(governed_use_case, "cumulative_gpa")
+    gpa["masking_strategy"] = "KEEP"
+
+    report = _report(governed_use_case)
+    assert _blocking(report) == ["restricted_columns_decided"]
+    assert "needs a name and a reason" in report.blocking[0].issue
+
+    gpa.update(decision_by="Registrar, A. Novak", decision_reason="The outcome under study")
+    assert _report(governed_use_case).gaps == []
+
+
+def test_a_government_id_cannot_be_hashed_or_shortened(governed_use_case):
+    governed_use_case["source_columns"].append(
+        {"table_name": "students", "column_name": "ssn", "masking_strategy": "LAST4"}
     )
-    gpa["masking_strategy"] = "NONE"
 
-    assert _blocking(_report(governed_use_case)) == ["restricted_columns_masked"]
+    report = _report(governed_use_case)
+
+    assert _blocking(report) == ["restricted_columns_decided"]
+    assert "cannot be hashed or shortened" in report.blocking[0].issue
+    assert "left out of the design" in report.blocking[0].issue
 
 
-def test_unanswered_education_records_question_is_advisory_and_names_columns(governed_use_case):
+def test_an_incomplete_decision_on_a_confidential_column_is_advisory(governed_use_case):
+    _column(governed_use_case, "email")["masking_strategy"] = "KEEP"
+
+    report = _report(governed_use_case)
+
+    assert _advisory(report) == ["column_decisions_complete"]
+    assert report.ready_for_promotion is True
+
+
+# --- education records and health sources ----------------------------------------------
+
+
+def test_unsure_about_education_records_blocks_promotion(governed_use_case):
     governed_use_case["governance"]["contains_education_records"] = "unsure"
 
     report = _report(governed_use_case)
 
-    assert _advisory(report) == ["education_records_confirmed"]
+    assert _blocking(report) == ["education_records_answered"]
+    assert "FERPA" in report.blocking[0].guidance
+
+
+def test_unsure_about_education_records_blocks_whatever_the_columns_are_called(minimal_use_case):
+    assert "education_records_answered" in _blocking(_report(minimal_use_case))
+
+
+def test_education_records_need_a_basis_and_who_confirmed_it(governed_use_case):
+    governance = governed_use_case["governance"]
+    del governance["education_records_basis"]
+    del governance["education_records_confirmed_by"]
+
+    report = _report(governed_use_case)
+
+    assert _blocking(report) == ["education_records_answered", "education_records_answered"]
+
+
+def test_no_education_records_with_matching_column_names_is_advised(governed_use_case):
+    governed_use_case["governance"]["contains_education_records"] = "no"
+
+    report = _report(governed_use_case)
+
+    assert _advisory(report) == ["education_record_names_checked"]
     assert "students.cumulative_gpa" in report.gaps[0].issue
-    assert "FERPA" in report.gaps[0].guidance
     assert report.ready_for_promotion is True
 
 
-def test_education_records_question_is_not_raised_without_suggestive_columns(minimal_use_case):
-    assert "education_records_confirmed" not in _checks(_report(minimal_use_case))
+def test_unsure_about_a_health_source_is_advisory(governed_use_case):
+    governed_use_case["governance"]["from_covered_component"] = "unsure"
+
+    report = _report(governed_use_case)
+
+    assert _advisory(report) == ["health_source_answered"]
+    assert "HIPAA" in report.gaps[0].guidance
+
+
+@pytest.mark.parametrize("level", ["deidentified", "limited_data_set"])
+def test_a_self_declared_deidentification_level_blocks(governed_use_case, level):
+    governance = governed_use_case["governance"]
+    governance["deidentification_level"] = level
+
+    assert _blocking(_report(governed_use_case)) == ["deidentification_confirmed"]
+
+    governance["deidentification_determined_by"] = "Privacy office, R. Mehta"
+    assert _report(governed_use_case).gaps == []
 
 
 def test_missing_classification_is_advisory(governed_use_case):
@@ -326,8 +462,25 @@ def test_policy_blocks_only_the_agreed_checks():
         "irb_determination_recorded",
         "irb_current",
         "agreements_current",
-        "restricted_columns_masked",
+        "education_records_answered",
+        "restricted_columns_decided",
+        "deidentification_confirmed",
     }
+
+
+def test_design_checks_are_grouped_apart_from_ethics_and_privacy(minimal_use_case):
+    groups = {gap.check: gap.group.value for gap in _report(minimal_use_case).gaps}
+
+    assert groups["primary_keys_defined"] == "data_design"
+    assert groups["quality_rule_present"] == "data_design"
+    assert groups["owner_named"] == "ethics_and_privacy"
+
+
+def test_guidance_never_says_the_platform_cleared_or_approved_anything():
+    text = yaml.safe_dump(policy.load_policy()).lower()
+
+    for phrase in ("cleared", "shareable", "compliant", "certified"):
+        assert phrase not in text
 
 
 def test_policy_has_no_approver_or_sign_off_check():

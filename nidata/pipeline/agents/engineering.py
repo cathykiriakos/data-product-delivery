@@ -43,7 +43,7 @@ class SeniorDataEngineeringAgent:
         }
 
     def _flag_sensitive_columns(self, use_case: dict) -> list[dict]:
-        """Columns whose names suggest sensitive data, with the masking to apply.
+        """Flagged columns, with what the design does to each and who decided.
 
         Each flag names the silver table the column lands in, so the artifact
         layer can build one masked view per table.
@@ -65,6 +65,9 @@ class SeniorDataEngineeringAgent:
                     "sensitivity": flag.sensitivity.value,
                     "strategy": flag.strategy.value,
                     "source": flag.source,
+                    "decided": flag.decided,
+                    "decided_by": flag.decided_by,
+                    "reason": flag.reason,
                 })
         return flagged
 
