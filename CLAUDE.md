@@ -94,9 +94,9 @@ This section is the audited state as of 2026-12-12. Earlier documentation claime
 
 **The seven-agent delivery pipeline is the product.** It lives in `nidata/pipeline/`. `runner.py` runs Assessment and Discovery, Data Architect, Data Modeling, Senior Data Engineering, Quality Engineering, BSA, and Review and Summary in sequence. The agents are deterministic Python in `nidata/pipeline/agents/`. The pipeline makes no model call. The prompts in `nidata/pipeline/prompts/` are kept for U10 and nothing sends them anywhere.
 
-**The legacy eight-agent pipeline makes no model calls.** `agent_orchestration.py`, `bi_enhanced_agents.py` and `bi_enhanced_orchestration.py` build prompts and discard them. The generic LLM path raises `NotImplementedError`. There is no LangGraph. It is scheduled for removal in U12.
+**The legacy eight-agent pipeline is gone.** U12 deleted `agent_orchestration.py`, `bi_enhanced_agents.py`, `bi_enhanced_orchestration.py`, `run_agentic_solution.py`, the Tableau and Power BI connectors, their eight prompts and `bi_metadata_schema.sql`. None of them was reached from an entrypoint, and none made a model call. `tests/unit/test_no_dead_entrypoints.py` fails if a module under `docker/app` has no importer again. What remains under `docker/app` is the wizard, the viewer, the graph explorer and its two graph modules, the error manager, and four thin entry scripts.
 
-**There is one orchestration loop.** `iter_pipeline` yields progress events and `run_pipeline` drains it. The Streamlit viewer, the CLI (`nidata/pipeline/cli.py`, also reachable as `docker/app/multi_agent_delivery.py`) and `demo_runner.py` all render that event stream. `databricks/app` still has its own older copy until U9.
+**There is one orchestration loop.** `iter_pipeline` yields progress events and `run_pipeline` drains it. The Streamlit viewer, the CLI (`nidata/pipeline/cli.py`, also reachable as `docker/app/multi_agent_delivery.py`), `nidata/demo.py`, the Databricks notebooks and the MCP server all render that event stream.
 
 **The wizard saves through services.** `docker/app/streamlit_app.py` is seven steps of screens over `nidata/services/`. It collects the project, the people, source tables and columns, the sensitivity and ethics facts, and optional rules and a target table. Submit stores a Sandbox use case through the `Repository` port and shows the gap report. Drafts save and reload. The viewer, the graph explorer, the demo runner and the CLI load a stored intake through the same port, and every run is recorded there. The wizard has not been clicked through in a browser: its tests drive the script with Streamlit's `AppTest`.
 
@@ -186,7 +186,7 @@ The operating model and its source frameworks are in `docs/program-management/un
 - Do not edit `sys.path` in a test. The root `conftest.py` puts `docker/app` on the path.
 - Do not open files relative to the working directory, and always pass `encoding="utf-8"`. The suite must pass on Windows and Linux.
 - Do not commit generated output. `output/` is ignored. Committed files named `test_*.py` under an output folder break collection.
-- Legacy modules under `docker/app` are excluded from `ruff`, and so is `databricks/notebooks`, where `spark` and `dbutils` are provided at run time. Never auto-fix them: several use `try/except ImportError` flags, and removing an "unused" import changes behavior.
+- `docker/app` is excluded from `ruff` except the wizard, which CI lints by name, and so is `databricks/notebooks`, where `spark` and `dbutils` are provided at run time. The graph explorer and its two graph modules predate the refactor and use `try/except ImportError` flags for optional renderers. Never auto-fix them: removing an "unused" import changes behavior.
 - Do not wrap an import in `try/except ImportError` to set an availability flag in new code. It hides real import errors.
 - Anchor `.gitignore` patterns with a leading slash. An unanchored `use_case_*.json` once hid a contract schema file, which passed every local check and was missing from the commit. After adding files, confirm `git status` shows them.
 - Docker is verified in CI, not on every developer machine. The `docker` job builds both images and runs the pipeline inside one. A change to a Dockerfile, the Compose file or `.dockerignore` is not verified until that job passes.
@@ -225,12 +225,11 @@ The operating model and its source frameworks are in `docs/program-management/un
 | `postgres` | 5432 | PostgreSQL. It applies no schema itself. |
 | (all built services) | | Build context is the repo root, so run Compose from `docker/docker` and let it resolve `../..` |
 | `streamlit-app` | 8501 | Main web UI |
-| `agent-orchestrator` | none | Long-running container for manual agent execution |
+| `agent-orchestrator` | none | Long-running container for running the CLI by hand (`docker compose exec agent-orchestrator python multi_agent_delivery.py ...`) |
 | `schema-setup` | none | One-shot. Creates the platform schema if missing and seeds empty pick lists. Safe on every start. The web app waits for it. |
 | `demo-seed` | none | One-shot. Builds the student retention demo from its extracts and submits it (profile: `seed`) |
 | `adminer` | 8080 | Database management UI |
 | `nginx` | 80/443 | Reverse proxy (profile: `production`) |
-| `tableau-integration` | none | Optional Tableau connector (profile: `tableau`) |
 
 ## Agent skills and decision rights
 

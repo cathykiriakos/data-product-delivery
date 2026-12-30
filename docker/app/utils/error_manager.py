@@ -111,34 +111,6 @@ class ErrorManager:
 ''',
             'severity': ErrorSeverity.WARNING,
             'dismissible': True
-        },
-        'DATABRICKS_STANDALONE': {
-            'message': 'Running in standalone mode',
-            'details': 'Databricks features are disabled in standalone deployment',
-            'resolution': '''This is normal for Docker/standalone deployments.
-- Databricks integration is not available
-- Using PostgreSQL database instead
-- Unity Catalog features are disabled
-- Agent orchestration uses local models
-
-No action required unless you intend to deploy to Databricks.
-''',
-            'severity': ErrorSeverity.INFO,
-            'dismissible': True
-        },
-        'DATABRICKS_CONNECTION_ERROR': {
-            'message': 'Databricks connection unavailable',
-            'details': 'Unable to connect to Databricks workspace',
-            'resolution': '''If you are running in standalone mode, this is expected - dismiss this warning.
-
-If you intended to connect to Databricks:
-1. Verify DEPLOYMENT_MODE environment variable is set to 'databricks'
-2. Check Databricks workspace credentials
-3. Ensure network connectivity to Databricks
-4. Verify authentication tokens are valid
-''',
-            'severity': ErrorSeverity.WARNING,
-            'dismissible': True
         }
     }
 

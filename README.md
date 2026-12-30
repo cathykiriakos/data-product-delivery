@@ -73,6 +73,4 @@ CI runs on Python 3.11. The wizard tests need Streamlit and run in their own CI 
 - No login. Names on decisions, acknowledgements and nudges are typed text.
 - No email or chat delivery. Quarantine notices are records, shown on the Quarantine page and downloadable as CSV.
 - The Databricks target is verified offline only. No live run against a workspace has been recorded.
-- The older eight-agent modules and the business intelligence connectors under `docker/app/` are not part of the delivery path and are due for removal.
-- The guides under `docs/user-guides/` and `docs/developer-guides/` predate the refactor and describe the earlier system.
 - The governance wording was reviewed by model personas of an IRB administrator and a privacy officer, not by those offices. Have them read it before real use.
