@@ -24,6 +24,7 @@ from pydantic import ValidationError
 from delivery.artifacts.lineage import build_graph
 from delivery.artifacts.writer import ArtifactError, write_artifacts
 from delivery.contracts import AGENT_CONTRACTS, DeliveryState
+from delivery.governance.classification import use_profile
 from delivery.persistence.port import Repository, RunSnapshot
 from delivery.pipeline.agents import DELIVERY_AGENTS
 from delivery.pipeline.checks import soft_check
@@ -94,6 +95,15 @@ class PipelineResult:
         }
 
 
+def _resolve_profile(config: dict[str, Any]) -> Any:
+    # Imported here, not at the top: the profile module reads the policy, whose
+    # check primitives read the intake row helpers in this package, and this
+    # package's __init__ imports the runner. A top-level import would cycle.
+    from delivery.governance.profile import configured_appetite, resolve_profile
+
+    return resolve_profile(appetite=configured_appetite(config), answers=None)
+
+
 def iter_pipeline(
     use_case_id: str,
     use_case_data: dict[str, Any],
@@ -120,6 +130,9 @@ def iter_pipeline(
     )
 
     feedback.load(use_case_id)
+    # The profile every column decision and artifact in this run is held to.
+    # Tree answers arrive with the intake in D4; until then the appetite alone applies.
+    profile = _resolve_profile(config)
 
     state = PipelineState(
         workflow_id=new_id(),
@@ -135,7 +148,8 @@ def iter_pipeline(
     for index, spec in enumerate(DELIVERY_AGENTS, 1):
         yield AgentStarted(spec.name, spec.display, index)
         try:
-            raw = spec.factory().execute(state, config)
+            with use_profile(profile):
+                raw = spec.factory().execute(state, config)
             try:
                 validated = AGENT_CONTRACTS[spec.name].model_validate(raw)
             except ValidationError as error:
@@ -180,9 +194,15 @@ def iter_pipeline(
     if state.state is not DeliveryState.FAILED:
         catalog = (config.get("database") or {}).get("catalog") or "delivery_dev"
         try:
-            manifest = write_artifacts(
-                state, platform=platform, output_dir=output_dir, clock=clock, catalog=catalog
-            )
+            with use_profile(profile):
+                manifest = write_artifacts(
+                    state,
+                    platform=platform,
+                    output_dir=output_dir,
+                    clock=clock,
+                    catalog=catalog,
+                    risk_profile=profile,
+                )
         except ArtifactError as error:
             logger.error("%s", error)
             state.errors.append(str(error))

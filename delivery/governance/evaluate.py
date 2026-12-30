@@ -1,9 +1,10 @@
 """Evaluate an intake against the promotion policy and return a gap report.
 
-``evaluate`` is a pure function of the intake, the policy and a date. It reads
-nothing else and writes nothing. The policy file decides what each check
-reads, its severity and its wording. The check kinds that do the comparing are
-in ``delivery.governance.checks``.
+``evaluate`` is a pure function of the intake, the policy, the risk profile
+and a date. It reads nothing else and writes nothing. The policy file decides
+what each check reads and its wording; the profile decides each check's
+severity (``delivery.governance.profile``); the check kinds that do the
+comparing are in ``delivery.governance.checks``.
 
 Import this module by name (``delivery.governance.evaluate``). The package root
 does not import it, so the contracts can depend on the sensitivity types
@@ -12,74 +13,62 @@ without a cycle.
 
 from __future__ import annotations
 
-import os
+from collections.abc import Mapping
 from datetime import date
-from functools import cache
-from pathlib import Path
 from typing import Any
-
-import yaml
 
 from delivery.contracts.governance import Gap, GapReport, Group, Severity
 from delivery.contracts.intake import UseCaseIntake
-from delivery.domains import read_pack_yaml
+from delivery.contracts.risk_profile import RiskProfile
 from delivery.governance.checks import PYTHON_CHECKS, Check, CheckError, compile_checks
-
-# Names a policy file to use in place of the one shipped in this package.
-POLICY_FILE_VARIABLE = "DELIVERY_POLICY_FILE"
-
-
-@cache
-def load_policy() -> dict[str, Any]:
-    """The policy: the file in ``DELIVERY_POLICY_FILE``, or the active pack's ``policy.yaml``.
-
-    Every check in it is compiled once here, so a policy that names a check
-    kind, a key, a field path or a Python check that does not exist fails at
-    load with the rule named, not on the first intake.
-    """
-    override = os.environ.get(POLICY_FILE_VARIABLE, "").strip()
-    if override:
-        policy = yaml.safe_load(Path(override).read_text(encoding="utf-8"))
-    else:
-        policy = read_pack_yaml("policy.yaml")
-    compile_checks(policy)
-    return policy
-
-
-@cache
-def _shipped_checks() -> dict[str, Check]:
-    return compile_checks(load_policy())
+from delivery.governance.classification import use_profile
+from delivery.governance.policy import POLICY_FILE_VARIABLE, load_policy, shipped_checks
+from delivery.governance.profile import resolve_profile, shipped_profile
 
 
 def evaluate(
     intake: UseCaseIntake | dict[str, Any],
     today: date,
     policy: dict[str, Any] | None = None,
+    *,
+    profile: RiskProfile | None = None,
+    appetite: str | None = None,
+    answers: Mapping[str, str] | None = None,
 ) -> GapReport:
     """The gaps an intake has against the policy on a given day.
 
     A raw dictionary is validated against the intake contract first, so an
     intake the contract rejects raises here and never gets a report.
+
+    The severity of each gap comes from the profile. Pass one, or pass the
+    ``appetite`` and the tree ``answers`` to build it from; with neither, the
+    configured appetite and no tree answers apply.
     """
     if not isinstance(intake, UseCaseIntake):
         intake = UseCaseIntake.model_validate(intake)
     if policy is None:
-        policy, checks = load_policy(), _shipped_checks()
+        policy, checks = load_policy(), shipped_checks()
     else:
         checks = compile_checks(policy)
+    if profile is None:
+        if answers is None and policy is load_policy():
+            profile = shipped_profile(appetite)
+        else:
+            profile = resolve_profile(policy, appetite=appetite, answers=answers)
 
-    gaps = [
-        Gap(
-            check=rule["id"],
-            group=Group(rule["group"]),
-            severity=Severity(rule["severity"]),
-            title=rule["title"],
-            issue=issue,
-            guidance=" ".join(rule["guidance"].split()),
-        )
-        for rule in policy["checks"]
-        for issue in checks[rule["id"]](intake, today)
-    ]
+    with use_profile(profile):  # the column checks read the profile's masking defaults
+        gaps = [
+            Gap(
+                check=rule["id"],
+                group=Group(rule["group"]),
+                severity=profile.check_severity.get(rule["id"], Severity(rule["severity"])),
+                title=rule["title"],
+                issue=issue,
+                guidance=" ".join(rule["guidance"].split()),
+            )
+            for rule in policy["checks"]
+            for issue in checks[rule["id"]](intake, today)
+        ]
     return GapReport(
         use_case_id=intake.use_case_id,
         tier=intake.governance.tier,
@@ -87,6 +76,7 @@ def evaluate(
         policy_version=policy["version"],
         ready_for_promotion=not any(g.severity is Severity.BLOCKS_PROMOTION for g in gaps),
         gaps=gaps,
+        risk_profile=profile,
     )
 
 

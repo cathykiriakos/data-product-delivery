@@ -9,12 +9,19 @@ from __future__ import annotations
 from datetime import date, timedelta
 
 from delivery.contracts.governance import Tier
-from delivery.governance.evaluate import load_policy
+from delivery.contracts.risk_profile import RiskProfile
+from delivery.governance.classification import active_profile
+from delivery.governance.profile import shipped_profile
 
 
-def sandbox_expiry(submitted_on: date) -> date:
-    """The day a Sandbox use case expires unless its owner renews it."""
-    return submitted_on + timedelta(days=load_policy()["sandbox_expiry_days"])
+def sandbox_expiry(submitted_on: date, profile: RiskProfile | None = None) -> date:
+    """The day a Sandbox use case expires unless its owner renews it.
+
+    The period comes from the profile: the one given, else the one active in
+    this context, else the shipped policy under the configured appetite.
+    """
+    profile = profile or active_profile() or shipped_profile()
+    return submitted_on + timedelta(days=profile.sandbox_expiry_days)
 
 
 __all__ = ["Tier", "sandbox_expiry"]

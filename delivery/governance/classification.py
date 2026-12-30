@@ -12,6 +12,9 @@ Generated documents say so in the pack's disclaimer.
 from __future__ import annotations
 
 import re
+from collections.abc import Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import Any
@@ -183,6 +186,30 @@ def sensitivity_type(code: str) -> SensitivityType:
     return _BY_CODE[code]
 
 
+# --- the risk profile in force -------------------------------------------------------
+
+# The resolved profile for the run or review in progress. ``flag_column`` reads
+# its masking defaults when the caller passes no profile. It is any object with
+# ``mask_default`` and ``keep_in_clear_allowed`` mappings; the contract lives in
+# ``delivery.contracts.risk_profile``, which this module cannot import.
+_ACTIVE_PROFILE: ContextVar[Any | None] = ContextVar("delivery_active_profile", default=None)
+
+
+def active_profile() -> Any | None:
+    """The profile set by ``use_profile`` for this context, or None."""
+    return _ACTIVE_PROFILE.get()
+
+
+@contextmanager
+def use_profile(profile: Any | None) -> Iterator[None]:
+    """Make ``profile`` the one every column decision in this block is held to."""
+    token = _ACTIVE_PROFILE.set(profile)
+    try:
+        yield
+    finally:
+        _ACTIVE_PROFILE.reset(token)
+
+
 # --- one column, with the decision recorded for it ------------------------------
 
 NOT_SENSITIVE = "NOT_SENSITIVE"
@@ -225,7 +252,7 @@ def _text(column: dict[str, Any], key: str) -> str:
     return str(column.get(key) or "").strip()
 
 
-def flag_column(column: dict[str, Any]) -> ColumnFlag | None:
+def flag_column(column: dict[str, Any], profile: Any | None = None) -> ColumnFlag | None:
     """The flag for one intake column row, or None when it is not sensitive.
 
     The name, or the profiled values, give a suggestion. Four keys on the row record a decision:
@@ -238,9 +265,13 @@ def flag_column(column: dict[str, Any]) -> ColumnFlag | None:
       when its name suggests a restricted type.
 
     Until a decision is recorded the design fails closed. A column flagged
-    from its name gets the default masking for its type. A column the owner
-    marked restricted, and any government identifier, is left out.
+    from its name gets the default masking for its type, as the risk profile
+    sets it (the one passed, else the one active in this context, else the
+    type's own). A column the owner marked restricted, and any government
+    identifier, is left out. A profile may also forbid keeping a type in
+    clear; a KEEP decision on such a column is not accepted.
     """
+    profile = profile if profile is not None else _ACTIVE_PROFILE.get()
     written = _text(column, "column_name")
     if not written:
         return None
@@ -267,6 +298,11 @@ def flag_column(column: dict[str, Any]) -> ColumnFlag | None:
     chosen = _enum_or_none(MaskStrategy, column.get("masking_strategy"))
     if chosen is MaskStrategy.KEEP and not named:
         problem = "Keeping this column in clear needs a name and a reason."
+    elif chosen is MaskStrategy.KEEP and not _keep_allowed(profile, code):
+        problem = (
+            "Keeping this column in clear is not allowed under the current risk profile. "
+            "Mask it or remove it."
+        )
     elif code == GOVERNMENT_ID and chosen in _UNSAFE_FOR_GOVERNMENT_ID:
         problem = (
             "A government identifier cannot be hashed or shortened. "
@@ -278,8 +314,10 @@ def flag_column(column: dict[str, Any]) -> ColumnFlag | None:
         strategy = chosen
     elif marked is Sensitivity.RESTRICTED:
         strategy = MaskStrategy.REMOVE
+    elif suggestion is not None:
+        strategy = _default_strategy(profile, suggestion)
     else:
-        strategy = suggestion.strategy if suggestion else MaskStrategy.REDACT
+        strategy = MaskStrategy.REDACT
     return ColumnFlag(
         column_name=name,
         code=code,
@@ -292,6 +330,18 @@ def flag_column(column: dict[str, Any]) -> ColumnFlag | None:
         reason=reason if decided else "",
         problem=problem,
     )
+
+
+def _default_strategy(profile: Any | None, suggestion: SensitivityType) -> MaskStrategy:
+    """The masking an undecided column of this type gets: the profile's, else the type's."""
+    defaults = getattr(profile, "mask_default", None) or {}
+    named = defaults.get(suggestion.code)
+    return MaskStrategy(named) if named else suggestion.strategy
+
+
+def _keep_allowed(profile: Any | None, code: str) -> bool:
+    allowed = getattr(profile, "keep_in_clear_allowed", None) or {}
+    return bool(allowed.get(code, True))
 
 
 def is_removed(column: dict[str, Any]) -> bool:

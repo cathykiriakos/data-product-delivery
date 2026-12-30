@@ -14,6 +14,12 @@ platform:
 database:
   catalog: delivery_dev
 
+# How cautious this installation is: conservative, balanced or exploratory.
+# DELIVERY_APPETITE in the environment wins over this value. See the active
+# pack's appetites.yaml for what each one changes.
+governance:
+  appetite: balanced
+
 application:
   name: Data Product Delivery
   page_title: Data Product Delivery - Intake

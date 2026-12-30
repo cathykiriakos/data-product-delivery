@@ -14,9 +14,11 @@ from typing import Any
 
 from pydantic import ValidationError
 
-from delivery.contracts import GapReport, QuarantineItem, UseCaseIntake
+from delivery.contracts import GapReport, QuarantineItem, RiskProfile, UseCaseIntake
 from delivery.governance import ColumnFlag, SensitivityType, flag_column, suggested_type
+from delivery.governance.classification import use_profile
 from delivery.governance.evaluate import evaluate
+from delivery.governance.profile import configured_profile
 from delivery.governance.quarantine import is_quarantined
 from delivery.governance.tiers import sandbox_expiry
 from delivery.persistence.port import Repository, UseCaseSummary
@@ -148,13 +150,18 @@ def _validated(draft: Draft) -> UseCaseIntake:
         raise IntakeRejected([_problem(e) for e in error.errors()]) from error
 
 
-def review(draft: Draft, today: date) -> Review:
-    """What submitting this draft today would find. Saves nothing."""
+def review(draft: Draft, today: date, profile: RiskProfile | None = None) -> Review:
+    """What submitting this draft today would find, under ``profile``. Saves nothing.
+
+    With no profile the shipped policy under the configured appetite applies.
+    """
     try:
         intake = _validated(draft)
     except IntakeRejected as rejected:
         return Review(None, rejected.problems, None)
-    return Review(intake, [], evaluate(intake, today))
+    profile = profile or configured_profile()
+    with use_profile(profile):
+        return Review(intake, [], evaluate(intake, today, profile=profile))
 
 
 def _require(repository: Repository | None) -> Repository:
@@ -183,7 +190,12 @@ def list_saved(repository: Repository | None) -> list[UseCaseSummary]:
     return repository.list_use_cases() if repository is not None else []
 
 
-def submit(repository: Repository | None, draft: Draft, today: date) -> Submission:
+def submit(
+    repository: Repository | None,
+    draft: Draft,
+    today: date,
+    profile: RiskProfile | None = None,
+) -> Submission:
     """Save the draft as a submitted use case. A new one starts in Sandbox today.
 
     Nothing in the gap report stops a submission. Only a draft the contract
@@ -198,12 +210,14 @@ def submit(repository: Repository | None, draft: Draft, today: date) -> Submissi
     governance["submitted_on"] = governance.get("submitted_on") or today.isoformat()
     intake = _validated({**draft, "governance": governance})
     repository.save_use_case(intake)
-    return Submission(
-        intake,
-        evaluate(intake, today),
-        sandbox_expiry(intake.governance.submitted_on),
-        quarantine_service.sync(repository, intake, today),
-    )
+    profile = profile or configured_profile()
+    with use_profile(profile):
+        return Submission(
+            intake,
+            evaluate(intake, today, profile=profile),
+            sandbox_expiry(intake.governance.submitted_on, profile),
+            quarantine_service.sync(repository, intake, today),
+        )
 
 
 # --- source tables and their columns ---------------------------------------------------

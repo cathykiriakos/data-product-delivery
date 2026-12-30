@@ -4,6 +4,14 @@ Nothing has been released. Everything below is on stacked branches waiting to be
 
 ## Unreleased
 
+### D3: risk profiles and the decision tree engine (ADR 0017)
+
+- A `RiskProfile` is resolved from three layers: pack defaults, the organization appetite (`DELIVERY_APPETITE` or `governance.appetite`, one of `conservative`, `balanced`, `exploratory`) and the outcome of the pack's decision tree. The appetite may loosen within the floors. An outcome may only tighten.
+- `delivery/governance/tree.py` validates a tree at load (reachable, acyclic, every outcome led to) and walks it; an unsure answer takes the option marked `cautious`.
+- An overlay that sets `GOVERNMENT_ID` to anything but REMOVE, makes KEEP a default, or makes a `floor: true` check advisory fails at load, naming the appetite or outcome.
+- The profile sets check severity, default masks, the quarantine clock and the Sandbox expiry, and is recorded on the gap report (3.0.0) and the run record (1.1.0). New published contract `risk_profile` (1.0.0).
+- The education pack gains `appetites.yaml` and `trees/project_risk.yaml`. Policy version 6: `restricted_columns_decided` is a floor. The demo is unchanged.
+
 ### D2: check primitives (ADR 0016)
 
 - Eight check kinds in `delivery/governance/checks/primitives.py`. A policy rule declares a kind, a field path, an optional `when` condition and its wording; twelve of the seventeen education checks are now data. Five stay in Python, registered by id, each saying why.

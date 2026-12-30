@@ -8,11 +8,17 @@
 #   pack.yaml          this file: identity and the disclaimer
 #   sensitivity.yaml   column sensitivity types, read by delivery/governance/classification.py
 #   policy.yaml        promotion checks, the Sandbox expiry and the quarantine contract,
-#                      read by delivery/governance/evaluate.py
+#                      read by delivery/governance/policy.py
+#   appetites.yaml     the three organization appetites, read by delivery/governance/profile.py
+#   trees/             decision trees a project answers, read by delivery/governance/tree.py
 
 id: education
 label: Education
-version: 1
+version: 2
+
+# The decision tree a project answers, under trees/. Its outcomes adjust the
+# profile on top of the organization appetite in appetites.yaml.
+project_tree: project_risk
 
 # Every generated document carries this text, and a check fails the run if it
 # is missing. It must say that flags are suggestions, that they are not a

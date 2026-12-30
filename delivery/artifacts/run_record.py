@@ -13,7 +13,7 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
-from delivery.contracts import PUBLISHED, RunRecord
+from delivery.contracts import PUBLISHED, RiskProfile, RunRecord
 
 _PACKAGE_ROOT = Path(__file__).resolve().parents[1]
 
@@ -64,6 +64,7 @@ def build_run_record(
     platform: str,
     started_at: str,
     completed_at: str,
+    risk_profile: RiskProfile | None = None,
 ) -> RunRecord:
     return RunRecord(
         run_id=run_id,
@@ -74,6 +75,7 @@ def build_run_record(
         code_commit=code_commit(),
         contract_versions=contract_versions(),
         input_hash=input_hash(use_case_data),
+        risk_profile=risk_profile,
     )
 
 

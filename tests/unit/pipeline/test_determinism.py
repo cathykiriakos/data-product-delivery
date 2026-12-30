@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import itertools
+import json
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -29,7 +30,7 @@ def _fixed_ids():
     return lambda: f"00000000-0000-0000-0000-{next(counter):012d}"
 
 
-def _run(use_case: dict, output_dir: str, platform: str = "postgresql"):
+def _run(use_case: dict, output_dir: str, platform: str = "postgresql", **options):
     return run_pipeline(
         use_case["use_case_id"],
         use_case,
@@ -37,6 +38,7 @@ def _run(use_case: dict, output_dir: str, platform: str = "postgresql"):
         output_dir=output_dir,
         clock=_fixed_clock(),
         new_id=_fixed_ids(),
+        **options,
     )
 
 
@@ -74,6 +76,19 @@ def test_artifacts_are_byte_identical_between_runs(full_use_case, platform):
     first, second = _artifact_bytes("run_a"), _artifact_bytes("run_b")
     assert len(first) == 8
     assert first == second
+
+
+def test_a_chosen_appetite_gives_byte_identical_artifacts_between_runs(full_use_case):
+    """The risk profile is part of the run, so the same appetite must not add any variance."""
+    config = {"governance": {"appetite": "conservative"}}
+    _run(full_use_case, "run_a", config=config)
+    _run(full_use_case, "run_b", config=config)
+
+    first, second = _artifact_bytes("run_a"), _artifact_bytes("run_b")
+    assert first == second
+    (record_path,) = [name for name in first if name.endswith("run_record.json")]
+    record = json.loads(first[record_path])
+    assert record["risk_profile"]["appetite"] == "conservative"
 
 
 def test_minimal_intake_runs_end_to_end_without_a_validation_stop(minimal_use_case):
