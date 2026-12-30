@@ -24,6 +24,31 @@
       "title": "AccuracyMetadata",
       "type": "object"
     },
+    "FileOrigin": {
+      "additionalProperties": false,
+      "description": "An uploaded file and the source table read from it.",
+      "properties": {
+        "file": {
+          "title": "File",
+          "type": "string"
+        },
+        "sha256": {
+          "title": "Sha256",
+          "type": "string"
+        },
+        "source": {
+          "title": "Source",
+          "type": "string"
+        }
+      },
+      "required": [
+        "file",
+        "source",
+        "sha256"
+      ],
+      "title": "FileOrigin",
+      "type": "object"
+    },
     "LayerTransform": {
       "additionalProperties": false,
       "properties": {
@@ -306,6 +331,13 @@
     "accuracy_metadata": {
       "$ref": "#/$defs/AccuracyMetadata"
     },
+    "file_origins": {
+      "items": {
+        "$ref": "#/$defs/FileOrigin"
+      },
+      "title": "File Origins",
+      "type": "array"
+    },
     "layer_transforms": {
       "$ref": "#/$defs/LayerTransforms"
     },
@@ -352,5 +384,5 @@
   ],
   "title": "SeniorDataEngineeringOutput",
   "type": "object",
-  "x-contract-version": "3.0.0"
+  "x-contract-version": "3.1.0"
 }

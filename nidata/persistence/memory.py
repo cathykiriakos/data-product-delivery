@@ -11,7 +11,7 @@ from collections.abc import Callable
 from datetime import datetime
 from typing import Any
 
-from nidata.contracts import UseCaseIntake
+from nidata.contracts import QuarantineItem, UseCaseIntake
 from nidata.persistence.port import (
     ReferenceValue,
     RunSnapshot,
@@ -30,6 +30,7 @@ class InMemoryRepository:
         self._updated: dict[str, str] = {}
         self._runs: dict[str, RunSnapshot] = {}
         self._feedback: dict[str, dict[str, Any]] = {}
+        self._quarantine: dict[str, str] = {}  # stored as JSON
         self._reference: dict[str, list[ReferenceValue]] = {}
 
     # --- schema ------------------------------------------------------------
@@ -74,6 +75,8 @@ class InMemoryRepository:
         self._feedback = {
             k: f for k, f in self._feedback.items() if f.get("use_case_id") != use_case_id
         }
+        prefix = f"{use_case_id}:"
+        self._quarantine = {k: i for k, i in self._quarantine.items() if not k.startswith(prefix)}
 
     # --- runs ----------------------------------------------------------------
     def save_run(self, run: RunSnapshot) -> None:
@@ -91,6 +94,17 @@ class InMemoryRepository:
         records = [r for r in self._feedback.values() if r["use_case_id"] == use_case_id]
         records.sort(key=lambda r: (r.get("created_at") or "", r["miss_id"]))
         return copy.deepcopy(records)
+
+    # --- quarantine ------------------------------------------------------------
+    def save_quarantine(self, items: list[QuarantineItem]) -> None:
+        for item in items:
+            self._quarantine[item.item_id] = item.model_dump_json()
+
+    def list_quarantine(self, use_case_id: str | None = None) -> list[QuarantineItem]:
+        items = [QuarantineItem.model_validate_json(text) for text in self._quarantine.values()]
+        if use_case_id is not None:
+            items = [item for item in items if item.use_case_id == use_case_id]
+        return sorted(items, key=lambda item: (item.resolve_by, item.item_id))
 
     # --- reference lists -------------------------------------------------------
     def replace_reference_list(self, list_name: str, values: list[ReferenceValue]) -> None:

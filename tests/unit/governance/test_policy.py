@@ -518,3 +518,16 @@ def test_report_round_trips_through_its_contract(minimal_use_case):
 
 def test_sandbox_expires_ninety_days_after_submission():
     assert sandbox_expiry(date(2026, 12, 1)) == date(2027, 3, 1)
+
+
+def test_a_policy_file_named_in_the_environment_replaces_the_shipped_one(tmp_path, monkeypatch):
+    changed = copy.deepcopy(policy.load_policy())
+    changed["quarantine"]["resolve_within_days"] = 30
+    path = tmp_path / "policy.yaml"
+    path.write_text(yaml.safe_dump(changed), encoding="utf-8")
+    monkeypatch.setenv(policy.POLICY_FILE_VARIABLE, str(path))
+
+    loaded = policy.load_policy.__wrapped__()
+
+    assert loaded["quarantine"]["resolve_within_days"] == 30
+    assert loaded["checks"] == policy.load_policy()["checks"]

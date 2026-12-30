@@ -79,6 +79,7 @@ def test_manifest_holds_only_tables_the_code_uses():
         "lineage_node",
         "lineage_edge",
         "feedback",
+        "quarantine_item",
         "reference_value",
         "schema_version",
     ]

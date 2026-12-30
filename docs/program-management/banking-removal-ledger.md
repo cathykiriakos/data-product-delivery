@@ -59,4 +59,4 @@ A `Build` row is marked `replaced` when the missing capability exists.
 | BL43 | Cost capture in the delivery pipeline | U10 | open |
 | BL44 | Run record for reproducibility | U4 | replaced |
 | BL45 | Footprint reporting | U11 | open |
-| BL46 | File profiling and file-level provenance | U14 | open |
+| BL46 | File profiling and file-level provenance | U14 | done in U14 |

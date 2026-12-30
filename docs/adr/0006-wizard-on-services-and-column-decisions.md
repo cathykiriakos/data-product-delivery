@@ -4,6 +4,7 @@
 - Date: 2026-12-15
 - Slice: U7
 - Supersedes: decisions 2, 9 and 10 of ADR 0004
+- Extended by: ADR 0009, which keeps decision 1 and adds a quarantine record for each omitted column
 
 ## Context
 

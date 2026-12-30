@@ -6,7 +6,8 @@
 #
 # One protection does not wait for promotion, and it is not in this file: a
 # restricted column with no recorded decision is masked in, or left out of,
-# every generated artifact. See nidata/governance/classification.py.
+# every generated artifact. See nidata/governance/classification.py. A column
+# that is left out is quarantined: see `quarantine` below.
 #
 # The platform records what the requester said and points to who decides. It
 # makes no determination under FERPA, HIPAA, the Common Rule or an agreement,
@@ -20,9 +21,63 @@
 # This wording was reviewed by model personas of an IRB administrator and a
 # privacy officer, not by those offices. Have them read it before real use.
 
-version: 2
+version: 4
 
 sandbox_expiry_days: 90
+
+# A restricted column with no recorded decision is left out of the design and
+# gets a quarantine record. The run continues. This section is the contract for
+# what happens next. It is validated against `QuarantinePolicy` in
+# nidata/contracts/quarantine.py, and a bad edit fails at start-up.
+#
+# Periods are calendar days from the day the record opens. Leave one out and
+# it defaults to 3 days to acknowledge and 14 days to decide.
+#
+# `roles` says who each role is. `from_intake` takes the person from the
+# project's own intake (owner, backup_owner or requestor). `contacts` names the
+# same people for every project. The two team contacts below are placeholders:
+# put real names and addresses in before real use.
+#
+# `escalation` is the tree. Each step applies `days_past` days after its
+# trigger: OPENED counts from the day the record opened, the other two from the
+# date that was missed. A step records one notice to the roles it lists. No
+# step stops a run, changes a tier or puts the column back.
+#
+# `nudge_wait_days` is the least number of days between two nudges on one
+# record from the Quarantine page.
+quarantine:
+  acknowledge_within_days: 3
+  resolve_within_days: 14
+  nudge_wait_days: 1
+  roles:
+    owner:
+      label: Responsible person
+      from_intake: owner
+    backup:
+      label: Backup contact
+      from_intake: backup_owner
+    data_steward:
+      label: Data steward
+      contacts:
+        - name: Data steward for the source data
+    engineering:
+      label: Data engineering
+      contacts:
+        - name: Data engineering team
+  escalation:
+    - name: opened
+      trigger: OPENED
+      notify: [owner, engineering]
+    - name: acknowledgement_overdue
+      trigger: ACKNOWLEDGEMENT_OVERDUE
+      notify: [owner, backup, data_steward]
+    - name: decision_overdue
+      trigger: RESOLUTION_OVERDUE
+      notify: [owner, backup, data_steward, engineering]
+    - name: decision_overdue_one_week
+      trigger: RESOLUTION_OVERDUE
+      days_past: 7
+      notify: [owner, backup, data_steward, engineering]
 
 checks:
   # --- block promotion ---------------------------------------------------------
@@ -174,3 +229,11 @@ checks:
     severity: advisory
     title: Add at least one data quality rule
     guidance: Add a rule such as a required column or a unique identifier.
+
+  - id: source_files_documented
+    group: data_design
+    severity: advisory
+    title: Say where each uploaded file came from
+    guidance: >-
+      Record who supplied each file and when you received it. If an agreement
+      covers the file, give its reference.

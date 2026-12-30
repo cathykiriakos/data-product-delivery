@@ -11,11 +11,13 @@ without a cycle.
 
 from __future__ import annotations
 
+import os
 import re
 from collections.abc import Callable
 from datetime import date
 from functools import cache
 from importlib import resources
+from pathlib import Path
 from typing import Any
 
 import yaml
@@ -36,6 +38,9 @@ from nidata.pipeline.intake_rows import as_bool, columns_of, table_name
 
 Check = Callable[[UseCaseIntake, date], list[str]]
 
+# Names a policy file to use in place of the one shipped in this package.
+POLICY_FILE_VARIABLE = "NIDATA_POLICY_FILE"
+
 # A local part that names a team or a shared mailbox, not a person.
 _GROUP_MAILBOX = re.compile(
     r"(^|[-_.])(team|office|admin|group|dept|department|list|help|info|support|data|noreply)"
@@ -45,7 +50,10 @@ _GROUP_MAILBOX = re.compile(
 
 @cache
 def load_policy() -> dict[str, Any]:
-    """The policy shipped with the package."""
+    """The policy: the file named by ``NIDATA_POLICY_FILE``, or the one shipped here."""
+    override = os.environ.get(POLICY_FILE_VARIABLE, "").strip()
+    if override:
+        return yaml.safe_load(Path(override).read_text(encoding="utf-8"))
     text = resources.files("nidata.governance").joinpath("policy.yaml").read_text(encoding="utf-8")
     return yaml.safe_load(text)
 
@@ -254,6 +262,14 @@ def quality_rule_present(intake: UseCaseIntake, today: date) -> list[str]:
     return [] if intake.data_quality_rules else ["No data quality rule is defined."]
 
 
+def source_files_documented(intake: UseCaseIntake, today: date) -> list[str]:
+    return [
+        f"{file.file_name} has no recorded supplier or received date."
+        for file in intake.source_files
+        if not (file.supplier and file.received_on)
+    ]
+
+
 CHECKS: dict[str, Check] = {
     check.__name__: check
     for check in (
@@ -273,6 +289,7 @@ CHECKS: dict[str, Check] = {
         primary_keys_defined,
         foreign_keys_documented,
         quality_rule_present,
+        source_files_documented,
     )
 }
 

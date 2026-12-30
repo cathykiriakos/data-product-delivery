@@ -19,7 +19,7 @@ from datetime import datetime
 from typing import Any
 
 from nidata.artifacts.dialect import Target
-from nidata.contracts import UseCaseIntake
+from nidata.contracts import QuarantineItem, UseCaseIntake
 from nidata.persistence import render
 from nidata.persistence.manifest import load_manifest
 from nidata.persistence.port import (
@@ -32,7 +32,7 @@ from nidata.persistence.port import (
 
 # Tables that hold rows belonging to a use case, children first.
 _RUN_TABLES = ("artifact", "sensitive_column", "lineage_node", "lineage_edge", "run")
-_USE_CASE_TABLES = (*_RUN_TABLES, "feedback")
+_USE_CASE_TABLES = (*_RUN_TABLES, "feedback", "quarantine_item")
 
 _FEEDBACK_DEFAULTS = {"resolved": False}
 
@@ -266,6 +266,34 @@ class SqlRepository:
         order = f"{self.target.quote('created_at')}, {self.target.quote('miss_id')}"
         with self._transaction() as cursor:
             return self._select(cursor, "feedback", self._eq("use_case_id"), (use_case_id,), order)
+
+    # --- quarantine ----------------------------------------------------------------------
+    def save_quarantine(self, items: list[QuarantineItem]) -> None:
+        with self._transaction() as cursor:
+            for item in items:
+                self._delete(cursor, "quarantine_item", "item_id", item.item_id)
+                self._insert(
+                    cursor,
+                    "quarantine_item",
+                    {
+                        "item_id": item.item_id,
+                        "use_case_id": item.use_case_id,
+                        "table_name": item.table_name,
+                        "column_name": item.column_name,
+                        "status": item.status.value,
+                        "opened_on": item.opened_on,
+                        "acknowledge_by": item.acknowledge_by,
+                        "resolve_by": item.resolve_by,
+                        "item_json": item.model_dump_json(),
+                    },
+                )
+
+    def list_quarantine(self, use_case_id: str | None = None) -> list[QuarantineItem]:
+        where, params = (self._eq("use_case_id"), (use_case_id,)) if use_case_id else ("", ())
+        order = f"{self.target.quote('resolve_by')}, {self.target.quote('item_id')}"
+        with self._transaction() as cursor:
+            rows = self._select(cursor, "quarantine_item", where, params, order)
+        return [QuarantineItem.model_validate_json(row["item_json"]) for row in rows]
 
     # --- reference lists -----------------------------------------------------------------
     def replace_reference_list(self, list_name: str, values: list[ReferenceValue]) -> None:

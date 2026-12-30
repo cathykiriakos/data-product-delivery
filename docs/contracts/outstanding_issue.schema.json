@@ -1,0 +1,147 @@
+{
+  "$defs": {
+    "QuarantineStatus": {
+      "enum": [
+        "OPEN",
+        "ACKNOWLEDGED",
+        "RESOLVED"
+      ],
+      "title": "QuarantineStatus",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "One row of the aging view: an open record, how old it is and who it waits on.",
+  "properties": {
+    "acknowledge_by": {
+      "format": "date",
+      "title": "Acknowledge By",
+      "type": "string"
+    },
+    "column_name": {
+      "title": "Column Name",
+      "type": "string"
+    },
+    "days_open": {
+      "title": "Days Open",
+      "type": "integer"
+    },
+    "days_overdue": {
+      "description": "Days past the date for what it waits for, or 0.",
+      "title": "Days Overdue",
+      "type": "integer"
+    },
+    "escalated_to": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Escalated To",
+      "type": "array"
+    },
+    "escalation_step": {
+      "title": "Escalation Step",
+      "type": "string"
+    },
+    "item_id": {
+      "title": "Item Id",
+      "type": "string"
+    },
+    "last_notice_on": {
+      "anyOf": [
+        {
+          "format": "date",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Last Notice On"
+    },
+    "last_nudged_on": {
+      "anyOf": [
+        {
+          "format": "date",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Last Nudged On"
+    },
+    "next_nudge_on": {
+      "description": "The first day another nudge is accepted.",
+      "format": "date",
+      "title": "Next Nudge On",
+      "type": "string"
+    },
+    "nudges": {
+      "default": 0,
+      "title": "Nudges",
+      "type": "integer"
+    },
+    "observed_on": {
+      "format": "date",
+      "title": "Observed On",
+      "type": "string"
+    },
+    "resolve_by": {
+      "format": "date",
+      "title": "Resolve By",
+      "type": "string"
+    },
+    "sensitivity_type": {
+      "title": "Sensitivity Type",
+      "type": "string"
+    },
+    "status": {
+      "$ref": "#/$defs/QuarantineStatus"
+    },
+    "table_name": {
+      "title": "Table Name",
+      "type": "string"
+    },
+    "use_case_id": {
+      "title": "Use Case Id",
+      "type": "string"
+    },
+    "use_case_name": {
+      "default": "",
+      "title": "Use Case Name",
+      "type": "string"
+    },
+    "waiting_for": {
+      "description": "ACKNOWLEDGEMENT or DECISION.",
+      "title": "Waiting For",
+      "type": "string"
+    },
+    "waiting_on": {
+      "title": "Waiting On",
+      "type": "string"
+    }
+  },
+  "required": [
+    "item_id",
+    "use_case_id",
+    "table_name",
+    "column_name",
+    "sensitivity_type",
+    "status",
+    "observed_on",
+    "days_open",
+    "acknowledge_by",
+    "resolve_by",
+    "waiting_for",
+    "waiting_on",
+    "days_overdue",
+    "escalation_step",
+    "escalated_to",
+    "next_nudge_on"
+  ],
+  "title": "OutstandingIssue",
+  "type": "object",
+  "x-contract-version": "1.0.0"
+}
