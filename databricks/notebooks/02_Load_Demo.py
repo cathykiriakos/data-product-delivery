@@ -16,7 +16,7 @@ dbutils.widgets.text("repo_root", "", "Repo root (blank: derive from this notebo
 
 # COMMAND ----------
 
-# MAGIC %pip install pydantic==2.13.4 sqlglot==30.40.0 Jinja2==3.1.6 PyYAML==6.0.1 openpyxl==3.1.2 --quiet
+# MAGIC %pip install pydantic==2.14.4 sqlglot==30.41.0 Jinja2==3.1.6 PyYAML==6.0.5 openpyxl==3.1.5 --quiet
 
 # COMMAND ----------
 

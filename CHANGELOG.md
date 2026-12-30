@@ -4,6 +4,11 @@ Nothing has been released. Everything below is on stacked branches waiting to be
 
 ## Unreleased
 
+### S5: dependencies
+
+- pydantic 2.14.4, sqlglot 30.41.0, PyYAML 6.0.5, openpyxl 3.1.5 and psycopg2-binary 2.9.13, pinned alike in the test requirements, the Docker image, the Databricks app and the three notebooks. A test holds them in step, since Dependabot does not read a `%pip install` line.
+- Dependabot ignores major updates of pandas, NumPy, pyarrow and plotly, and minor updates of Streamlit. Those move in a deliberate upgrade with the web app, not a weekly bump. The `pyproject.toml` floors are unchanged.
+
 ### D3: risk profiles and the decision tree engine (ADR 0017)
 
 - A `RiskProfile` is resolved from three layers: pack defaults, the organization appetite (`DELIVERY_APPETITE` or `governance.appetite`, one of `conservative`, `balanced`, `exploratory`) and the outcome of the pack's decision tree. The appetite may loosen within the floors. An outcome may only tighten.
