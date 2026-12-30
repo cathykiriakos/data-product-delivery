@@ -1,8 +1,0 @@
-requirement_id,use_case_id,requirement_type,requirement_text,priority_code,status_code,acceptance_criteria,estimated_hours
-REQ-001,UC-2026-001,FUNCTIONAL,Dashboard must display real-time customer metrics refreshed every 5 minutes,P2,APPROVED,Metrics update within 5 minutes of source data change,40
-REQ-002,UC-2026-001,TECHNICAL,Pipeline must handle 1M records per batch with sub-minute processing,P2,APPROVED,Batch of 1M records processes in under 60 seconds,30
-REQ-003,UC-2026-002,FUNCTIONAL,All historical financial data from 2020 onwards must be migrated,P1,IN_PROGRESS,100% of records from 2020-present successfully migrated,80
-REQ-004,UC-2026-002,TECHNICAL,Data must be validated against source with reconciliation report,P1,IN_PROGRESS,Reconciliation report shows zero discrepancies,40
-REQ-005,UC-2026-003,FUNCTIONAL,Inventory levels must sync within 1 hour of warehouse update,P3,DRAFT,Inventory reflects warehouse changes within 60 minutes,20
-REQ-006,UC-2026-004,FUNCTIONAL,Suspicious transactions must be flagged within 30 seconds,P1,IN_REVIEW,Fraud alerts generated within 30 seconds of transaction,120
-REQ-007,UC-2026-004,TECHNICAL,System must maintain 99.9% uptime,P1,IN_REVIEW,Monthly uptime meets or exceeds 99.9%,60

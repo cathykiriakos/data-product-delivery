@@ -2,8 +2,9 @@
 
 The SQL is built from the table manifest and the dialect target, so the same
 class serves PostgreSQL and, from slice U9, Unity Catalog. It uses only
-statements both support: INSERT, DELETE and SELECT with ``%s`` parameters. An
-upsert is a delete followed by an insert in one transaction, which avoids
+statements both support: INSERT, DELETE and SELECT with positional parameters,
+written with the marker the dialect's driver expects (``Target.placeholder``).
+An upsert is a delete followed by an insert in one transaction, which avoids
 ``ON CONFLICT`` and ``MERGE``.
 
 A subclass supplies ``connect``. Each public method opens one connection, does
@@ -72,12 +73,12 @@ class SqlRepository:
 
     def _insert(self, cursor: Any, table: str, row: dict[str, Any]) -> None:
         names = self.manifest.table(table).column_names
-        marks = ", ".join(["%s"] * len(names))
+        marks = ", ".join([self.target.placeholder] * len(names))
         sql = f"INSERT INTO {self._table(table)} ({self._columns(table)}) VALUES ({marks})"
         cursor.execute(sql, tuple(row.get(name) for name in names))
 
     def _delete(self, cursor: Any, table: str, column: str, value: Any) -> None:
-        sql = f"DELETE FROM {self._table(table)} WHERE {self.target.quote(column)} = %s"
+        sql = f"DELETE FROM {self._table(table)} WHERE {self._eq(column)}"
         cursor.execute(sql, (value,))
 
     def _select(
@@ -93,7 +94,7 @@ class SqlRepository:
         return [dict(zip(names, row, strict=True)) for row in cursor.fetchall()]
 
     def _eq(self, column: str) -> str:
-        return f"{self.target.quote(column)} = %s"
+        return f"{self.target.quote(column)} = {self.target.placeholder}"
 
     # --- schema ------------------------------------------------------------------
     def apply_schema(self, recreate: bool = False) -> None:
@@ -313,7 +314,7 @@ class SqlRepository:
                 )
 
     def list_reference(self, list_name: str) -> list[ReferenceValue]:
-        where = f"{self._eq('list_name')} AND {self.target.quote('is_active')} = %s"
+        where = f"{self._eq('list_name')} AND {self._eq('is_active')}"
         order = f"{self.target.quote('sort_order')}, {self.target.quote('label')}"
         with self._transaction() as cursor:
             rows = self._select(cursor, "reference_value", where, (list_name, True), order)

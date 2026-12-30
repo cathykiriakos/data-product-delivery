@@ -1,7 +1,0 @@
-rule_type_code,rule_type_name,rule_category,severity,is_blocking,description,is_active
-MANDATORY_FIELD,Mandatory Field,FIELD_VALIDATION,ERROR,true,Required field must have a value,true
-SECTION_COMPLETE,Section Complete,SECTION_VALIDATION,WARNING,false,All fields in section should be completed,true
-PK_DEFINED,Primary Key Defined,MANDATORY_GATE,CRITICAL,true,Primary key must be defined for all source tables,true
-STAKEHOLDER_ASSIGNED,Stakeholder Assigned,MANDATORY_GATE,CRITICAL,true,At least one stakeholder must be assigned,true
-DATA_CLASS_SPECIFIED,Data Classification,MANDATORY_GATE,ERROR,true,Data classification must be specified,true
-GOVERNANCE_APPROVED,Governance Approval,MANDATORY_GATE,CRITICAL,true,Governance approval required for production,true

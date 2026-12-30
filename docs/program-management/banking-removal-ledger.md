@@ -44,7 +44,7 @@ Line numbers are from the initial import and will drift. The file path is the st
 | BL30 | `nidata/governance/classification.py` | PII types `CREDIT_CARD`, `BANK_ACCOUNT`, `FINANCIAL`. Replaced in the delivery pipeline by student identifier, education record, health and demographic types. `docker/app/bi_enhanced_agents.py` still has them until U12. | U4 | replaced |
 | BL31 | `docker/docker/bi_metadata_schema.sql` | `ref_pii_types` seed rows citing GLBA and PCI-DSS | U5 | replaced |
 | BL32 | `docker/prompts/senior_data_engineering.txt`, `architecture_designer.txt` | Banking PII lines, "(GDPR, CCPA)" | U5 | replaced |
-| BL33 | `docker/config/config.yaml`, `docker/docker/schema.sql`, `databricks/sql/` | Banking business domains and units in seeds `docker/config/config.yaml` done in U5. Schema seeds remain for U6 and U9. Config done in U5, PostgreSQL schema seeds removed in U6. Databricks seeds remain for U9. | U5, U6, U9 | open |
+| BL33 | `docker/config/config.yaml`, `docker/docker/schema.sql`, `databricks/sql/` | Banking business domains and units in seeds. Config done in U5, PostgreSQL schema seeds removed in U6, the hand-written Databricks SQL and the credit-risk corpus under `databricks/volumes/` deleted in U9. | U5, U6, U9 | removed in U9 |
 | BL34 | `.claude/skills/*/SKILL.md`, `CLAUDE.md` RACI | Certify-and-sign-off model with signed data contracts | U5 | replaced |
 
 ## Build

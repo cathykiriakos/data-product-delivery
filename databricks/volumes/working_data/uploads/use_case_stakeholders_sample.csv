@@ -1,9 +1,0 @@
-stakeholder_id,use_case_id,stakeholder_name,stakeholder_email,stakeholder_role,department,is_primary
-STK-001,UC-2026-001,John Smith,john.smith@company.com,Business Owner,Marketing,true
-STK-002,UC-2026-001,Sarah Connor,sarah.connor@company.com,Technical Lead,Data Engineering,false
-STK-003,UC-2026-002,Jane Doe,jane.doe@company.com,Business Owner,Finance,true
-STK-004,UC-2026-002,Mike Ross,mike.ross@company.com,Project Manager,PMO,false
-STK-005,UC-2026-003,Bob Wilson,bob.wilson@company.com,Business Owner,Operations,true
-STK-006,UC-2026-004,Alice Johnson,alice.johnson@company.com,Business Owner,Security,true
-STK-007,UC-2026-004,Tom Hardy,tom.hardy@company.com,Data Scientist,ML Team,false
-STK-008,UC-2026-005,Chris Lee,chris.lee@company.com,Business Owner,Sales,true

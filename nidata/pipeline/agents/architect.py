@@ -39,14 +39,14 @@ class DataArchitectAgent:
             "gold_tables": [t.get("table_name", "unknown") for t in target_tables],
             "networking": [
                 {"name": "Private Link", "description": "Use Azure Private Link / AWS PrivateLink for source connectivity"},
-                {"name": "VNet Integration", "description": "Databricks workspace in dedicated VNet/VPC"},
+                {"name": "Network Isolation", "description": "Database and compute in a private network or VNet/VPC"},
                 {"name": "IP Allowlisting", "description": "Restrict access to known CIDR ranges"},
             ],
             "security": [
                 {"name": "Encryption at Rest", "description": "AES-256 encryption for all stored data"},
                 {"name": "Encryption in Transit", "description": "TLS 1.2+ for all data movement"},
-                {"name": "Unity Catalog", "description": "Centralized governance and access control"},
-                {"name": "Secret Management", "description": "Databricks Secret Scope / Azure Key Vault"},
+                {"name": "Catalog Governance", "description": "Centralized access control in the platform catalog (Unity Catalog or PostgreSQL roles)"},
+                {"name": "Secret Management", "description": "Platform secret store (Databricks secret scope, cloud key vault, or environment secrets)"},
             ],
             "rbac": [
                 {"name": "data_engineer", "description": "Read/write Bronze & Silver, read Gold"},
@@ -67,7 +67,7 @@ class DataArchitectAgent:
                 {"name": "Availability", "description": f"{self._get_nfr(use_case, 'availability', '99.5%')} pipeline uptime SLA"},
                 {"name": "Recovery", "description": f"RPO: {self._get_nfr(use_case, 'rpo', '1 hour')}, RTO: {self._get_nfr(use_case, 'rto', '4 hours')}"},
                 {"name": "Data Retention", "description": f"{self._get_nfr(use_case, 'retention', 'the project period')}, per the data management plan"},
-                {"name": "Scalability", "description": "Auto-scaling compute with Databricks Serverless"},
+                {"name": "Scalability", "description": "Compute that scales with load (serverless SQL or horizontally scaled PostgreSQL)"},
             ],
         }
 

@@ -1,6 +1,0 @@
-priority_code,priority_name,priority_order,sla_days,is_active,display_color,description
-P1,Critical,1,1,true,#FF0000,Critical priority - requires immediate attention
-P2,High,2,3,true,#FF6600,High priority - needs urgent attention
-P3,Medium,3,7,true,#FFCC00,Medium priority - normal workflow
-P4,Low,4,14,true,#00CC00,Low priority - can be scheduled as time allows
-P5,Backlog,5,30,true,#0066CC,Backlog - to be addressed when resources available

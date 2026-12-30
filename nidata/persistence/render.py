@@ -18,9 +18,12 @@ from nidata.persistence.manifest import Manifest, TableDef, load_manifest
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
-# dialect -> the checked-in file its schema is written to
+# dialect -> the checked-in file its schema is written to. The Databricks file
+# is rendered without a catalog: run it after USE CATALOG, or let the adapter
+# apply the schema, which qualifies every name with its catalog.
 SCHEMA_FILES = {
     Dialect.POSTGRES: REPO_ROOT / "docker" / "docker" / "schema.sql",
+    Dialect.DATABRICKS: REPO_ROOT / "databricks" / "sql" / "schema.sql",
 }
 
 

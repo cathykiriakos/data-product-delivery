@@ -98,7 +98,7 @@ def iter_pipeline(
     use_case_id: str,
     use_case_data: dict[str, Any],
     *,
-    platform: str = "databricks",
+    platform: str = "postgres",
     output_dir: str = "output",
     config: dict[str, Any] | None = None,
     bi_metadata: dict[str, Any] | None = None,
