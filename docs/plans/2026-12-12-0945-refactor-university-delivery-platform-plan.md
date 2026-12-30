@@ -347,7 +347,7 @@ Build order: U1, U2, U3, U4, U5, U6, U7, U14, U8, U9, U10, U11, U12, U13.
 - **Goal:** One loop that every entrypoint calls, with contract validation at each handoff and repeatable output.
 - **Requirements:** R1, R2, R3, R23
 - **Dependencies:** U2
-- **Files:** `nidata/pipeline/runner.py`, `nidata/pipeline/events.py`, `nidata/pipeline/agents/`, `nidata/pipeline/prompts/`, `nidata/pipeline/feedback.py`, `docker/app/multi_agent_delivery.py`, `docker/app/streamlit_artifact_viewer.py`, `docker/app/demo_runner.py`, `docker/app/feedback_loop.py`, `docker/docker/docker-compose.yml`, `docker/docker/Dockerfile`, `docker/docker/Dockerfile.streamlit`, `.dockerignore`, `tests/unit/pipeline/test_runner.py`, `tests/unit/pipeline/test_determinism.py`, `docs/adr/0008-docker-build-context.md`
+- **Files:** `nidata/pipeline/runner.py`, `nidata/pipeline/events.py`, `nidata/pipeline/agents/`, `nidata/pipeline/prompts/`, `nidata/pipeline/feedback.py`, `docker/app/multi_agent_delivery.py`, `docker/app/streamlit_artifact_viewer.py`, `docker/app/demo_runner.py`, `docker/app/feedback_loop.py`, `docker/docker/docker-compose.yml`, `docker/docker/Dockerfile`, `docker/docker/Dockerfile.streamlit`, `.dockerignore`, `tests/unit/pipeline/test_runner.py`, `tests/unit/pipeline/test_determinism.py`, `docs/adr/0008-single-loop-and-docker-build-context.md`
 - **Approach:**
   1. Move the seven agents and their seven prompts into the package unchanged in behavior. Prompts load as package data (KTD11).
   2. Move `FeedbackLoop` into the package with the injected clock and identifier source. The runner records contract failures through it.

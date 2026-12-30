@@ -212,6 +212,7 @@ __marimo__/
 /docker/logs/*
 !/docker/logs/.gitkeep
 /logs/
-use_case_*.json
+/use_case_*.json
+/docker/app/use_case_*.json
 *.mp4
 .claude/settings.local.json

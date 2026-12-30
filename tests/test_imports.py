@@ -14,13 +14,12 @@ import pytest
 # module name -> third-party packages it needs at import time
 MODULES = {
     "agent_orchestration": ["yaml"],
-    "artifact_formatter": [],
-    "feedback_loop": [],
     "multi_agent_delivery": ["yaml"],
     "agent_knowledge_graph": [],
     "graph_query_layer": [],
     "schema_setup": ["yaml"],
-    "csv_bulk_loader": ["yaml", "pandas"],
+    "csv_bulk_loader": ["yaml"],
+    "demo_runner": ["yaml"],
     "streamlit_app": ["streamlit", "pandas", "yaml"],
     "streamlit_artifact_viewer": ["streamlit"],
 }

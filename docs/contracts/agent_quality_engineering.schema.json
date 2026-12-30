@@ -1,0 +1,273 @@
+{
+  "$defs": {
+    "DdlValidation": {
+      "additionalProperties": false,
+      "properties": {
+        "ddl_coverage": {
+          "title": "Ddl Coverage",
+          "type": "string"
+        },
+        "notes": {
+          "title": "Notes",
+          "type": "string"
+        },
+        "requirement_id": {
+          "title": "Requirement Id",
+          "type": "string"
+        },
+        "requirement_text": {
+          "title": "Requirement Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "requirement_id",
+        "requirement_text",
+        "ddl_coverage",
+        "notes"
+      ],
+      "title": "DdlValidation",
+      "type": "object"
+    },
+    "DqRule": {
+      "additionalProperties": false,
+      "properties": {
+        "rule_name": {
+          "title": "Rule Name",
+          "type": "string"
+        },
+        "rule_sql": {
+          "title": "Rule Sql",
+          "type": "string"
+        },
+        "rule_type": {
+          "title": "Rule Type",
+          "type": "string"
+        },
+        "severity": {
+          "title": "Severity",
+          "type": "string"
+        },
+        "target_column": {
+          "title": "Target Column",
+          "type": "string"
+        },
+        "target_table": {
+          "title": "Target Table",
+          "type": "string"
+        }
+      },
+      "required": [
+        "rule_name",
+        "rule_type",
+        "rule_sql",
+        "severity",
+        "target_table",
+        "target_column"
+      ],
+      "title": "DqRule",
+      "type": "object"
+    },
+    "MaskStrategy": {
+      "description": "What the generated design does with a flagged column.",
+      "enum": [
+        "HASH",
+        "REDACT",
+        "YEAR_ONLY",
+        "LAST4",
+        "REMOVE",
+        "KEEP"
+      ],
+      "title": "MaskStrategy",
+      "type": "string"
+    },
+    "ReconciliationTest": {
+      "additionalProperties": false,
+      "properties": {
+        "bi_field_name": {
+          "title": "Bi Field Name",
+          "type": "string"
+        },
+        "test_name": {
+          "title": "Test Name",
+          "type": "string"
+        },
+        "tolerance": {
+          "title": "Tolerance",
+          "type": "number"
+        },
+        "validation_sql": {
+          "title": "Validation Sql",
+          "type": "string"
+        }
+      },
+      "required": [
+        "test_name",
+        "bi_field_name",
+        "tolerance",
+        "validation_sql"
+      ],
+      "title": "ReconciliationTest",
+      "type": "object"
+    },
+    "SensitiveColumn": {
+      "additionalProperties": false,
+      "description": "A flagged column and what the design does with it. No SQL.\n\nWhen ``decided`` is false, ``strategy`` is the fail-closed default: nobody\nchose it.",
+      "properties": {
+        "column_name": {
+          "title": "Column Name",
+          "type": "string"
+        },
+        "decided": {
+          "title": "Decided",
+          "type": "boolean"
+        },
+        "decided_by": {
+          "default": "",
+          "title": "Decided By",
+          "type": "string"
+        },
+        "label": {
+          "title": "Label",
+          "type": "string"
+        },
+        "reason": {
+          "default": "",
+          "title": "Reason",
+          "type": "string"
+        },
+        "sensitivity": {
+          "$ref": "#/$defs/Sensitivity"
+        },
+        "sensitivity_type": {
+          "title": "Sensitivity Type",
+          "type": "string"
+        },
+        "source": {
+          "title": "Source",
+          "type": "string"
+        },
+        "strategy": {
+          "$ref": "#/$defs/MaskStrategy"
+        },
+        "table_name": {
+          "title": "Table Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "column_name",
+        "table_name",
+        "sensitivity_type",
+        "label",
+        "sensitivity",
+        "strategy",
+        "source",
+        "decided"
+      ],
+      "title": "SensitiveColumn",
+      "type": "object"
+    },
+    "Sensitivity": {
+      "enum": [
+        "RESTRICTED",
+        "CONFIDENTIAL"
+      ],
+      "title": "Sensitivity",
+      "type": "string"
+    },
+    "TestCoverageSummary": {
+      "additionalProperties": false,
+      "properties": {
+        "bi_reconciliation": {
+          "title": "Bi Reconciliation",
+          "type": "integer"
+        },
+        "data_quality": {
+          "title": "Data Quality",
+          "type": "integer"
+        },
+        "ddl_etl_validation": {
+          "title": "Ddl Etl Validation",
+          "type": "integer"
+        },
+        "masking": {
+          "title": "Masking",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "data_quality",
+        "ddl_etl_validation",
+        "bi_reconciliation",
+        "masking"
+      ],
+      "title": "TestCoverageSummary",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "ddl_validation_count": {
+      "title": "Ddl Validation Count",
+      "type": "integer"
+    },
+    "ddl_validations": {
+      "items": {
+        "$ref": "#/$defs/DdlValidation"
+      },
+      "title": "Ddl Validations",
+      "type": "array"
+    },
+    "dq_rule_count": {
+      "title": "Dq Rule Count",
+      "type": "integer"
+    },
+    "dq_rules": {
+      "items": {
+        "$ref": "#/$defs/DqRule"
+      },
+      "title": "Dq Rules",
+      "type": "array"
+    },
+    "recon_test_count": {
+      "title": "Recon Test Count",
+      "type": "integer"
+    },
+    "reconciliation_tests": {
+      "items": {
+        "$ref": "#/$defs/ReconciliationTest"
+      },
+      "title": "Reconciliation Tests",
+      "type": "array"
+    },
+    "sensitive_columns": {
+      "items": {
+        "$ref": "#/$defs/SensitiveColumn"
+      },
+      "title": "Sensitive Columns",
+      "type": "array"
+    },
+    "test_coverage_summary": {
+      "$ref": "#/$defs/TestCoverageSummary"
+    },
+    "total_tests": {
+      "title": "Total Tests",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "total_tests",
+    "dq_rule_count",
+    "recon_test_count",
+    "ddl_validation_count",
+    "dq_rules",
+    "ddl_validations",
+    "reconciliation_tests",
+    "sensitive_columns",
+    "test_coverage_summary"
+  ],
+  "title": "QualityEngineeringOutput",
+  "type": "object",
+  "x-contract-version": "3.0.0"
+}

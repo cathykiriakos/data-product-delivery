@@ -1,0 +1,176 @@
+# The promotion policy, as data.
+#
+# Nothing here stops a run. Every check is advisory while a use case is in the
+# Sandbox tier. A check with severity `blocks_promotion` stops a move from
+# Sandbox to Managed until it is resolved.
+#
+# One protection does not wait for promotion, and it is not in this file: a
+# restricted column with no recorded decision is masked in, or left out of,
+# every generated artifact. See nidata/governance/classification.py.
+#
+# The platform records what the requester said and points to who decides. It
+# makes no determination under FERPA, HIPAA, the Common Rule or an agreement,
+# and it checks no answer with the office that gave it.
+#
+# To change what blocks: edit `severity`. To change the wording: edit `title`
+# or `guidance`. `group` decides where a gap is shown on the review page. Each
+# `id` is implemented in nidata/governance/evaluate.py, and a test fails if an
+# id here has no implementation or the reverse.
+#
+# This wording was reviewed by model personas of an IRB administrator and a
+# privacy officer, not by those offices. Have them read it before real use.
+
+version: 2
+
+sandbox_expiry_days: 90
+
+checks:
+  # --- block promotion ---------------------------------------------------------
+  - id: owner_named
+    group: ethics_and_privacy
+    severity: blocks_promotion
+    title: Name one person as responsible for this project
+    guidance: >-
+      Name the PI or unit head who is responsible for how this project uses the
+      data. A team or shared mailbox does not count. This person is not the
+      owner of the source data. For student records that is the registrar.
+
+  - id: human_subjects_answered
+    group: ethics_and_privacy
+    severity: blocks_promotion
+    title: Say whether this work is human subjects research
+    guidance: >-
+      If this project uses information about living people and you plan to
+      publish or present the results outside the university, ask the IRB office
+      before you answer no. Quality improvement and internal reporting are
+      often not research, but the IRB office makes that call, not you and not
+      this platform. If you answer no, record who told you so and when.
+
+  - id: irb_determination_recorded
+    group: ethics_and_privacy
+    severity: blocks_promotion
+    title: Record the IRB's decision for this project
+    guidance: >-
+      Record what the IRB decided, as written in its letter, with the protocol
+      or determination number so anyone can look it up: approved with an
+      expiration date, approved with no continuing review, exempt, not human
+      subjects research, or reviewed by another institution's IRB under a
+      reliance agreement. If you have submitted and are waiting, say so. The
+      platform stores your answer. It does not check it with the IRB.
+
+  - id: irb_current
+    group: ethics_and_privacy
+    severity: blocks_promotion
+    title: The recorded IRB expiration date must not have passed
+    guidance: >-
+      Work on identifiable data under this protocol has to stop until the IRB
+      approves continuing review. Contact the IRB office, then record the new
+      date. If your approval letter shows no expiration date, record it as
+      approved with no continuing review.
+
+  - id: agreements_current
+    group: ethics_and_privacy
+    severity: blocks_promotion
+    title: Recorded data use agreements must be current
+    guidance: >-
+      Contact the office that signs data agreements for the university to
+      extend it. Until then, stop using the data and follow the agreement's
+      rules for returning or destroying it.
+
+  - id: education_records_answered
+    group: ethics_and_privacy
+    severity: blocks_promotion
+    title: Say whether this data includes student education records
+    guidance: >-
+      If the data comes from student records, such as enrollment, grades, aid
+      or conduct, ask the registrar or the privacy office whether FERPA
+      applies. If it does, record the reason you are allowed to use it and who
+      confirmed that. The platform does not decide this.
+
+  - id: restricted_columns_decided
+    group: ethics_and_privacy
+    severity: blocks_promotion
+    title: Record a decision for each restricted column
+    guidance: >-
+      For each restricted column, record one decision: remove it, mask it, or
+      keep it with the name of the person in the source data office who
+      approved that and the reason. Until you do, the generated design masks
+      the column or leaves it out. Masking a column lowers risk. It does not
+      make the data de-identified. Do not keep any part of a Social Security
+      number unless the privacy office has approved it.
+
+  - id: deidentification_confirmed
+    group: ethics_and_privacy
+    severity: blocks_promotion
+    title: Record who confirmed the de-identification level
+    guidance: >-
+      Calling data de-identified or a limited data set is a formal claim.
+      Record who in the privacy office or the IRB office confirmed it. A
+      limited data set also needs a data use agreement.
+
+  # --- advisory ------------------------------------------------------------------
+  - id: classification_recorded
+    group: ethics_and_privacy
+    severity: advisory
+    title: Record the data classification level
+    guidance: >-
+      Record the level from the university's data classification policy. The
+      office that manages the source data or the privacy office can confirm
+      it. Column flags on this page are guesses from column names and are not
+      the official level.
+
+  - id: education_record_names_checked
+    group: ethics_and_privacy
+    severity: advisory
+    title: Check the columns that look like student records
+    guidance: >-
+      You answered that this data has no student education records, but some
+      column names look like them. Please check with the registrar.
+
+  - id: health_source_answered
+    group: ethics_and_privacy
+    severity: advisory
+    title: Say whether any data comes from a clinic or health plan unit
+    guidance: >-
+      If any data comes from a university clinic, hospital or health plan, ask
+      the privacy office whether HIPAA applies. Student health and disability
+      records held by the university are usually covered by FERPA instead, so
+      ask if you are not sure.
+
+  - id: column_decisions_complete
+    group: ethics_and_privacy
+    severity: advisory
+    title: Finish the column decisions that are missing a name or reason
+    guidance: >-
+      A decision to keep a column in clear, or to mark a restricted column not
+      sensitive, counts only with a name and a reason. Until then the design
+      applies its default for that column.
+
+  - id: fellow_access_end_date
+    group: ethics_and_privacy
+    severity: advisory
+    title: Record when the student fellow should stop working with this data
+    guidance: >-
+      Record the date the fellow should stop working with this data, usually
+      the end of the term or appointment. The platform does not grant or
+      remove access. The sponsoring faculty member is responsible for that.
+
+  - id: primary_keys_defined
+    group: data_design
+    severity: advisory
+    title: Mark a key on each source table
+    guidance: >-
+      Mark a key column on each source table when you know it. Surveys and
+      spreadsheets often have none, and that is fine for a prototype.
+
+  - id: foreign_keys_documented
+    group: data_design
+    severity: advisory
+    title: Mark the columns that link your source tables
+    guidance: Mark the columns that join your source tables when you know them.
+
+  - id: quality_rule_present
+    group: data_design
+    severity: advisory
+    title: Add at least one data quality rule
+    guidance: Add a rule such as a required column or a unique identifier.

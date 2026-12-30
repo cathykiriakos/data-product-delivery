@@ -1,0 +1,168 @@
+{
+  "$defs": {
+    "Epic": {
+      "additionalProperties": false,
+      "properties": {
+        "business_value": {
+          "title": "Business Value",
+          "type": "string"
+        },
+        "description": {
+          "title": "Description",
+          "type": "string"
+        },
+        "features": {
+          "items": {
+            "$ref": "#/$defs/Feature"
+          },
+          "title": "Features",
+          "type": "array"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "title",
+        "description",
+        "business_value",
+        "features"
+      ],
+      "title": "Epic",
+      "type": "object"
+    },
+    "Feature": {
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "title": "Description",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "user_stories": {
+          "items": {
+            "$ref": "#/$defs/UserStory"
+          },
+          "title": "User Stories",
+          "type": "array"
+        }
+      },
+      "required": [
+        "title",
+        "description",
+        "user_stories"
+      ],
+      "title": "Feature",
+      "type": "object"
+    },
+    "Spike": {
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "title": "Description",
+          "type": "string"
+        },
+        "expected_outcome": {
+          "title": "Expected Outcome",
+          "type": "string"
+        },
+        "timebox": {
+          "title": "Timebox",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "title",
+        "description",
+        "timebox",
+        "expected_outcome"
+      ],
+      "title": "Spike",
+      "type": "object"
+    },
+    "UserStory": {
+      "additionalProperties": false,
+      "properties": {
+        "acceptance_criteria": {
+          "title": "Acceptance Criteria",
+          "type": "string"
+        },
+        "acceptance_criteria_list": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Acceptance Criteria List",
+          "type": "array"
+        },
+        "persona": {
+          "title": "Persona",
+          "type": "string"
+        },
+        "priority": {
+          "title": "Priority",
+          "type": "string"
+        },
+        "so_that": {
+          "title": "So That",
+          "type": "string"
+        },
+        "story_points": {
+          "title": "Story Points",
+          "type": "integer"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "want": {
+          "title": "Want",
+          "type": "string"
+        }
+      },
+      "required": [
+        "title",
+        "persona",
+        "want",
+        "so_that",
+        "acceptance_criteria",
+        "acceptance_criteria_list",
+        "story_points",
+        "priority"
+      ],
+      "title": "UserStory",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "epics": {
+      "items": {
+        "$ref": "#/$defs/Epic"
+      },
+      "title": "Epics",
+      "type": "array"
+    },
+    "spikes": {
+      "items": {
+        "$ref": "#/$defs/Spike"
+      },
+      "title": "Spikes",
+      "type": "array"
+    }
+  },
+  "required": [
+    "epics",
+    "spikes"
+  ],
+  "title": "BsaOutput",
+  "type": "object",
+  "x-contract-version": "1.0.0"
+}

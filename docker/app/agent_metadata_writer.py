@@ -111,7 +111,7 @@ class KnowledgeGraphEdge:
     use_case_id: str
     source_node_id: str
     target_node_id: str
-    edge_type: str  # FEEDS_INTO, DERIVED_FROM, REFERENCES, OWNS, APPROVES, etc.
+    edge_type: str  # FEEDS_INTO, DERIVED_FROM, REFERENCES, OWNS, etc.
     edge_weight: float = 1.0
     edge_attributes: Optional[Dict] = None
     discovered_by: Optional[str] = None

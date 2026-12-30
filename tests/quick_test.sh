@@ -108,14 +108,14 @@ sys.path.insert(0, '.')
 modules_ok = True
 
 try:
-    from schema_setup import SchemaSetup
+    import schema_setup
     print('  ✅ schema_setup.py')
 except Exception as e:
     print(f'  ❌ schema_setup.py: {e}')
     modules_ok = False
 
 try:
-    from csv_bulk_loader import CSVBulkLoader
+    import csv_bulk_loader
     print('  ✅ csv_bulk_loader.py')
 except Exception as e:
     print(f'  ❌ csv_bulk_loader.py: {e}')
@@ -130,7 +130,7 @@ except Exception as e:
 
 try:
     import streamlit
-    from streamlit_app import NiDataApp
+    from streamlit_app import main
     print('  ✅ streamlit_app.py')
 except Exception as e:
     if 'streamlit' in str(e):

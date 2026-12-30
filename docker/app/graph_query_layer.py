@@ -759,9 +759,7 @@ class GraphQueryLayer:
                 elif constraint == 'DQ_RULE_EXISTS':
                     recommendations.append("Add data quality rules for source tables")
                 elif constraint == 'OWNER_ASSIGNED':
-                    recommendations.append("Assign business and technical owners")
-                elif constraint == 'APPROVER_ASSIGNED':
-                    recommendations.append("Assign at least one approver")
+                    recommendations.append("Name an owner and a technical contact")
 
         # Agent-specific recommendations
         if agent_name == 'requirements_analyzer':

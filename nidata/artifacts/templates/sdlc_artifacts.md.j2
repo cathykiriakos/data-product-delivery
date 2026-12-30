@@ -1,0 +1,47 @@
+# SDLC Artifacts: {{ use_case_id }}
+
+**Methodology:** Agile
+
+{% for epic in bsa.epics %}
+## Epic: {{ epic.title }}
+
+**Description:** {{ epic.description }}
+**Value:** {{ epic.business_value }}
+
+{% for feature in epic.features %}
+### Feature: {{ feature.title }}
+
+**Description:** {{ feature.description }}
+
+#### User Stories
+
+{% for story in feature.user_stories %}
+##### {{ story.title }}
+
+**As a** {{ story.persona }},
+**I want** {{ story.want }},
+**So that** {{ story.so_that }}.
+
+**Acceptance Criteria:**
+{% for criterion in story.acceptance_criteria_list %}
+- [ ] {{ criterion }}
+{% endfor %}
+
+**Story Points:** {{ story.story_points }}
+**Priority:** {{ story.priority }}
+
+{% endfor %}
+{% endfor %}
+{% endfor %}
+{% if bsa.spikes %}
+## Spikes
+
+{% for spike in bsa.spikes %}
+### {{ spike.title }}
+
+**Objective:** {{ spike.description }}
+**Time-Box:** {{ spike.timebox }}
+**Outcome:** {{ spike.expected_outcome }}
+
+{% endfor %}
+{% endif %}

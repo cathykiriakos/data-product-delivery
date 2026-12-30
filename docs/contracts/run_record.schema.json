@@ -1,0 +1,96 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "code_commit": {
+      "description": "Git commit of the code that ran, or the word unknown.",
+      "title": "Code Commit",
+      "type": "string"
+    },
+    "completed_at": {
+      "title": "Completed At",
+      "type": "string"
+    },
+    "contract_versions": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "description": "Contract name to the version it was validated against.",
+      "title": "Contract Versions",
+      "type": "object"
+    },
+    "cost_usd": {
+      "default": 0.0,
+      "title": "Cost Usd",
+      "type": "number"
+    },
+    "input_hash": {
+      "description": "SHA-256 of the canonical intake JSON.",
+      "title": "Input Hash",
+      "type": "string"
+    },
+    "input_tokens": {
+      "default": 0,
+      "title": "Input Tokens",
+      "type": "integer"
+    },
+    "model_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Model Id"
+    },
+    "output_tokens": {
+      "default": 0,
+      "title": "Output Tokens",
+      "type": "integer"
+    },
+    "platform": {
+      "title": "Platform",
+      "type": "string"
+    },
+    "prompt_hash": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "SHA-256 over the prompts used. None when no model ran.",
+      "title": "Prompt Hash"
+    },
+    "run_id": {
+      "title": "Run Id",
+      "type": "string"
+    },
+    "started_at": {
+      "title": "Started At",
+      "type": "string"
+    },
+    "use_case_id": {
+      "title": "Use Case Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "run_id",
+    "use_case_id",
+    "started_at",
+    "completed_at",
+    "platform",
+    "code_commit",
+    "contract_versions",
+    "input_hash"
+  ],
+  "title": "RunRecord",
+  "type": "object",
+  "x-contract-version": "1.0.0"
+}
