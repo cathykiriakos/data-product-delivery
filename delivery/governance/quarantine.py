@@ -28,8 +28,15 @@ from delivery.contracts.quarantine import (
     Resolution,
     Trigger,
 )
-from delivery.governance.classification import NOT_SENSITIVE, ColumnFlag, MaskStrategy, flag_column
-from delivery.governance.evaluate import load_policy
+from delivery.contracts.risk_profile import RiskProfile
+from delivery.governance.classification import (
+    NOT_SENSITIVE,
+    ColumnFlag,
+    MaskStrategy,
+    active_profile,
+    flag_column,
+)
+from delivery.governance.policy import load_policy
 from delivery.pipeline.intake_rows import columns_of, table_name
 
 Row = dict[str, Any]
@@ -45,11 +52,27 @@ def _shipped_policy() -> QuarantinePolicy:
     return QuarantinePolicy.model_validate(load_policy()["quarantine"])
 
 
-def quarantine_policy(policy: dict[str, Any] | None = None) -> QuarantinePolicy:
-    """The validated ``quarantine`` section of a policy, or of the one in use."""
+def quarantine_policy(
+    policy: dict[str, Any] | None = None, profile: RiskProfile | None = None
+) -> QuarantinePolicy:
+    """The validated ``quarantine`` section of a policy, or of the one in use.
+
+    The two periods come from the risk profile when one is given or active in
+    this context; the roles and the escalation steps always come from the file.
+    """
     if policy is None:
-        return _shipped_policy()
-    return QuarantinePolicy.model_validate(policy["quarantine"])
+        rules = _shipped_policy()
+    else:
+        rules = QuarantinePolicy.model_validate(policy["quarantine"])
+    profile = profile if profile is not None else active_profile()
+    if profile is None:
+        return rules
+    return rules.model_copy(
+        update={
+            "acknowledge_within_days": profile.quarantine.acknowledge_within_days,
+            "resolve_within_days": profile.quarantine.resolve_within_days,
+        }
+    )
 
 
 def is_quarantined(flag: ColumnFlag | None) -> bool:
@@ -244,6 +267,7 @@ def reconcile(
     items: list[QuarantineItem],
     today: date,
     policy: dict[str, Any] | None = None,
+    profile: RiskProfile | None = None,
 ) -> list[QuarantineItem]:
     """The quarantine records of one use case, brought up to date.
 
@@ -252,7 +276,7 @@ def reconcile(
     quarantined again is opened again, with new dates. An open record gets
     the notice of each escalation step that has come to apply.
     """
-    rules = quarantine_policy(policy)
+    rules = quarantine_policy(policy, profile)
     columns = _columns(intake)
     quarantined = {
         key: flag for key, row in columns.items() if is_quarantined(flag := flag_column(row))

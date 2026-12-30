@@ -18,6 +18,7 @@ from delivery.artifacts import assertions as dq
 from delivery.artifacts import ddl, lineage, spec, validate
 from delivery.artifacts.dialect import Target
 from delivery.artifacts.run_record import build_run_record, render_run_record
+from delivery.contracts import RiskProfile
 from delivery.pipeline.state import PipelineState
 
 # manifest key -> path inside the use case folder
@@ -66,6 +67,7 @@ def write_artifacts(
     output_dir: str,
     clock: Callable[[], datetime] = datetime.now,
     catalog: str = "delivery_dev",
+    risk_profile: RiskProfile | None = None,
 ) -> dict[str, Any]:
     """Write the artifact set for a finished run and return its manifest.
 
@@ -91,6 +93,7 @@ def write_artifacts(
             platform=platform,
             started_at=state.started_at,
             completed_at=clock().isoformat(),
+            risk_profile=risk_profile,
         )
     )
 

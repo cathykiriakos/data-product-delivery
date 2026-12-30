@@ -1,0 +1,92 @@
+# The project decision tree for the education pack.
+#
+# Three questions a requester can answer without legal knowledge. Each outcome
+# is an overlay applied on top of the organization appetite; where both set a
+# value, the stricter one wins. An unsure answer follows the option marked
+# `cautious`, so not knowing never takes the lighter branch.
+#
+# The platform records the path and the outcome on the gap report and the run
+# record. It decides nothing: the outcomes change which gaps block promotion,
+# the default masking and the clocks, and they name no clearance.
+#
+# This tree is a first draft for the privacy office, the registrar and the IRB
+# office to correct. It has not been reviewed by any of them.
+
+id: project_risk
+version: 1
+title: How this project handles student data
+start: identifiable
+
+nodes:
+  identifiable:
+    question: Can a person in this data be identified, directly or by combining columns?
+    help: >-
+      Names, identifiers, contact details and dates of birth identify directly.
+      A small group, such as one major in one term, can identify by combination.
+    options:
+      - answer: "Yes"
+        next: leaves_university
+      - answer: "No"
+        outcome: aggregate_only
+      - answer: Unsure
+        next: leaves_university
+        cautious: true
+
+  leaves_university:
+    question: Will the data, or results that could identify a person, go outside the university?
+    help: A publication, a conference, a vendor, a collaborator at another institution.
+    options:
+      - answer: "Yes"
+        outcome: external_sharing
+      - answer: "No"
+        next: health_adjacent
+      - answer: Unsure
+        outcome: external_sharing
+        cautious: true
+
+  health_adjacent:
+    question: Does any data come from a clinic, counseling, disability services or a health plan?
+    options:
+      - answer: "Yes"
+        outcome: health_source
+      - answer: "No"
+        outcome: standard
+      - answer: Unsure
+        outcome: health_source
+        cautious: true
+
+outcomes:
+  aggregate_only:
+    label: Aggregate or de-identified data only
+    overlay: {}
+
+  standard:
+    label: Identifiable student data, used within the university
+    overlay:
+      check_severity:
+        classification_recorded: blocks_promotion
+
+  external_sharing:
+    label: Identifiable data or results leaving the university
+    overlay:
+      check_severity:
+        classification_recorded: blocks_promotion
+        column_decisions_complete: blocks_promotion
+      mask_default:
+        STUDENT_ID: REDACT
+        EMAIL: REDACT
+        NAME: REDACT
+      sandbox_expiry_days: 60
+
+  health_source:
+    label: Data from a health or counseling source
+    overlay:
+      check_severity:
+        classification_recorded: blocks_promotion
+        health_source_answered: blocks_promotion
+      mask_default:
+        HEALTH: REMOVE
+      keep_in_clear_allowed:
+        HEALTH: false
+      quarantine:
+        resolve_within_days: 7

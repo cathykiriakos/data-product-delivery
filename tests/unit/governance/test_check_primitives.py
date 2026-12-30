@@ -413,10 +413,9 @@ def test_a_kind_that_is_not_text_is_a_check_error_naming_the_rule():
 
 
 def test_the_shipped_checks_are_compiled_once():
-    assert policy.evaluate.__module__ == "delivery.governance.evaluate"
-    first = policy._shipped_checks()
+    from delivery.governance.policy import shipped_checks
 
-    assert policy._shipped_checks() is first
+    assert shipped_checks() is shipped_checks()
 
 
 def test_a_condition_may_compare_an_optional_field_with_null():

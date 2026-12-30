@@ -44,6 +44,9 @@ class Pack(BaseModel):
     label: str = Field(min_length=1)
     version: int = Field(ge=1)
     disclaimer: str = Field(min_length=1)
+    project_tree: str | None = Field(
+        default=None, description="The tree under trees/ a project answers, if the pack has one."
+    )
 
 
 def available_packs() -> list[str]:

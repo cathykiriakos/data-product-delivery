@@ -206,6 +206,20 @@ def test_thin_but_valid_output_warns_and_continues(minimal_use_case, monkeypatch
 # --- no model call ----------------------------------------------------------------
 
 
+def test_the_run_record_carries_the_resolved_risk_profile(minimal_use_case):
+    events = _events(minimal_use_case, config={"governance": {"appetite": "exploratory"}})
+
+    (written,) = [e for e in events if isinstance(e, ArtifactsWritten)]
+    record = json.loads(Path(written.manifest["run_record"]).read_text(encoding="utf-8"))
+    profile = record["risk_profile"]
+    assert record["contract_versions"]["run_record"] == "1.1.0"
+    assert profile["appetite"] == "exploratory"
+    assert profile["pack"] == "education"
+    # no tree is consulted until D4 puts its answers in the intake
+    assert profile["tree_id"] is None and profile["answers"] == []
+    assert profile["mask_default"]["GOVERNMENT_ID"] == "REMOVE"
+
+
 def test_api_key_does_not_change_the_output(minimal_use_case, monkeypatch):
     without_key = _events(minimal_use_case)[-1].result.state.agent_outputs
 

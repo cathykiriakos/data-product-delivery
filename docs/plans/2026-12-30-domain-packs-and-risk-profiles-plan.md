@@ -227,6 +227,7 @@ Build order: D1, D2, D3, D4, D5, D6, D7. D1 to D3 touch no domain content and ca
 ### D3. Risk profile and decision tree engine
 
 - **Goal:** Answers become a recorded profile that drives checks, masking defaults and the quarantine clock.
+- **As built:** As planned, with two refinements (ADR 0017). An outcome overlay may only tighten, while an appetite may loosen within the floors, and an overlay that asks to loosen a floor is refused at load rather than silently corrected. The profile travels in a context variable set once per run or review, so no agent signature changed. Tree answers are not in the intake until D4, so the runner resolves the appetite layer only; the tree is exercised by tests and by callers passing answers. `Severity` moved to `contracts/severity.py` to break an import cycle.
 - **Approach:** `tree.py` validates a tree (every node reachable, no cycles, every option leads somewhere) and walks it with a set of answers. `profile.py` merges pack defaults, appetite and overlays per KD2, then applies floors per KD3. `evaluate`, `flag_column` and the quarantine reconcile read settings from the profile, not from the raw policy. The gap report and run record gain `risk_profile` (tree id, version, answers, resolved settings). Bump contract versions and re-export.
 - **Test scenarios:**
   - Education with `balanced` and no tree answers yields a profile equal to today's policy, and the demo is unchanged.

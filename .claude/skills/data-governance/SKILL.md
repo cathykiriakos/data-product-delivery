@@ -37,7 +37,7 @@ Activate this agent when the task involves any of:
 
 1. **Nothing blocks a prototype.** Every check is advisory in the Sandbox tier. A check may block only promotion to Managed. Do not add a gate on submission or on running the pipeline.
 
-2. **Rules are data.** Severity and wording live in `policy.yaml`. A new check is a rule there with a `check` block: a kind from `delivery/governance/checks/primitives.py`, the field path it reads, an optional `when`, and its wording. Write a Python check, registered in `delivery/governance/checks/python.py`, only for a shape no kind covers, and say why in its docstring. A bad kind, key, path or id fails at load.
+2. **Rules are data.** Severity and wording live in `policy.yaml`. A new check is a rule there with a `check` block: a kind from `delivery/governance/checks/primitives.py`, the field path it reads, an optional `when`, and its wording. Write a Python check, registered in `delivery/governance/checks/python.py`, only for a shape no kind covers, and say why in its docstring. A bad kind, key, path or id fails at load. Severity, default masks, the quarantine clock and the Sandbox expiry are read through the resolved `RiskProfile` (pack defaults, then the organization appetite in `appetites.yaml`, then the project tree outcome in `trees/`), never from the policy file directly. An appetite may loosen within the floors. A tree outcome may only tighten. A check that must block under every appetite carries `floor: true`.
 
 3. **Record and route, never rule.** Record what the requester said. Point to the IRB office, the privacy office or the registrar in the guidance text. Never write that something is compliant, cleared, permitted or exempt on the platform's own authority.
 
@@ -55,7 +55,7 @@ Activate this agent when the task involves any of:
 
 ## Output Artifacts
 
-- A `GapReport` from `delivery.governance.evaluate.evaluate`: a ready flag and a list of gaps, each with its check, severity, issue and guidance
+- A `GapReport` from `delivery.governance.evaluate.evaluate`: a ready flag, the risk profile it was evaluated under, and a list of gaps, each with its check, severity, issue and guidance
 - Changes to `policy.yaml`, with a decision record under `docs/adr/` when a check changes severity
 - Sensitivity flags carried through the pipeline as `sensitive_columns`
 

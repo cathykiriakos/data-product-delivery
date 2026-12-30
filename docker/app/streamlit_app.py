@@ -965,6 +965,7 @@ def show_gap_report(report: GapReport) -> None:
             "No blocking gaps recorded. That reflects what was entered here on "
             f"{report.evaluated_on.isoformat()}. It is not a clearance to share the data."
         )
+    st.caption(f"Risk profile: {report.risk_profile.label}.")
 
 
 def submit(app: App) -> None:

@@ -18,6 +18,8 @@ from enum import StrEnum
 from pydantic import Field, model_validator
 
 from delivery.contracts.base import Contract, Part
+from delivery.contracts.risk_profile import RiskProfile
+from delivery.contracts.severity import Severity
 
 # --- who --------------------------------------------------------------------
 
@@ -176,11 +178,6 @@ class Governance(Part):
 # --- the gap report -----------------------------------------------------------------
 
 
-class Severity(StrEnum):
-    ADVISORY = "advisory"
-    BLOCKS_PROMOTION = "blocks_promotion"
-
-
 class Group(StrEnum):
     """Which part of the review page a gap belongs on."""
 
@@ -204,7 +201,7 @@ class GapReport(Contract):
     shown. It is not a clearance and does not mean the data may be shared.
     """
 
-    contract_version = "2.0.0"
+    contract_version = "3.0.0"
 
     use_case_id: str
     tier: Tier
@@ -212,6 +209,9 @@ class GapReport(Contract):
     policy_version: int
     ready_for_promotion: bool
     gaps: list[Gap]
+    risk_profile: RiskProfile = Field(
+        description="The settings this report was held to and the answers that set them."
+    )
 
     @property
     def blocking(self) -> list[Gap]:

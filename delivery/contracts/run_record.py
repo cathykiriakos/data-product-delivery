@@ -9,10 +9,11 @@ from __future__ import annotations
 from pydantic import Field
 
 from delivery.contracts.base import Contract
+from delivery.contracts.risk_profile import RiskProfile
 
 
 class RunRecord(Contract):
-    contract_version = "1.0.0"
+    contract_version = "1.1.0"
 
     run_id: str
     use_case_id: str
@@ -27,6 +28,10 @@ class RunRecord(Contract):
     input_hash: str = Field(description="SHA-256 of the canonical intake JSON.")
     prompt_hash: str | None = Field(
         default=None, description="SHA-256 over the prompts used. None when no model ran."
+    )
+
+    risk_profile: RiskProfile | None = Field(
+        default=None, description="The profile the run was held to. None for a run before D3."
     )
 
     model_id: str | None = None

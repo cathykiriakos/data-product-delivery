@@ -17,6 +17,7 @@ delivery = [
     "pipeline/prompts/*.txt",
     "artifacts/templates/*.j2",
     "domains/*/*.yaml",
+    "domains/*/trees/*.yaml",
     "persistence/*.yaml",
 ]
 

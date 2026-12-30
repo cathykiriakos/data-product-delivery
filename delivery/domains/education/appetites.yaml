@@ -1,0 +1,43 @@
+# The three organization appetites, as overlays on this pack's defaults.
+#
+# Whoever installs the platform picks one, in config.yaml under
+# `governance.appetite` or with DELIVERY_APPETITE. It applies to every project.
+# A project's own decision tree answers come on top of it, and there the
+# stricter value wins. The floors in delivery/governance/profile.py hold
+# whatever is written here, and a file that tries to loosen one fails at load.
+#
+# `balanced` must stay empty: it is this pack's policy.yaml exactly, so that a
+# reader of policy.yaml is reading what a balanced installation applies.
+#
+# Keys an overlay may set:
+#   check_severity:        check id (or "*") -> advisory | blocks_promotion
+#   mask_default:          type code (or RESTRICTED | CONFIDENTIAL) -> masking strategy
+#   quarantine:            acknowledge_within_days, resolve_within_days
+#   sandbox_expiry_days:   how long a Sandbox project lives
+#   keep_in_clear_allowed: type code -> whether a named person may keep it in clear
+#   required_facts:        domain fact ids that must be answered before promotion (D4)
+#
+# These settings are a first draft for the privacy office and the IRB office
+# to correct. They have not been reviewed by either.
+
+conservative:
+  check_severity:
+    "*": blocks_promotion
+  mask_default:
+    RESTRICTED: REMOVE
+  quarantine:
+    acknowledge_within_days: 1
+    resolve_within_days: 7
+  sandbox_expiry_days: 60
+  keep_in_clear_allowed:
+    EDUCATION_RECORD: false
+    HEALTH: false
+
+balanced: {}
+
+exploratory:
+  check_severity:
+    deidentification_confirmed: advisory
+  quarantine:
+    resolve_within_days: 21
+  sandbox_expiry_days: 180

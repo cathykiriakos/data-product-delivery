@@ -24,10 +24,14 @@
 # delivery/governance/checks/python.py; five remain. A kind, key, path or id
 # that does not exist fails when the policy is loaded.
 #
+# A rule marked `floor: true` blocks promotion under every appetite and every
+# tree outcome (appetites.yaml, trees/). The severity written here is what the
+# `balanced` appetite applies; the other two adjust it.
+#
 # This wording was reviewed by model personas of an IRB administrator and a
 # privacy officer, not by those offices. Have them read it before real use.
 
-version: 5
+version: 6
 
 sandbox_expiry_days: 90
 
@@ -175,6 +179,7 @@ checks:
       confirmed that. The platform does not decide this.
 
   - id: restricted_columns_decided
+    floor: true  # no appetite or tree outcome may make this advisory
     check:
       kind: column_decisions_complete
       scope: restricted

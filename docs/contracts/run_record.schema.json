@@ -1,4 +1,178 @@
 {
+  "$defs": {
+    "ResolvedQuarantineClock": {
+      "additionalProperties": false,
+      "properties": {
+        "acknowledge_within_days": {
+          "minimum": 1,
+          "title": "Acknowledge Within Days",
+          "type": "integer"
+        },
+        "resolve_within_days": {
+          "minimum": 1,
+          "title": "Resolve Within Days",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "acknowledge_within_days",
+        "resolve_within_days"
+      ],
+      "title": "ResolvedQuarantineClock",
+      "type": "object"
+    },
+    "RiskProfile": {
+      "additionalProperties": false,
+      "description": "The settings in force, and the path that produced them.\n\n``complete`` is false when a tree was asked and the answers did not reach\nan outcome. The settings are then the pack defaults and the appetite only.",
+      "properties": {
+        "answers": {
+          "items": {
+            "$ref": "#/$defs/TreeAnswer"
+          },
+          "title": "Answers",
+          "type": "array"
+        },
+        "appetite": {
+          "title": "Appetite",
+          "type": "string"
+        },
+        "check_severity": {
+          "additionalProperties": {
+            "$ref": "#/$defs/Severity"
+          },
+          "title": "Check Severity",
+          "type": "object"
+        },
+        "complete": {
+          "default": true,
+          "title": "Complete",
+          "type": "boolean"
+        },
+        "keep_in_clear_allowed": {
+          "additionalProperties": {
+            "type": "boolean"
+          },
+          "title": "Keep In Clear Allowed",
+          "type": "object"
+        },
+        "mask_default": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Mask Default",
+          "type": "object"
+        },
+        "outcome": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Outcome"
+        },
+        "outcome_label": {
+          "default": "",
+          "title": "Outcome Label",
+          "type": "string"
+        },
+        "pack": {
+          "title": "Pack",
+          "type": "string"
+        },
+        "pack_version": {
+          "title": "Pack Version",
+          "type": "integer"
+        },
+        "policy_version": {
+          "title": "Policy Version",
+          "type": "integer"
+        },
+        "quarantine": {
+          "$ref": "#/$defs/ResolvedQuarantineClock"
+        },
+        "required_facts": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Required Facts",
+          "type": "array"
+        },
+        "sandbox_expiry_days": {
+          "minimum": 1,
+          "title": "Sandbox Expiry Days",
+          "type": "integer"
+        },
+        "tree_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tree Id"
+        },
+        "tree_version": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tree Version"
+        }
+      },
+      "required": [
+        "pack",
+        "pack_version",
+        "policy_version",
+        "appetite",
+        "check_severity",
+        "mask_default",
+        "quarantine",
+        "sandbox_expiry_days",
+        "keep_in_clear_allowed"
+      ],
+      "title": "RiskProfile",
+      "type": "object"
+    },
+    "Severity": {
+      "enum": [
+        "advisory",
+        "blocks_promotion"
+      ],
+      "title": "Severity",
+      "type": "string"
+    },
+    "TreeAnswer": {
+      "additionalProperties": false,
+      "properties": {
+        "answer": {
+          "title": "Answer",
+          "type": "string"
+        },
+        "node": {
+          "title": "Node",
+          "type": "string"
+        }
+      },
+      "required": [
+        "node",
+        "answer"
+      ],
+      "title": "TreeAnswer",
+      "type": "object"
+    }
+  },
   "additionalProperties": false,
   "properties": {
     "code_commit": {
@@ -67,6 +241,18 @@
       "description": "SHA-256 over the prompts used. None when no model ran.",
       "title": "Prompt Hash"
     },
+    "risk_profile": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/RiskProfile"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "The profile the run was held to. None for a run before D3."
+    },
     "run_id": {
       "title": "Run Id",
       "type": "string"
@@ -92,5 +278,5 @@
   ],
   "title": "RunRecord",
   "type": "object",
-  "x-contract-version": "1.0.0"
+  "x-contract-version": "1.1.0"
 }
