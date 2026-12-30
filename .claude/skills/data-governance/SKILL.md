@@ -16,7 +16,7 @@ It works by flagging and recording. It does not certify, approve or sign anythin
 | Concern | Location |
 |---|---|
 | Promotion policy: checks, severity, wording | `delivery/domains/education/policy.yaml` |
-| Check implementations and the gap report | `delivery/governance/evaluate.py` |
+| Check kinds, the Python checks and the gap report | `delivery/governance/checks/`, `delivery/governance/evaluate.py` |
 | Column sensitivity types and masking strategies | `delivery/domains/education/sensitivity.yaml`, loaded and checked by `delivery/governance/classification.py` |
 | Governance facts recorded at intake | `delivery/contracts/governance.py` |
 | Tiers and Sandbox expiry | `delivery/governance/tiers.py` |
@@ -37,7 +37,7 @@ Activate this agent when the task involves any of:
 
 1. **Nothing blocks a prototype.** Every check is advisory in the Sandbox tier. A check may block only promotion to Managed. Do not add a gate on submission or on running the pipeline.
 
-2. **Rules are data.** Severity and wording live in `policy.yaml`. A new check needs an entry there and a function of the same name in `evaluate.py`. A test fails if one exists without the other.
+2. **Rules are data.** Severity and wording live in `policy.yaml`. A new check is a rule there with a `check` block: a kind from `delivery/governance/checks/primitives.py`, the field path it reads, an optional `when`, and its wording. Write a Python check, registered in `delivery/governance/checks/python.py`, only for a shape no kind covers, and say why in its docstring. A bad kind, key, path or id fails at load.
 
 3. **Record and route, never rule.** Record what the requester said. Point to the IRB office, the privacy office or the registrar in the guidance text. Never write that something is compliant, cleared, permitted or exempt on the platform's own authority.
 
