@@ -16,7 +16,7 @@ from __future__ import annotations
 import re
 from datetime import date
 from enum import Enum
-from typing import Any, ClassVar, Literal
+from typing import Any, ClassVar, Literal, get_args, get_origin
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
@@ -80,8 +80,12 @@ class When(BaseModel):
         """The path exists, and each compared value is one the field can hold."""
         raw = validate_path(model, self.path)
         annotation = strip_optional(raw)
+        allowed: list[Any] | None = None
         if isinstance(annotation, type) and issubclass(annotation, Enum):
             allowed = [member.value for member in annotation]
+        elif get_origin(annotation) is Literal:  # a choice fact
+            allowed = list(get_args(annotation))
+        if allowed is not None:
             if annotation is not raw:  # the field may be unanswered, so null is a fair comparison
                 allowed.append(None)
             wrong = [value for value in self.comparisons() if value not in allowed]

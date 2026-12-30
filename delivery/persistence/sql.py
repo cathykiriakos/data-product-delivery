@@ -16,7 +16,7 @@ from __future__ import annotations
 import json
 from collections.abc import Callable, Iterator, Sequence
 from contextlib import contextmanager
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any
 
 from delivery.artifacts.dialect import Target
@@ -36,6 +36,12 @@ _RUN_TABLES = ("artifact", "sensitive_column", "lineage_node", "lineage_edge", "
 _USE_CASE_TABLES = (*_RUN_TABLES, "feedback", "quarantine_item")
 
 _FEEDBACK_DEFAULTS = {"resolved": False}
+
+
+def _date_fact(governance: Any, fact_id: str) -> date | None:
+    """A domain fact projected into a column, when the active pack records it as a date."""
+    value = governance.fact(fact_id)
+    return value if isinstance(value, date) else None
 
 
 class SqlRepository:
@@ -145,7 +151,7 @@ class SqlRepository:
                         governance.classification.value if governance.classification else None
                     ),
                     "submitted_on": governance.submitted_on,
-                    "irb_expiry": governance.ethics.irb_expiry,
+                    "irb_expiry": _date_fact(governance, "irb_expiry"),
                     "contract_version": intake.contract_version,
                     "intake_json": intake.model_dump_json(),
                     "created_at": existing[0]["created_at"] if existing else now,

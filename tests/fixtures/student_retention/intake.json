@@ -360,9 +360,7 @@
     "submitted_on": "2026-12-01",
     "requestor": {
       "name": "Mina Okafor",
-      "role": "student_fellow",
       "unit": "Institutional Research",
-      "sponsoring_faculty": "Prof. Dana Reyes",
       "access_end_date": "2027-06-15"
     },
     "owner": {
@@ -386,21 +384,6 @@
     "data_subjects": [
       "students"
     ],
-    "contains_education_records": "yes",
-    "education_records_basis": "studies_exception",
-    "education_records_confirmed_by": "Office of the Registrar",
-    "from_covered_component": "no",
-    "ethics": {
-      "human_subjects": "yes",
-      "human_subjects_determined_by": null,
-      "human_subjects_determined_on": null,
-      "irb_protocol": "IRB24-0917",
-      "irb_determination": "approved_with_expiry",
-      "reviewing_irb": null,
-      "irb_expiry": "2027-09-30",
-      "funder": "Spencer Foundation",
-      "award_number": "202500123"
-    },
     "agreements": [
       {
         "reference": "DUA-2026-014",
@@ -410,6 +393,21 @@
     ],
     "project_end_date": "2027-08-31",
     "fund_account": null,
-    "storage_estimate_gb": null
+    "storage_estimate_gb": null,
+    "domain": "education",
+    "domain_facts": {
+      "requestor_role": "student_fellow",
+      "sponsoring_faculty": "Prof. Dana Reyes",
+      "contains_education_records": "yes",
+      "education_records_basis": "studies_exception",
+      "education_records_confirmed_by": "Office of the Registrar",
+      "from_covered_component": "no",
+      "human_subjects": "yes",
+      "irb_protocol": "IRB24-0917",
+      "irb_determination": "approved_with_expiry",
+      "irb_expiry": "2027-09-30",
+      "funder": "Spencer Foundation",
+      "award_number": "202500123"
+    }
   }
 }

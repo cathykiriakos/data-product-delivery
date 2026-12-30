@@ -215,8 +215,23 @@ def test_the_run_record_carries_the_resolved_risk_profile(minimal_use_case):
     assert record["contract_versions"]["run_record"] == "1.1.0"
     assert profile["appetite"] == "exploratory"
     assert profile["pack"] == "education"
-    # no tree is consulted until D4 puts its answers in the intake
-    assert profile["tree_id"] is None and profile["answers"] == []
+    assert profile["tree_id"] is None and profile["answers"] == []  # no tree answers recorded
+
+
+def test_tree_answers_in_the_intake_set_the_run_profile(minimal_use_case):
+    minimal_use_case["governance"] = {
+        "domain_facts": {"identifiable": "Yes", "leaves_university": "Yes"}
+    }
+
+    events = _events(minimal_use_case)
+
+    (written,) = [e for e in events if isinstance(e, ArtifactsWritten)]
+    record = json.loads(Path(written.manifest["run_record"]).read_text(encoding="utf-8"))
+    profile = record["risk_profile"]
+    assert profile["tree_id"] == "project_risk"
+    assert profile["outcome"] == "external_sharing"
+    assert profile["mask_default"]["STUDENT_ID"] == "REDACT"
+    assert profile["sandbox_expiry_days"] == 60
     assert profile["mask_default"]["GOVERNMENT_ID"] == "REMOVE"
 
 

@@ -95,13 +95,25 @@ class PipelineResult:
         }
 
 
-def _resolve_profile(config: dict[str, Any]) -> Any:
+def _resolve_profile(config: dict[str, Any], use_case_data: dict[str, Any]) -> Any:
+    """The profile of this run: the configured appetite and the intake's tree answers.
+
+    A use case the intake contract rejects still runs (the pipeline reads its
+    rows loosely), under the appetite alone.
+    """
     # Imported here, not at the top: the profile module reads the policy, whose
     # check primitives read the intake row helpers in this package, and this
     # package's __init__ imports the runner. A top-level import would cycle.
-    from delivery.governance.profile import configured_appetite, resolve_profile
+    from pydantic import ValidationError
 
-    return resolve_profile(appetite=configured_appetite(config), answers=None)
+    from delivery.contracts import UseCaseIntake
+    from delivery.governance.profile import configured_appetite, profile_for, shipped_profile
+
+    try:
+        intake = UseCaseIntake.model_validate(use_case_data)
+    except ValidationError:
+        return shipped_profile(configured_appetite(config))
+    return profile_for(intake, config=config)
 
 
 def iter_pipeline(
@@ -131,8 +143,7 @@ def iter_pipeline(
 
     feedback.load(use_case_id)
     # The profile every column decision and artifact in this run is held to.
-    # Tree answers arrive with the intake in D4; until then the appetite alone applies.
-    profile = _resolve_profile(config)
+    profile = _resolve_profile(config, use_case_data)
 
     state = PipelineState(
         workflow_id=new_id(),

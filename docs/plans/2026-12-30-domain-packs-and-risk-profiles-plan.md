@@ -241,6 +241,7 @@ Build order: D1, D2, D3, D4, D5, D6, D7. D1 to D3 touch no domain content and ca
 ### D4. Domain facts in the intake contract
 
 - **Goal:** The intake carries any pack's facts without a contract change per pack.
+- **As built:** As planned (ADR 0018), with three additions. The tree's questions are facts with the node ids, so the tree answers travel with the intake and `profile_for(intake, appetite)` resolves the project layer everywhere; the services take an appetite, not a profile. The sponsor rule moved from a contract refusal to the blocking check `fellow_names_sponsor`, since nothing should block a prototype. The conversion of stored intakes is data: each fact names the field it replaced with `was`. The wizard's option lists come from `facts.yaml`; its copy is still written by hand until D5.
 - **Approach:** Add `domain: str` and `domain_facts: dict[str, FactAnswer]` to the governance block, validated against the active pack's `facts.yaml` in a model validator. Move the education fields into facts with a one-time conversion for stored drafts. Raise `contract_version`.
 - **Test scenarios:**
   - The demo intake converts and the demo regenerates with only the expected key changes.

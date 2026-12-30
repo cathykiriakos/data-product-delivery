@@ -46,7 +46,7 @@ class UseCaseIntake(Contract):
     # Master-record columns beyond the three named here pass through untouched.
     model_config = ConfigDict(extra="allow")
 
-    contract_version = "2.2.0"
+    contract_version = "3.0.0"
 
     use_case_id: str = Field(min_length=1)
     use_case_name: str = Field(min_length=1)

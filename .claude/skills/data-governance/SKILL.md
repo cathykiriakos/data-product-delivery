@@ -28,7 +28,7 @@ It works by flagging and recording. It does not certify, approve or sign anythin
 Activate this agent when the task involves any of:
 - Adding, removing or rewording a policy check, or changing what blocks promotion
 - Sensitivity types, column flags or masking strategies
-- Intake fields about ownership, requestor role, ethics review, agreements or classification
+- Intake fields about ownership, agreements or classification, and the domain facts a pack declares in `facts.yaml` (requestor role, ethics review, education records and the tree's questions)
 - Tier rules: Sandbox expiry, promotion to Managed, return to Sandbox on a lapse
 - Data quality rule types and how they become assertions
 - A review of whether another agent's change adds an approval step or a regulatory claim

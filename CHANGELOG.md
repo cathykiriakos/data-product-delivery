@@ -4,6 +4,14 @@ Nothing has been released. Everything below is on stacked branches waiting to be
 
 ## Unreleased
 
+### D4: domain facts in the intake contract (ADR 0018)
+
+- `Governance` gains `domain` and `domain_facts`, validated against the active pack's `facts.yaml` (`delivery/domains/facts.py`). The education fields (education records, the ethics block, the requestor role and sponsor, the HIPAA question, funder and award) are facts of the education pack. Intake contract 3.0.0.
+- An intake stored before this change converts on read: each fact names the field it replaced with `was`.
+- A policy check reads a fact at `governance.domain_facts.<id>`, validated at load against the pack. The tree's questions are facts, so tree answers travel with the intake and set the profile of a review, a run and the Quarantine page.
+- A student fellow without a sponsor is a blocking gap (`fellow_names_sponsor`), no longer a refused intake. Policy version 7.
+- The demo intake is written in the new shape; the generated artifacts did not change.
+
 ### S5: dependencies
 
 - pydantic 2.14.4, sqlglot 30.41.0, PyYAML 6.0.5, openpyxl 3.1.5 and psycopg2-binary 2.9.13, pinned alike in the test requirements, the Docker image, the Databricks app and the three notebooks. A test holds them in step, since Dependabot does not read a `%pip install` line.

@@ -1,15 +1,5 @@
 {
   "$defs": {
-    "Answer": {
-      "description": "A yes or no question the requester may not be able to answer yet.",
-      "enum": [
-        "yes",
-        "no",
-        "unsure"
-      ],
-      "title": "Answer",
-      "type": "string"
-    },
     "Classification": {
       "enum": [
         "PUBLIC",
@@ -64,130 +54,6 @@
       "title": "DeidentificationLevel",
       "type": "string"
     },
-    "EducationRecordsBasis": {
-      "description": "Why the requester may use education records, as the registrar confirmed it.",
-      "enum": [
-        "school_official",
-        "studies_exception",
-        "consent",
-        "deidentified",
-        "other"
-      ],
-      "title": "EducationRecordsBasis",
-      "type": "string"
-    },
-    "Ethics": {
-      "additionalProperties": false,
-      "properties": {
-        "award_number": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Award Number"
-        },
-        "funder": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Funder"
-        },
-        "human_subjects": {
-          "$ref": "#/$defs/Answer",
-          "default": "unsure"
-        },
-        "human_subjects_determined_by": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "Who said this is not human subjects research.",
-          "title": "Human Subjects Determined By"
-        },
-        "human_subjects_determined_on": {
-          "anyOf": [
-            {
-              "format": "date",
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Human Subjects Determined On"
-        },
-        "irb_determination": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/IrbDetermination"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null
-        },
-        "irb_expiry": {
-          "anyOf": [
-            {
-              "format": "date",
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "Only an approval with continuing review has one. Exempt studies do not.",
-          "title": "Irb Expiry"
-        },
-        "irb_protocol": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "The protocol or determination number on the IRB's letter.",
-          "title": "Irb Protocol"
-        },
-        "reviewing_irb": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "The IRB that reviewed, when another institution's did.",
-          "title": "Reviewing Irb"
-        }
-      },
-      "title": "Ethics",
-      "type": "object"
-    },
     "Governance": {
       "additionalProperties": false,
       "properties": {
@@ -220,10 +86,6 @@
           ],
           "default": null
         },
-        "contains_education_records": {
-          "$ref": "#/$defs/Answer",
-          "default": "unsure"
-        },
         "data_subjects": {
           "items": {
             "type": "string"
@@ -254,36 +116,30 @@
           ],
           "default": null
         },
-        "education_records_basis": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/EducationRecordsBasis"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null
+        "domain": {
+          "default": "",
+          "description": "The pack whose facts are recorded below. Set when any fact is, and it must be the active pack.",
+          "title": "Domain",
+          "type": "string"
         },
-        "education_records_confirmed_by": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Education Records Confirmed By"
-        },
-        "ethics": {
-          "$ref": "#/$defs/Ethics"
-        },
-        "from_covered_component": {
-          "$ref": "#/$defs/Answer",
-          "default": "unsure",
-          "description": "Whether any source is a clinic, hospital or health plan unit."
+        "domain_facts": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "description": "Answers to the active pack's facts.yaml, by fact id. A choice holds one of its option values, a date holds a date, text holds text.",
+          "title": "Domain Facts",
+          "type": "object"
         },
         "fund_account": {
           "anyOf": [
@@ -377,18 +233,6 @@
       "title": "Governance",
       "type": "object"
     },
-    "IrbDetermination": {
-      "enum": [
-        "approved_with_expiry",
-        "approved_no_continuing_review",
-        "exempt",
-        "not_human_subjects_research",
-        "relied_on_external_irb",
-        "pending"
-      ],
-      "title": "IrbDetermination",
-      "type": "string"
-    },
     "Person": {
       "additionalProperties": false,
       "properties": {
@@ -417,6 +261,7 @@
     },
     "Requestor": {
       "additionalProperties": false,
+      "description": "Who is asking. Their role in the organization is a domain fact.",
       "properties": {
         "access_end_date": {
           "anyOf": [
@@ -437,22 +282,6 @@
           "title": "Name",
           "type": "string"
         },
-        "role": {
-          "$ref": "#/$defs/RequestorRole"
-        },
-        "sponsoring_faculty": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "Required when the requestor is a student fellow.",
-          "title": "Sponsoring Faculty"
-        },
         "unit": {
           "default": "",
           "title": "Unit",
@@ -460,21 +289,10 @@
         }
       },
       "required": [
-        "name",
-        "role"
+        "name"
       ],
       "title": "Requestor",
       "type": "object"
-    },
-    "RequestorRole": {
-      "enum": [
-        "pi",
-        "institutional_researcher",
-        "administrative_unit",
-        "student_fellow"
-      ],
-      "title": "RequestorRole",
-      "type": "string"
     },
     "SourceFile": {
       "additionalProperties": false,
@@ -675,5 +493,5 @@
   ],
   "title": "UseCaseIntake",
   "type": "object",
-  "x-contract-version": "2.2.0"
+  "x-contract-version": "3.0.0"
 }

@@ -6,7 +6,7 @@ from collections.abc import Iterator, Mapping
 from datetime import date
 from typing import Any
 
-from delivery.governance.profile import configured_profile
+from delivery.governance.profile import configured_appetite
 from delivery.persistence.port import Repository, RunSnapshot
 from delivery.pipeline import iter_pipeline
 from delivery.pipeline.events import Event, PipelineFinished
@@ -33,7 +33,7 @@ def run_stored(
     applied in it.
     """
     stored = repository.load_use_case(use_case_id)
-    quarantine.sync(repository, stored, today or date.today(), configured_profile(config))
+    quarantine.sync(repository, stored, today or date.today(), configured_appetite(config))
     for event in iter_pipeline(
         use_case_id,
         stored.model_dump(mode="json"),

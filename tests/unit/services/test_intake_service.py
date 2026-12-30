@@ -63,8 +63,8 @@ def test_blank_form_fields_are_read_as_not_recorded(draft):
         classification="",
         project_end_date="",
         owner={"name": "", "email": ""},
-        requestor={"name": "", "role": ""},
-        ethics={"human_subjects": "unsure", "irb_expiry": "", "irb_determination": ""},
+        requestor={"name": ""},
+        domain_facts={"human_subjects": "unsure", "irb_expiry": "", "irb_determination": ""},
         agreements=[{"reference": "", "provider": "", "expiry": ""}],
     )
 
@@ -76,20 +76,30 @@ def test_blank_form_fields_are_read_as_not_recorded(draft):
     assert governance.requestor is None and governance.agreements == []
 
 
-def test_a_fellow_without_a_sponsor_is_rejected_with_the_field_named(draft):
-    draft["governance"]["requestor"] = {"name": "Mina Okafor", "role": "student_fellow"}
+def test_a_fellow_without_a_sponsor_reviews_with_a_blocking_gap_not_a_problem(draft):
+    draft["governance"]["requestor"] = {"name": "Mina Okafor"}
+    draft["governance"]["domain_facts"] = {"requestor_role": "student_fellow"}
 
     review = service.review(draft, TODAY)
 
-    assert review.problems == ["Requester: a student fellow must name a sponsoring faculty member"]
+    assert review.problems == []
+    assert "fellow_names_sponsor" in [gap.check for gap in review.report.blocking]
 
 
 def test_a_date_that_is_not_a_date_is_rejected_with_the_field_named(draft):
-    draft["governance"]["ethics"]["irb_expiry"] = "next June"
+    draft["governance"]["domain_facts"]["irb_expiry"] = "next June"
 
     [problem] = service.review(draft, TODAY).problems
 
-    assert problem.startswith("ethics / IRB expiration date: ")
+    assert problem == "IRB expiration date: enter a date as YYYY-MM-DD"
+
+
+def test_an_answer_that_is_not_an_option_is_rejected_with_the_options_listed(draft):
+    draft["governance"]["domain_facts"]["irb_determination"] = "approved"
+
+    [problem] = service.review(draft, TODAY).problems
+
+    assert problem.startswith("The IRB's decision, as written in its letter: 'approved' is not one")
 
 
 def test_saved_draft_loads_back_with_every_row(draft, repository):

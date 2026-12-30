@@ -23,7 +23,7 @@ from delivery.contracts.risk_profile import RiskProfile
 from delivery.governance.checks import PYTHON_CHECKS, Check, CheckError, compile_checks
 from delivery.governance.classification import use_profile
 from delivery.governance.policy import POLICY_FILE_VARIABLE, load_policy, shipped_checks
-from delivery.governance.profile import resolve_profile, shipped_profile
+from delivery.governance.profile import profile_for, resolve_profile
 
 
 def evaluate(
@@ -42,7 +42,7 @@ def evaluate(
 
     The severity of each gap comes from the profile. Pass one, or pass the
     ``appetite`` and the tree ``answers`` to build it from; with neither, the
-    configured appetite and no tree answers apply.
+    configured appetite and the tree answers in the intake's domain facts apply.
     """
     if not isinstance(intake, UseCaseIntake):
         intake = UseCaseIntake.model_validate(intake)
@@ -52,7 +52,7 @@ def evaluate(
         checks = compile_checks(policy)
     if profile is None:
         if answers is None and policy is load_policy():
-            profile = shipped_profile(appetite)
+            profile = profile_for(intake, appetite)
         else:
             profile = resolve_profile(policy, appetite=appetite, answers=answers)
 

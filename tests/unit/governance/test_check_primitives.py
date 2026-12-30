@@ -51,10 +51,10 @@ def _issues(check: dict, use_case: dict, today: date = TODAY) -> list[str]:
 # --- the shipped policy ------------------------------------------------------------------
 
 
-def test_twelve_checks_are_primitives_and_five_still_need_python():
+def test_thirteen_checks_are_primitives_and_five_still_need_python():
     rules = policy.load_policy()["checks"]
 
-    assert sum("check" in rule for rule in rules) == 12
+    assert sum("check" in rule for rule in rules) == 13
     assert sorted(PYTHON_CHECKS) == [
         "foreign_keys_documented",
         "human_subjects_answered",
@@ -87,7 +87,9 @@ def test_validate_path_walks_optional_blocks_and_lists():
 @pytest.mark.parametrize(
     ("path", "fragment"),
     [
-        ("governance.ethics.irb_expires", "has no field 'irb_expires'"),
+        ("governance.requestor.irb_expires", "has no field 'irb_expires'"),
+        ("governance.domain_facts.irb_expires", "'irb_expires' is not a fact of this pack"),
+        ("governance.domain_facts.irb_expiry[]", "is a fact, so .* does not apply"),
         ("governance.agreements.expiry", "read from a value with no named fields"),
         ("governance.owner[].name", "'owner' is not a list"),
         ("governance..owner", "not a dotted field path"),
@@ -128,14 +130,15 @@ def test_plain_and_missing():
 def test_fact_answered_says_missing_or_unsure(governed_use_case):
     check = {
         "kind": "fact_answered",
-        "path": "governance.from_covered_component",
+        "path": "governance.domain_facts.from_covered_component",
         "missing": "nothing recorded",
         "unsure": "marked unsure",
     }
-    governed_use_case["governance"]["from_covered_component"] = "unsure"
+    facts = governed_use_case["governance"]["domain_facts"]
+    facts["from_covered_component"] = "unsure"
     assert _issues(check, governed_use_case) == ["marked unsure"]
 
-    governed_use_case["governance"]["from_covered_component"] = "yes"
+    facts["from_covered_component"] = "yes"
     assert _issues(check, governed_use_case) == []
 
     del governed_use_case["governance"]["classification"]
@@ -151,14 +154,17 @@ def test_fact_answered_needs_something_to_say():
 def test_fact_answered_with_basis_reports_each_missing_requirement(governed_use_case):
     check = {
         "kind": "fact_answered_with_basis",
-        "path": "governance.contains_education_records",
+        "path": "governance.domain_facts.contains_education_records",
         "unsure": "unsure",
         "requires": [
-            {"path": "governance.education_records_basis", "missing": "no basis"},
-            {"path": "governance.education_records_confirmed_by", "missing": "nobody"},
+            {"path": "governance.domain_facts.education_records_basis", "missing": "no basis"},
+            {
+                "path": "governance.domain_facts.education_records_confirmed_by",
+                "missing": "nobody",
+            },
         ],
     }
-    governance = governed_use_case["governance"]
+    governance = governed_use_case["governance"]["domain_facts"]
     del governance["education_records_basis"]
     del governance["education_records_confirmed_by"]
     assert _issues(check, governed_use_case) == ["no basis", "nobody"]
@@ -254,11 +260,11 @@ def test_column_decisions_complete_scopes(governed_use_case):
 def test_columns_consistent_with_fact_lists_at_most_five(governed_use_case):
     check = {
         "kind": "columns_consistent_with_fact",
-        "when": {"path": "governance.contains_education_records", "equals": "no"},
+        "when": {"path": "governance.domain_facts.contains_education_records", "equals": "no"},
         "codes": ["EDUCATION_RECORD", "STUDENT_ID"],
         "message": "{count}: {columns}",
     }
-    governed_use_case["governance"]["contains_education_records"] = "no"
+    governed_use_case["governance"]["domain_facts"]["contains_education_records"] = "no"
     for i in range(6):
         governed_use_case["source_columns"].append(
             {"table_name": "students", "column_name": f"gpa_term_{i}"}
@@ -386,9 +392,9 @@ def test_a_when_value_the_field_cannot_hold_fails_at_load():
         build(
             {
                 "kind": "date_not_passed",
-                "path": "governance.ethics.irb_expiry",
+                "path": "governance.domain_facts.irb_expiry",
                 "when": {
-                    "path": "governance.ethics.irb_determination",
+                    "path": "governance.domain_facts.irb_determination",
                     "equals": "approved_with_expry",
                 },
                 "passed": "x",

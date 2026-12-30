@@ -17,6 +17,23 @@ from delivery.governance.tiers import sandbox_expiry
 TODAY = date(2026, 12, 14)
 
 
+def _facts(use_case: dict) -> dict:
+    return use_case["governance"]["domain_facts"]
+
+
+# Clearing the IRB facts, the way replacing the whole ethics block did before D4.
+_ETHICS_RESET = dict.fromkeys(
+    (
+        "human_subjects_determined_by",
+        "human_subjects_determined_on",
+        "irb_protocol",
+        "irb_determination",
+        "reviewing_irb",
+        "irb_expiry",
+    )
+)
+
+
 def _report(use_case: dict, today: date = TODAY) -> GapReport:
     return policy.evaluate(use_case, today)
 
@@ -76,7 +93,7 @@ def test_no_keys_and_no_quality_rules_is_ready_with_two_advisory_gaps(governed_u
 
 
 def test_human_subjects_data_without_a_determination_blocks(governed_use_case):
-    governed_use_case["governance"]["ethics"] = {"human_subjects": "yes"}
+    _facts(governed_use_case).update(_ETHICS_RESET, human_subjects="yes")
 
     report = _report(governed_use_case)
 
@@ -86,7 +103,7 @@ def test_human_subjects_data_without_a_determination_blocks(governed_use_case):
 
 
 def test_expired_irb_approval_blocks(governed_use_case):
-    governed_use_case["governance"]["ethics"]["irb_expiry"] = "2026-11-30"
+    _facts(governed_use_case)["irb_expiry"] = "2026-11-30"
 
     report = _report(governed_use_case)
 
@@ -98,20 +115,20 @@ def test_expired_irb_approval_blocks(governed_use_case):
 
 
 def test_irb_approval_expiring_today_is_still_current(governed_use_case):
-    governed_use_case["governance"]["ethics"]["irb_expiry"] = TODAY.isoformat()
+    _facts(governed_use_case)["irb_expiry"] = TODAY.isoformat()
 
     assert _report(governed_use_case).ready_for_promotion is True
 
 
 def test_approval_with_expiry_and_no_date_recorded_blocks(governed_use_case):
-    del governed_use_case["governance"]["ethics"]["irb_expiry"]
+    del _facts(governed_use_case)["irb_expiry"]
 
     assert _blocking(_report(governed_use_case)) == ["irb_current"]
 
 
 @pytest.mark.parametrize("determination", ["exempt", "approved_no_continuing_review"])
 def test_determination_without_an_expiry_passes(governed_use_case, determination):
-    ethics = governed_use_case["governance"]["ethics"]
+    ethics = _facts(governed_use_case)
     ethics["irb_determination"] = determination
     del ethics["irb_expiry"]
 
@@ -121,14 +138,14 @@ def test_determination_without_an_expiry_passes(governed_use_case, determination
 
 
 def test_exempt_determination_ignores_a_stale_date(governed_use_case):
-    ethics = governed_use_case["governance"]["ethics"]
+    ethics = _facts(governed_use_case)
     ethics.update(irb_determination="exempt", irb_expiry="2020-01-01")
 
     assert _report(governed_use_case).ready_for_promotion is True
 
 
 def test_unsure_human_subjects_answer_blocks_promotion_and_points_to_the_irb(governed_use_case):
-    governed_use_case["governance"]["ethics"] = {"human_subjects": "unsure"}
+    _facts(governed_use_case).update(_ETHICS_RESET, human_subjects="unsure")
 
     report = _report(governed_use_case)
 
@@ -137,17 +154,18 @@ def test_unsure_human_subjects_answer_blocks_promotion_and_points_to_the_irb(gov
 
 
 def test_no_human_subjects_needs_no_irb_record_once_someone_is_named(governed_use_case):
-    governed_use_case["governance"]["ethics"] = {
-        "human_subjects": "no",
-        "human_subjects_determined_by": "IRB office, J. Park",
-        "human_subjects_determined_on": "2026-11-02",
-    }
+    _facts(governed_use_case).update(
+        _ETHICS_RESET,
+        human_subjects="no",
+        human_subjects_determined_by="IRB office, J. Park",
+        human_subjects_determined_on="2026-11-02",
+    )
 
     assert _report(governed_use_case).gaps == []
 
 
 def test_a_self_answered_no_for_data_about_people_blocks(governed_use_case):
-    governed_use_case["governance"]["ethics"] = {"human_subjects": "no"}
+    _facts(governed_use_case).update(_ETHICS_RESET, human_subjects="no")
 
     report = _report(governed_use_case)
 
@@ -156,13 +174,13 @@ def test_a_self_answered_no_for_data_about_people_blocks(governed_use_case):
 
 
 def test_a_no_for_data_that_is_not_about_people_needs_no_name(minimal_use_case):
-    minimal_use_case["governance"] = {"ethics": {"human_subjects": "no"}}
+    minimal_use_case["governance"] = {"domain_facts": {"human_subjects": "no"}}
 
     assert "human_subjects_answered" not in _checks(_report(minimal_use_case))
 
 
 def test_determination_without_a_number_blocks(governed_use_case):
-    del governed_use_case["governance"]["ethics"]["irb_protocol"]
+    del _facts(governed_use_case)["irb_protocol"]
 
     report = _report(governed_use_case)
 
@@ -171,7 +189,7 @@ def test_determination_without_a_number_blocks(governed_use_case):
 
 
 def test_pending_irb_submission_blocks(governed_use_case):
-    governed_use_case["governance"]["ethics"].update(irb_determination="pending")
+    _facts(governed_use_case).update(irb_determination="pending")
 
     report = _report(governed_use_case)
 
@@ -180,7 +198,7 @@ def test_pending_irb_submission_blocks(governed_use_case):
 
 
 def test_review_by_another_institution_needs_its_name(governed_use_case):
-    ethics = governed_use_case["governance"]["ethics"]
+    ethics = _facts(governed_use_case)
     ethics.update(irb_determination="relied_on_external_irb")
     del ethics["irb_expiry"]
 
@@ -191,7 +209,7 @@ def test_review_by_another_institution_needs_its_name(governed_use_case):
 
 
 def test_yes_with_a_not_human_subjects_decision_is_a_contradiction(governed_use_case):
-    ethics = governed_use_case["governance"]["ethics"]
+    ethics = _facts(governed_use_case)
     ethics.update(irb_determination="not_human_subjects_research")
     del ethics["irb_expiry"]
 
@@ -341,7 +359,7 @@ def test_an_incomplete_decision_on_a_confidential_column_is_advisory(governed_us
 
 
 def test_unsure_about_education_records_blocks_promotion(governed_use_case):
-    governed_use_case["governance"]["contains_education_records"] = "unsure"
+    _facts(governed_use_case)["contains_education_records"] = "unsure"
 
     report = _report(governed_use_case)
 
@@ -354,9 +372,8 @@ def test_unsure_about_education_records_blocks_whatever_the_columns_are_called(m
 
 
 def test_education_records_need_a_basis_and_who_confirmed_it(governed_use_case):
-    governance = governed_use_case["governance"]
-    del governance["education_records_basis"]
-    del governance["education_records_confirmed_by"]
+    del _facts(governed_use_case)["education_records_basis"]
+    del _facts(governed_use_case)["education_records_confirmed_by"]
 
     report = _report(governed_use_case)
 
@@ -364,7 +381,7 @@ def test_education_records_need_a_basis_and_who_confirmed_it(governed_use_case):
 
 
 def test_no_education_records_with_matching_column_names_is_advised(governed_use_case):
-    governed_use_case["governance"]["contains_education_records"] = "no"
+    _facts(governed_use_case)["contains_education_records"] = "no"
 
     report = _report(governed_use_case)
 
@@ -374,7 +391,7 @@ def test_no_education_records_with_matching_column_names_is_advised(governed_use
 
 
 def test_unsure_about_a_health_source_is_advisory(governed_use_case):
-    governed_use_case["governance"]["from_covered_component"] = "unsure"
+    _facts(governed_use_case)["from_covered_component"] = "unsure"
 
     report = _report(governed_use_case)
 
@@ -402,28 +419,66 @@ def test_missing_classification_is_advisory(governed_use_case):
 # --- intake rejections ---------------------------------------------------------------
 
 
-def test_student_fellow_without_a_sponsor_is_rejected_at_intake(governed_use_case):
-    del governed_use_case["governance"]["requestor"]["sponsoring_faculty"]
+def test_student_fellow_without_a_sponsor_blocks_promotion(governed_use_case):
+    """Before D4 the contract refused the intake. Now the prototype proceeds and promotion waits."""
+    del _facts(governed_use_case)["sponsoring_faculty"]
 
-    with pytest.raises(ValidationError) as error:
-        policy.evaluate(governed_use_case, TODAY)
+    report = _report(governed_use_case)
 
-    assert "must name a sponsoring faculty member" in str(error.value)
+    assert _blocking(report) == ["fellow_names_sponsor"]
+    [gap] = report.gaps
+    assert "Mina Okafor is a student fellow with no sponsoring faculty member" in gap.issue
 
 
 def test_unknown_requestor_role_is_rejected_at_intake(governed_use_case):
-    governed_use_case["governance"]["requestor"]["role"] = "approver"
+    _facts(governed_use_case)["requestor_role"] = "approver"
 
     with pytest.raises(ValidationError) as error:
         UseCaseIntake.model_validate(governed_use_case)
 
-    assert error.value.errors()[0]["loc"] == ("governance", "requestor", "role")
+    assert "Your role: 'approver' is not one of the options" in str(error.value)
+
+
+def test_an_unknown_fact_is_rejected_at_intake(governed_use_case):
+    _facts(governed_use_case)["approver"] = "someone"
+
+    with pytest.raises(ValidationError, match="'approver' is not a fact of this pack"):
+        UseCaseIntake.model_validate(governed_use_case)
 
 
 def test_pi_needs_no_sponsor(governed_use_case):
-    governed_use_case["governance"]["requestor"] = {"name": "Dana Reyes", "role": "pi"}
+    governed_use_case["governance"]["requestor"] = {"name": "Dana Reyes"}
+    _facts(governed_use_case).update(requestor_role="pi", sponsoring_faculty=None)
 
     assert _report(governed_use_case).gaps == []
+
+
+def test_an_intake_written_before_d4_loads_with_its_facts_moved(governed_use_case):
+    governance = governed_use_case["governance"]
+    facts = governance.pop("domain_facts")
+    governance.pop("domain")
+    governance["requestor"].update(role=facts["requestor_role"], sponsoring_faculty="Prof. X")
+    governance.update(
+        contains_education_records="yes",
+        education_records_basis="studies_exception",
+        education_records_confirmed_by="Office of the Registrar",
+        from_covered_component="no",
+        ethics={
+            "human_subjects": "yes",
+            "irb_protocol": "IRB24-0917",
+            "irb_determination": "approved_with_expiry",
+            "irb_expiry": "2027-09-30",
+        },
+    )
+
+    intake = UseCaseIntake.model_validate(governed_use_case)
+
+    assert intake.governance.domain == "education"
+    assert intake.governance.fact("sponsoring_faculty") == "Prof. X"
+    assert intake.governance.fact("irb_expiry") == date(2027, 9, 30)
+    assert intake.governance.requestor.name == "Mina Okafor"
+    assert _report(governed_use_case).gaps == []
+    assert governance["ethics"]["irb_protocol"] == "IRB24-0917"  # the caller's data is untouched
 
 
 def test_fellow_without_an_access_end_date_is_advisory(governed_use_case):
@@ -469,6 +524,7 @@ def test_policy_blocks_only_the_agreed_checks():
         "education_records_answered",
         "restricted_columns_decided",
         "deidentification_confirmed",
+        "fellow_names_sponsor",
     }
 
 

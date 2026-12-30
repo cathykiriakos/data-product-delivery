@@ -88,7 +88,8 @@ def test_wizard_submit_is_stored_in_postgres_and_the_pipeline_runs_from_it(
     [summary] = repository.list_use_cases()
     stored = repository.load_use_case(summary.use_case_id)
     assert (summary.tier, summary.owner_name) == ("sandbox", "Dana Reyes")
-    assert stored.governance.requestor.sponsoring_faculty == "Prof. Dana Reyes"
+    assert stored.governance.fact("sponsoring_faculty") == "Prof. Dana Reyes"
+    assert stored.governance.fact("requestor_role") == "student_fellow"
     assert stored.model_extra["unit"] == "Institutional Research"
     assert [c["column_name"] for c in stored.source_columns][1] == "ssn"
     assert list(tmp_path.iterdir()) == []  # no JSON fallback file

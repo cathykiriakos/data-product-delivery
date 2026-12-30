@@ -15,10 +15,10 @@ import csv
 import io
 from datetime import date
 
-from delivery.contracts import OutstandingIssue, QuarantineItem, RiskProfile, UseCaseIntake
+from delivery.contracts import OutstandingIssue, QuarantineItem, UseCaseIntake
 from delivery.contracts.quarantine import QuarantineStatus
 from delivery.governance import quarantine as rules
-from delivery.governance.profile import configured_profile
+from delivery.governance.profile import profile_for
 from delivery.persistence.port import Repository, UseCaseNotFound
 
 
@@ -31,15 +31,16 @@ def sync(
     repository: Repository,
     intake: UseCaseIntake,
     today: date,
-    profile: RiskProfile | None = None,
+    appetite: str | None = None,
 ) -> list[QuarantineItem]:
     """Bring one use case's records up to date and return them all.
 
-    Column decisions and the clock follow ``profile``, else the configured one,
-    so a page refresh never closes a record that the next run would open.
+    Column decisions and the clock follow the use case's own profile under
+    ``appetite`` (else the configured one), so a page refresh never closes a
+    record that the next run would open.
     """
     before = repository.list_quarantine(intake.use_case_id)
-    after = rules.reconcile(intake, before, today, profile=profile or configured_profile())
+    after = rules.reconcile(intake, before, today, profile=profile_for(intake, appetite))
     known = {item.item_id: item for item in before}
     changed = [item for item in after if known.get(item.item_id) != item]
     if changed:
@@ -48,16 +49,15 @@ def sync(
 
 
 def refresh(
-    repository: Repository | None, today: date, profile: RiskProfile | None = None
+    repository: Repository | None, today: date, appetite: str | None = None
 ) -> list[QuarantineItem]:
     """Every record, after adding the notices that have come due. Open ones first."""
     if repository is None:
         return []
-    profile = profile or configured_profile()
     open_use_cases = {item.use_case_id for item in repository.list_quarantine() if item.is_open}
     for use_case_id in sorted(open_use_cases):
         try:
-            sync(repository, repository.load_use_case(use_case_id), today, profile)
+            sync(repository, repository.load_use_case(use_case_id), today, appetite)
         except UseCaseNotFound:  # deleted between the two reads
             continue
     items = repository.list_quarantine()
