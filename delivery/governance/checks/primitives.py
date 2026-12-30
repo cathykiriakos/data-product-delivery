@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import re
 from datetime import date
+from enum import Enum
 from typing import Any, ClassVar, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
@@ -31,7 +32,12 @@ from delivery.governance.checks.paths import (
     strip_optional,
     validate_path,
 )
-from delivery.governance.classification import ColumnFlag, Sensitivity, flag_column
+from delivery.governance.classification import (
+    SENSITIVITY_TYPES,
+    ColumnFlag,
+    Sensitivity,
+    flag_column,
+)
 from delivery.pipeline.intake_rows import columns_of, table_name
 
 
@@ -67,6 +73,21 @@ class When(BaseModel):
             raise ValueError("`when.path` must be a plain path, not one with '[]'")
         return self
 
+    def comparisons(self) -> list[Any]:
+        return [self.equals] if self.one_of is None else list(self.one_of)
+
+    def check_contract(self, model: type[BaseModel]) -> None:
+        """The path exists, and each compared value is one the field can hold."""
+        annotation = strip_optional(validate_path(model, self.path))
+        if isinstance(annotation, type) and issubclass(annotation, Enum):
+            allowed = [member.value for member in annotation]
+            wrong = [value for value in self.comparisons() if value not in allowed]
+            if wrong:
+                raise PathError(
+                    f"`when` on {self.path!r} compares with {wrong!r}, which the field "
+                    f"can never hold. Allowed: {', '.join(map(str, allowed))}."
+                )
+
     def value(self, intake: UseCaseIntake) -> Any:
         return plain(resolve_one(intake, self.path))
 
@@ -95,6 +116,8 @@ class Primitive(BaseModel):
     def check_contract(self, model: type[BaseModel]) -> None:
         for path in self.paths():
             validate_path(model, path)
+        if self.when is not None:
+            self.when.check_contract(model)
 
     def __call__(self, intake: UseCaseIntake, today: date) -> list[str]:
         context: dict[str, Any] = {"intake": intake}
@@ -340,6 +363,16 @@ class ColumnsConsistentWithFact(Primitive):
 
     offers = ("columns", "count")
 
+    def check_contract(self, model: type[BaseModel]) -> None:
+        super().check_contract(model)
+        known = {entry.code for entry in SENSITIVITY_TYPES}
+        unknown = [code for code in self.codes if code not in known]
+        if unknown:
+            raise PathError(
+                f"codes {unknown!r} are not sensitivity types of the active pack. "
+                f"Known: {', '.join(sorted(known))}."
+            )
+
     def issues(self, intake: UseCaseIntake, today: date, context: dict[str, Any]) -> list[str]:
         suggested = sorted(
             f"{table}.{flag.column_name}"
@@ -396,7 +429,7 @@ def build(block: Any, model: type[BaseModel] = UseCaseIntake) -> Primitive:
     if not isinstance(block, dict):
         raise PrimitiveError("`check` must be a mapping with a `kind`")
     kind = block.get("kind")
-    if kind not in KINDS:
+    if not isinstance(kind, str) or kind not in KINDS:
         raise PrimitiveError(f"unknown check kind {kind!r}. Kinds: {', '.join(sorted(KINDS))}")
     try:
         primitive = KINDS[kind].model_validate(block)

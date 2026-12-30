@@ -46,6 +46,11 @@ def load_policy() -> dict[str, Any]:
     return policy
 
 
+@cache
+def _shipped_checks() -> dict[str, Check]:
+    return compile_checks(load_policy())
+
+
 def evaluate(
     intake: UseCaseIntake | dict[str, Any],
     today: date,
@@ -58,8 +63,10 @@ def evaluate(
     """
     if not isinstance(intake, UseCaseIntake):
         intake = UseCaseIntake.model_validate(intake)
-    policy = policy or load_policy()
-    checks = compile_checks(policy)
+    if policy is None:
+        policy, checks = load_policy(), _shipped_checks()
+    else:
+        checks = compile_checks(policy)
 
     gaps = [
         Gap(

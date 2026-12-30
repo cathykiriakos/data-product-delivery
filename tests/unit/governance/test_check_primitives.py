@@ -376,3 +376,44 @@ def test_wording_comes_from_the_policy_file(governed_use_case):
     report = policy.evaluate(governed_use_case, TODAY, reworded)
 
     assert [gap.issue for gap in report.gaps] == ["Please record the classification level."]
+
+
+# --- values the field can never hold --------------------------------------------------------------
+
+
+def test_a_when_value_the_field_cannot_hold_fails_at_load():
+    with pytest.raises(Exception, match="can never hold. Allowed: approved_with_expiry"):
+        build(
+            {
+                "kind": "date_not_passed",
+                "path": "governance.ethics.irb_expiry",
+                "when": {
+                    "path": "governance.ethics.irb_determination",
+                    "equals": "approved_with_expry",
+                },
+                "passed": "x",
+            }
+        )
+
+
+def test_a_code_the_pack_does_not_define_fails_at_load():
+    with pytest.raises(Exception, match="not sensitivity types of the active pack"):
+        build(
+            {
+                "kind": "columns_consistent_with_fact",
+                "codes": ["EDUCATION_RECOR"],
+                "message": "x",
+            }
+        )
+
+
+def test_a_kind_that_is_not_text_is_a_check_error_naming_the_rule():
+    with pytest.raises(CheckError, match="check 'rule_0': unknown check kind \\['fact_answered'"):
+        compile_checks(_policy({"kind": ["fact_answered"]}))
+
+
+def test_the_shipped_checks_are_compiled_once():
+    assert policy.evaluate.__module__ == "delivery.governance.evaluate"
+    first = policy._shipped_checks()
+
+    assert policy._shipped_checks() is first
