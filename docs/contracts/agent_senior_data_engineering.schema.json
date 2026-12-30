@@ -1,0 +1,356 @@
+{
+  "$defs": {
+    "AccuracyMetadata": {
+      "additionalProperties": false,
+      "properties": {
+        "automated_checks": {
+          "title": "Automated Checks",
+          "type": "boolean"
+        },
+        "tolerance_percent": {
+          "title": "Tolerance Percent",
+          "type": "number"
+        },
+        "validation_approach": {
+          "title": "Validation Approach",
+          "type": "string"
+        }
+      },
+      "required": [
+        "validation_approach",
+        "tolerance_percent",
+        "automated_checks"
+      ],
+      "title": "AccuracyMetadata",
+      "type": "object"
+    },
+    "LayerTransform": {
+      "additionalProperties": false,
+      "properties": {
+        "pattern": {
+          "title": "Pattern",
+          "type": "string"
+        },
+        "steps": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Steps",
+          "type": "array"
+        }
+      },
+      "required": [
+        "pattern",
+        "steps"
+      ],
+      "title": "LayerTransform",
+      "type": "object"
+    },
+    "LayerTransforms": {
+      "additionalProperties": false,
+      "properties": {
+        "bronze_to_silver": {
+          "$ref": "#/$defs/LayerTransform"
+        },
+        "gold_to_semantic": {
+          "$ref": "#/$defs/LayerTransform"
+        },
+        "silver_to_gold": {
+          "$ref": "#/$defs/LayerTransform"
+        },
+        "transformation_count": {
+          "title": "Transformation Count",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "bronze_to_silver",
+        "silver_to_gold",
+        "gold_to_semantic",
+        "transformation_count"
+      ],
+      "title": "LayerTransforms",
+      "type": "object"
+    },
+    "LineageChain": {
+      "additionalProperties": false,
+      "properties": {
+        "bronze": {
+          "title": "Bronze",
+          "type": "string"
+        },
+        "gold": {
+          "title": "Gold",
+          "type": "string"
+        },
+        "silver": {
+          "title": "Silver",
+          "type": "string"
+        },
+        "source": {
+          "title": "Source",
+          "type": "string"
+        },
+        "type": {
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source",
+        "bronze",
+        "silver",
+        "gold",
+        "type"
+      ],
+      "title": "LineageChain",
+      "type": "object"
+    },
+    "MaskStrategy": {
+      "description": "What the generated design does with a flagged column.",
+      "enum": [
+        "HASH",
+        "REDACT",
+        "YEAR_ONLY",
+        "LAST4",
+        "REMOVE",
+        "KEEP"
+      ],
+      "title": "MaskStrategy",
+      "type": "string"
+    },
+    "Pipeline": {
+      "additionalProperties": false,
+      "properties": {
+        "cluster_type": {
+          "title": "Cluster Type",
+          "type": "string"
+        },
+        "description": {
+          "title": "Description",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "schedule": {
+          "title": "Schedule",
+          "type": "string"
+        },
+        "source": {
+          "title": "Source",
+          "type": "string"
+        },
+        "target": {
+          "title": "Target",
+          "type": "string"
+        },
+        "trigger": {
+          "title": "Trigger",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "description",
+        "schedule",
+        "trigger",
+        "source",
+        "target",
+        "cluster_type"
+      ],
+      "title": "Pipeline",
+      "type": "object"
+    },
+    "SemanticJoin": {
+      "additionalProperties": false,
+      "properties": {
+        "dimension": {
+          "title": "Dimension",
+          "type": "string"
+        },
+        "key": {
+          "title": "Key",
+          "type": "string"
+        }
+      },
+      "required": [
+        "dimension",
+        "key"
+      ],
+      "title": "SemanticJoin",
+      "type": "object"
+    },
+    "SemanticView": {
+      "additionalProperties": false,
+      "description": "A view described as data. The artifact layer renders the SQL.",
+      "properties": {
+        "fact_table": {
+          "title": "Fact Table",
+          "type": "string"
+        },
+        "joins": {
+          "items": {
+            "$ref": "#/$defs/SemanticJoin"
+          },
+          "title": "Joins",
+          "type": "array"
+        },
+        "view_name": {
+          "title": "View Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "view_name",
+        "fact_table",
+        "joins"
+      ],
+      "title": "SemanticView",
+      "type": "object"
+    },
+    "SensitiveColumn": {
+      "additionalProperties": false,
+      "description": "A flagged column and what the design does with it. No SQL.\n\nWhen ``decided`` is false, ``strategy`` is the fail-closed default: nobody\nchose it.",
+      "properties": {
+        "column_name": {
+          "title": "Column Name",
+          "type": "string"
+        },
+        "decided": {
+          "title": "Decided",
+          "type": "boolean"
+        },
+        "decided_by": {
+          "default": "",
+          "title": "Decided By",
+          "type": "string"
+        },
+        "label": {
+          "title": "Label",
+          "type": "string"
+        },
+        "reason": {
+          "default": "",
+          "title": "Reason",
+          "type": "string"
+        },
+        "sensitivity": {
+          "$ref": "#/$defs/Sensitivity"
+        },
+        "sensitivity_type": {
+          "title": "Sensitivity Type",
+          "type": "string"
+        },
+        "source": {
+          "title": "Source",
+          "type": "string"
+        },
+        "strategy": {
+          "$ref": "#/$defs/MaskStrategy"
+        },
+        "table_name": {
+          "title": "Table Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "column_name",
+        "table_name",
+        "sensitivity_type",
+        "label",
+        "sensitivity",
+        "strategy",
+        "source",
+        "decided"
+      ],
+      "title": "SensitiveColumn",
+      "type": "object"
+    },
+    "Sensitivity": {
+      "enum": [
+        "RESTRICTED",
+        "CONFIDENTIAL"
+      ],
+      "title": "Sensitivity",
+      "type": "string"
+    },
+    "ValidityMetadata": {
+      "additionalProperties": false,
+      "properties": {
+        "business_rule_validation": {
+          "title": "Business Rule Validation",
+          "type": "string"
+        },
+        "freshness_check": {
+          "title": "Freshness Check",
+          "type": "string"
+        },
+        "schema_validation": {
+          "title": "Schema Validation",
+          "type": "string"
+        }
+      },
+      "required": [
+        "schema_validation",
+        "business_rule_validation",
+        "freshness_check"
+      ],
+      "title": "ValidityMetadata",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "accuracy_metadata": {
+      "$ref": "#/$defs/AccuracyMetadata"
+    },
+    "layer_transforms": {
+      "$ref": "#/$defs/LayerTransforms"
+    },
+    "lineage_chains": {
+      "items": {
+        "$ref": "#/$defs/LineageChain"
+      },
+      "title": "Lineage Chains",
+      "type": "array"
+    },
+    "pipelines": {
+      "items": {
+        "$ref": "#/$defs/Pipeline"
+      },
+      "title": "Pipelines",
+      "type": "array"
+    },
+    "semantic_views": {
+      "items": {
+        "$ref": "#/$defs/SemanticView"
+      },
+      "title": "Semantic Views",
+      "type": "array"
+    },
+    "sensitive_columns": {
+      "items": {
+        "$ref": "#/$defs/SensitiveColumn"
+      },
+      "title": "Sensitive Columns",
+      "type": "array"
+    },
+    "validity_metadata": {
+      "$ref": "#/$defs/ValidityMetadata"
+    }
+  },
+  "required": [
+    "sensitive_columns",
+    "layer_transforms",
+    "pipelines",
+    "lineage_chains",
+    "semantic_views",
+    "accuracy_metadata",
+    "validity_metadata"
+  ],
+  "title": "SeniorDataEngineeringOutput",
+  "type": "object",
+  "x-contract-version": "3.0.0"
+}

@@ -79,7 +79,7 @@
       "type": "shell",
       "command": "${command:python.interpreterPath}",
       "args": [
-        "tests/run_all_tests.py"
+        "-m", "pytest"
       ],
       "group": "test",
       "presentation": {

@@ -17,7 +17,7 @@
 1. **quick_test.sh** - Bash script for instant validation
 2. **tests/test_config.py** - Configuration testing
 3. **tests/test_imports.py** - Import and syntax testing
-4. **tests/run_all_tests.py** - Master test runner
+4. **-m pytest** - Master test runner
 
 ---
 
@@ -47,7 +47,7 @@ chmod +x quick_test.sh
 ./quick_test.sh
 
 # Comprehensive test
-python tests/run_all_tests.py
+python -m pytest
 
 # Test Streamlit
 streamlit run streamlit_app.py
@@ -159,7 +159,7 @@ print("✅ NiData is ready!")
 
 ### Phase 1: Basic Validation (VS Code - 30 min)
 - [ ] Run `./quick_test.sh` - passes
-- [ ] Run `python tests/run_all_tests.py` - passes
+- [ ] Run `python -m pytest` - passes
 - [ ] Run `streamlit run streamlit_app.py` - starts
 - [ ] Open UI and test form - works
 
@@ -256,7 +256,7 @@ from schema_setup import SchemaSetup
 
 ### Today (2 hours)
 1. ✅ Run `quick_test.sh` in VS Code/Codespaces
-2. ✅ Run `python tests/run_all_tests.py`
+2. ✅ Run `python -m pytest`
 3. ✅ Start Streamlit and test UI
 4. ✅ Document any issues
 

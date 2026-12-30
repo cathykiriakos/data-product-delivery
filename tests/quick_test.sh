@@ -108,14 +108,14 @@ sys.path.insert(0, '.')
 modules_ok = True
 
 try:
-    from schema_setup import SchemaSetup
+    import schema_setup
     print('  ✅ schema_setup.py')
 except Exception as e:
     print(f'  ❌ schema_setup.py: {e}')
     modules_ok = False
 
 try:
-    from csv_bulk_loader import CSVBulkLoader
+    import csv_bulk_loader
     print('  ✅ csv_bulk_loader.py')
 except Exception as e:
     print(f'  ❌ csv_bulk_loader.py: {e}')
@@ -130,7 +130,7 @@ except Exception as e:
 
 try:
     import streamlit
-    from streamlit_app import NiDataApp
+    from streamlit_app import main
     print('  ✅ streamlit_app.py')
 except Exception as e:
     if 'streamlit' in str(e):
@@ -158,7 +158,7 @@ if [ "$SYNTAX_OK" = true ] && [ "$IMPORTS_OK" = true ]; then
     echo "✨ All quick tests passed!"
     echo ""
     echo "Next steps:"
-    echo "  1. Run comprehensive tests: python tests/run_all_tests.py"
+    echo "  1. Run comprehensive tests: python -m pytest"
     echo "  2. Start Streamlit app: streamlit run streamlit_app.py"
     echo "  3. See TESTING_GUIDE_VSCODE.md for more tests"
     exit 0
@@ -168,6 +168,6 @@ else
     echo "Troubleshooting:"
     echo "  1. Install dependencies: pip install -r requirements.txt"
     echo "  2. Check for syntax errors in Python files"
-    echo "  3. Run: python tests/run_all_tests.py for detailed info"
+    echo "  3. Run: python -m pytest for detailed info"
     exit 1
 fi

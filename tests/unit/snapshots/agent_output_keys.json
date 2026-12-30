@@ -1,0 +1,138 @@
+{
+  "full": {
+    "assessment_discovery": [
+      "bi_calculated_fields_count",
+      "bi_platforms",
+      "business_objective",
+      "completeness_breakdown",
+      "completeness_score",
+      "functional_requirements_count",
+      "gaps",
+      "nonfunctional_requirements_count",
+      "recommendation",
+      "source_systems_count",
+      "source_tables_count",
+      "use_case_name"
+    ],
+    "data_architect": [
+      "bronze_tables",
+      "gold_tables",
+      "networking",
+      "nfrs",
+      "pattern",
+      "rbac",
+      "security",
+      "sensitive_data_strategy",
+      "silver_tables",
+      "use_case_name"
+    ],
+    "data_modeling": [
+      "conceptual_model",
+      "dimensions",
+      "facts",
+      "grain_definitions"
+    ],
+    "senior_data_engineering": [
+      "accuracy_metadata",
+      "layer_transforms",
+      "lineage_chains",
+      "pipelines",
+      "semantic_views",
+      "sensitive_columns",
+      "validity_metadata"
+    ],
+    "quality_engineering": [
+      "ddl_validation_count",
+      "ddl_validations",
+      "dq_rule_count",
+      "dq_rules",
+      "recon_test_count",
+      "reconciliation_tests",
+      "sensitive_columns",
+      "test_coverage_summary",
+      "total_tests"
+    ],
+    "bsa": [
+      "epics",
+      "spikes"
+    ],
+    "review_summary": [
+      "agent_summary",
+      "alignment_breakdown",
+      "alignment_score",
+      "executive_summary",
+      "path_to_100",
+      "review_findings",
+      "review_status",
+      "status"
+    ]
+  },
+  "minimal": {
+    "assessment_discovery": [
+      "bi_calculated_fields_count",
+      "bi_platforms",
+      "business_objective",
+      "completeness_breakdown",
+      "completeness_score",
+      "functional_requirements_count",
+      "gaps",
+      "nonfunctional_requirements_count",
+      "recommendation",
+      "source_systems_count",
+      "source_tables_count",
+      "use_case_name"
+    ],
+    "data_architect": [
+      "bronze_tables",
+      "gold_tables",
+      "networking",
+      "nfrs",
+      "pattern",
+      "rbac",
+      "security",
+      "sensitive_data_strategy",
+      "silver_tables",
+      "use_case_name"
+    ],
+    "data_modeling": [
+      "conceptual_model",
+      "dimensions",
+      "facts",
+      "grain_definitions"
+    ],
+    "senior_data_engineering": [
+      "accuracy_metadata",
+      "layer_transforms",
+      "lineage_chains",
+      "pipelines",
+      "semantic_views",
+      "sensitive_columns",
+      "validity_metadata"
+    ],
+    "quality_engineering": [
+      "ddl_validation_count",
+      "ddl_validations",
+      "dq_rule_count",
+      "dq_rules",
+      "recon_test_count",
+      "reconciliation_tests",
+      "sensitive_columns",
+      "test_coverage_summary",
+      "total_tests"
+    ],
+    "bsa": [
+      "epics",
+      "spikes"
+    ],
+    "review_summary": [
+      "agent_summary",
+      "alignment_breakdown",
+      "alignment_score",
+      "executive_summary",
+      "path_to_100",
+      "review_findings",
+      "review_status",
+      "status"
+    ]
+  }
+}

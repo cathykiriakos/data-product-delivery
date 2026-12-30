@@ -1,0 +1,160 @@
+{
+  "$defs": {
+    "CompletenessBreakdown": {
+      "additionalProperties": false,
+      "properties": {
+        "data_quality_rules": {
+          "title": "Data Quality Rules",
+          "type": "boolean"
+        },
+        "description": {
+          "title": "Description",
+          "type": "boolean"
+        },
+        "functional_requirements": {
+          "title": "Functional Requirements",
+          "type": "boolean"
+        },
+        "nonfunctional_requirements": {
+          "title": "Nonfunctional Requirements",
+          "type": "boolean"
+        },
+        "source_columns": {
+          "title": "Source Columns",
+          "type": "boolean"
+        },
+        "source_systems": {
+          "title": "Source Systems",
+          "type": "boolean"
+        },
+        "source_tables": {
+          "title": "Source Tables",
+          "type": "boolean"
+        },
+        "stakeholders": {
+          "title": "Stakeholders",
+          "type": "boolean"
+        },
+        "target_tables": {
+          "title": "Target Tables",
+          "type": "boolean"
+        },
+        "transformation_rules": {
+          "title": "Transformation Rules",
+          "type": "boolean"
+        },
+        "use_case_name": {
+          "title": "Use Case Name",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "use_case_name",
+        "description",
+        "source_systems",
+        "source_tables",
+        "source_columns",
+        "target_tables",
+        "functional_requirements",
+        "nonfunctional_requirements",
+        "data_quality_rules",
+        "transformation_rules",
+        "stakeholders"
+      ],
+      "title": "CompletenessBreakdown",
+      "type": "object"
+    },
+    "Gap": {
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "title": "Description",
+          "type": "string"
+        },
+        "severity": {
+          "title": "Severity",
+          "type": "string"
+        }
+      },
+      "required": [
+        "severity",
+        "description"
+      ],
+      "title": "Gap",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "bi_calculated_fields_count": {
+      "title": "Bi Calculated Fields Count",
+      "type": "integer"
+    },
+    "bi_platforms": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Bi Platforms",
+      "type": "array"
+    },
+    "business_objective": {
+      "title": "Business Objective",
+      "type": "string"
+    },
+    "completeness_breakdown": {
+      "$ref": "#/$defs/CompletenessBreakdown"
+    },
+    "completeness_score": {
+      "title": "Completeness Score",
+      "type": "number"
+    },
+    "functional_requirements_count": {
+      "title": "Functional Requirements Count",
+      "type": "integer"
+    },
+    "gaps": {
+      "items": {
+        "$ref": "#/$defs/Gap"
+      },
+      "title": "Gaps",
+      "type": "array"
+    },
+    "nonfunctional_requirements_count": {
+      "title": "Nonfunctional Requirements Count",
+      "type": "integer"
+    },
+    "recommendation": {
+      "title": "Recommendation",
+      "type": "string"
+    },
+    "source_systems_count": {
+      "title": "Source Systems Count",
+      "type": "integer"
+    },
+    "source_tables_count": {
+      "title": "Source Tables Count",
+      "type": "integer"
+    },
+    "use_case_name": {
+      "title": "Use Case Name",
+      "type": "string"
+    }
+  },
+  "required": [
+    "use_case_name",
+    "business_objective",
+    "completeness_score",
+    "completeness_breakdown",
+    "bi_platforms",
+    "bi_calculated_fields_count",
+    "gaps",
+    "source_systems_count",
+    "source_tables_count",
+    "functional_requirements_count",
+    "nonfunctional_requirements_count",
+    "recommendation"
+  ],
+  "title": "AssessmentDiscoveryOutput",
+  "type": "object",
+  "x-contract-version": "1.0.0"
+}

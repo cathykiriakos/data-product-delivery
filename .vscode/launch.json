@@ -55,7 +55,7 @@
       "name": "Docker: Run All Tests",
       "type": "debugpy",
       "request": "launch",
-      "program": "${workspaceFolder}/tests/run_all_tests.py",
+      "module": "pytest",
       "args": [],
       "console": "integratedTerminal",
       "justMyCode": false

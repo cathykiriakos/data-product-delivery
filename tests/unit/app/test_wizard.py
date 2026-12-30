@@ -1,0 +1,292 @@
+"""The intake wizard, driven without a browser.
+
+These tests need Streamlit, which the Docker image has and the plain test
+environment does not. CI runs them in the ``app`` job.
+"""
+
+from __future__ import annotations
+
+import re
+from datetime import date
+from pathlib import Path
+
+import pytest
+
+pytest.importorskip("streamlit")
+
+from streamlit.testing.v1 import AppTest  # noqa: E402
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
+APP_FILE = REPO_ROOT / "docker" / "app" / "streamlit_app.py"
+TODAY = date(2026, 12, 14)
+
+
+def _app():
+    from datetime import date
+
+    import streamlit as st
+    import streamlit_app
+
+    from nidata.persistence import InMemoryRepository
+
+    repository = st.session_state.setdefault("repository", InMemoryRepository())
+    streamlit_app.main(repository=repository, today=date(2026, 12, 14))
+
+
+def _start() -> AppTest:
+    at = AppTest.from_function(_app, default_timeout=30)
+    at.run()
+    assert not at.exception, at.exception
+    return at
+
+
+def _click(at: AppTest, label: str) -> AppTest:
+    button = next(b for b in at.button if b.label == label)
+    button.click()
+    at.run()
+    assert not at.exception, at.exception
+    return at
+
+
+def _key(at: AppTest, key: str) -> AppTest:
+    at.button(key=f"w_{key}").click()
+    at.run()
+    assert not at.exception, at.exception
+    return at
+
+
+def _fill(at: AppTest, **values: str) -> None:
+    """Set widgets by key. A pick list or a radio takes the label the screen shows."""
+    for key, value in values.items():
+        widget_key = f"w_{key}"
+        for kind in (at.text_input, at.text_area, at.selectbox, at.radio):
+            matches = [w for w in kind if w.key == widget_key]
+            if matches:
+                matches[0].set_value(value)
+                break
+        else:
+            raise AssertionError(f"no widget with key {widget_key}")
+
+
+def _project(at: AppTest, name: str = "Student retention study") -> AppTest:
+    _fill(at, project_name=name, project_question="Which first-year students return?")
+    return _click(at, "Save and continue")
+
+
+def _people(at: AppTest, **values: str) -> AppTest:
+    _fill(
+        at,
+        **{
+            "requestor_name": "Dana Reyes",
+            "requestor_role": "Faculty PI",
+            "owner_name": "Dana Reyes",
+            "owner_email": "dreyes@example.edu",
+            **values,
+        },
+    )
+    return _click(at, "Save and continue")
+
+
+def _table(at: AppTest) -> AppTest:
+    _fill(
+        at,
+        table_system="registrar",
+        table_name="students",
+        table_columns="student_id, varchar, key\nssn\ncumulative_gpa, decimal(3,2)\nentry_term",
+    )
+    return _click(at, "Add table")
+
+
+def _to_review(at: AppTest) -> AppTest:
+    return _key(at, f"step_{6}")
+
+
+def _text_of(at: AppTest) -> str:
+    parts = [*at.markdown, *at.error, *at.success, *at.info, *at.caption]
+    return "\n".join(str(element.value) for element in parts)
+
+
+def _repository(at: AppTest):
+    return at.session_state["repository"]
+
+
+def _complete(at: AppTest) -> AppTest:
+    _project(at)
+    _people(at)
+    _table(at)
+    _key(at, "data_continue")
+    return at
+
+
+# --- submit -------------------------------------------------------------------------------
+
+
+def test_complete_intake_is_stored_as_a_sandbox_use_case_expiring_in_ninety_days():
+    at = _complete(_start())
+    _fill(at, human_subjects="No", education_records="Yes")
+    _click(at, "Save and continue")
+    _to_review(at)
+    _key(at, "submit")
+
+    [summary] = _repository(at).list_use_cases()
+    stored = _repository(at).load_use_case(summary.use_case_id)
+    assert stored.use_case_name == "Student retention study"
+    assert stored.governance.tier == "sandbox"
+    assert stored.governance.submitted_on == TODAY
+    assert stored.governance.owner.name == "Dana Reyes"
+    assert [c["column_name"] for c in stored.source_columns] == [
+        "student_id",
+        "ssn",
+        "cumulative_gpa",
+        "entry_term",
+    ]
+    assert at.session_state["submission"]["expires_on"] == "2027-03-14"
+    assert "Saved as a Sandbox project" in _text_of(at)
+
+
+def test_submitting_writes_no_file(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("NIDATA_CONFIG", str(REPO_ROOT / "docker" / "config" / "config.yaml"))
+    at = _complete(_start())
+    _to_review(at)
+    _key(at, "submit")
+
+    assert len(_repository(at).list_use_cases()) == 1
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_unsure_about_human_subjects_still_submits_and_points_to_the_irb_office():
+    at = _complete(_start())
+    _to_review(at)
+
+    assert "Say whether this work is human subjects research" in _text_of(at)
+    assert "Nothing below stops you from submitting" in _text_of(at)
+
+    _key(at, "submit")
+    assert len(_repository(at).list_use_cases()) == 1
+    assert "IRB office" in _text_of(at)
+
+
+def test_fellow_without_a_sponsor_cannot_submit_and_sees_the_field_named():
+    at = _start()
+    _project(at)
+    _people(at, requestor_role="Student fellow")
+    _to_review(at)
+
+    text = _text_of(at)
+    assert "Fix these before you submit" in text
+    assert "Requester: a student fellow must name a sponsoring faculty member" in text
+    assert not [b for b in at.button if b.key == "w_submit"]
+    assert _repository(at).list_use_cases() == []
+
+
+def test_review_separates_ethics_and_privacy_from_data_design():
+    at = _complete(_start())
+    _to_review(at)
+
+    headings = [h.value for h in at.subheader]
+    assert headings == ["Ethics and privacy", "Data design"]
+    assert "Needed before this project can move from Sandbox to Managed" in _text_of(at)
+    assert "Worth doing" in _text_of(at)
+
+
+# --- column decisions ---------------------------------------------------------------------------
+
+
+def test_undecided_columns_show_the_protection_the_design_applies():
+    at = _complete(_start())
+    _to_review(at)
+    assert "Record a decision for each restricted column" in _text_of(at)
+    _key(at, "step_3")
+
+    text = _text_of(at)
+    assert "students.ssn" in text
+    assert "For now the design applies: Remove it from the design." in text
+    assert "students.cumulative_gpa" in text
+    assert "Mask: replace with a fixed marker" in text
+
+
+def test_a_recorded_decision_is_saved_on_the_column_and_clears_the_gap():
+    at = _complete(_start())
+    # candidates are listed in column order: student_id, ssn, cumulative_gpa
+    _fill(
+        at,
+        decision_1="Mask: replace with a fixed marker",
+        decision_2="Keep it in clear (needs a name and a reason)",
+    )
+    _fill(at, decision_by_2="Registrar, A. Novak", decision_reason_2="The outcome under study")
+    _click(at, "Save column decisions")
+
+    columns = {c["column_name"]: c for c in at.session_state["draft"]["source_columns"]}
+    assert columns["ssn"]["masking_strategy"] == "REDACT"
+    assert columns["cumulative_gpa"]["masking_strategy"] == "KEEP"
+    assert columns["cumulative_gpa"]["decision_by"] == "Registrar, A. Novak"
+
+    assert "Column decisions saved." in _text_of(at)
+    _to_review(at)
+    assert "Record a decision for each restricted column" not in _text_of(at)
+
+
+# --- drafts -----------------------------------------------------------------------------------
+
+
+def test_saved_draft_reloads_with_every_step_restored():
+    at = _complete(_start())
+    _fill(at, human_subjects="Yes", irb_determination="Exempt", irb_protocol="IRB26-0042")
+    _click(at, "Save and continue")
+    saved = dict(at.session_state["draft"])
+    _key(at, "save_draft")
+    assert "Draft saved." in _text_of(at)
+
+    _key(at, "start_over")
+    assert at.session_state["draft"]["use_case_name"] == ""
+    _key(at, "open_saved")
+
+    draft = at.session_state["draft"]
+    assert draft["use_case_name"] == saved["use_case_name"]
+    assert draft["description"] == saved["description"]
+    assert draft["source_tables"] == saved["source_tables"]
+    assert draft["source_columns"] == saved["source_columns"]
+    assert draft["governance"]["owner"]["email"] == "dreyes@example.edu"
+    assert draft["governance"]["ethics"]["irb_protocol"] == "IRB26-0042"
+    assert draft["governance"]["submitted_on"] is None  # still a draft
+    assert at.text_input(key="w_project_name").value == "Student retention study"
+
+
+def test_a_draft_the_contract_rejects_is_not_saved_and_says_why():
+    at = _start()
+    _key(at, "save_draft")
+
+    assert "The draft was not saved." in _text_of(at)
+    assert _repository(at).list_use_cases() == []
+
+
+# --- units ------------------------------------------------------------------------------------
+
+
+def test_unit_list_is_edited_through_the_repository():
+    at = _start()
+    _key(at, "view_admin")
+    _fill(at, unit_label="Center for Applied AI")
+    _click(at, "Add unit")
+
+    labels = [value.label for value in _repository(at).list_reference("units")]
+    assert labels[-1] == "Center for Applied AI"
+    assert "Lab" in labels  # the configured list was kept, not replaced
+
+    _key(at, "remove_unit_CENTER_FOR_APPLIED_AI")
+    assert "Center for Applied AI" not in [
+        value.label for value in _repository(at).list_reference("units")
+    ]
+
+
+# --- what the screens may not contain -------------------------------------------------------------
+
+
+def test_app_module_has_no_storage_code():
+    source = APP_FILE.read_text(encoding="utf-8")
+
+    assert "psycopg2" not in source
+    assert "pyspark" not in source and "spark.sql" not in source
+    assert not re.search(r"\b(SELECT|INSERT INTO|UPDATE|DELETE FROM|CREATE TABLE)\b", source)
+    assert "json.dump" not in source and "open(" not in source

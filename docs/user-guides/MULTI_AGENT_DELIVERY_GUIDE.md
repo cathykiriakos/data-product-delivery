@@ -231,25 +231,19 @@ python multi_agent_delivery.py \
 ### Option 2: Programmatic API
 
 ```python
-from multi_agent_delivery import MultiAgentDeliveryOrchestrator
+from nidata.pipeline import run_pipeline
 
-# Initialize
-orchestrator = MultiAgentDeliveryOrchestrator(
-    config=config,
+result = run_pipeline(
+    "UC-2026-001",
+    use_case_data,
     platform="databricks",   # or "postgresql", "generic"
     output_dir="output",
-)
-
-# Execute
-results = orchestrator.execute(
-    use_case_id="UC-2026-001",
-    use_case_data=use_case_data,
+    config=config,
     bi_metadata=bi_metadata,   # optional
 )
 
-# Check results
-print(f"Status: {results['status']}")
-print(f"Artifacts: {results['artifacts']}")
+print(f"Status: {result.status}")
+print(f"Artifacts: {result.artifacts}")
 print(f"Feedback: {results['feedback_summary']}")
 ```
 
@@ -357,7 +351,7 @@ The pipeline includes a built-in feedback mechanism that continuously improves a
 ### Querying Misses
 
 ```python
-from feedback_loop import FeedbackLoop
+from nidata.pipeline.feedback import FeedbackLoop
 
 fb = FeedbackLoop(config, platform="databricks")
 fb.load_from_file("UC-2026-001")
@@ -591,13 +585,13 @@ artifact_output:
 | Module | Purpose |
 |--------|---------|
 | `multi_agent_delivery.py` | 7-agent orchestrator, agent implementations, CLI entry point |
-| `artifact_formatter.py` | Converts agent outputs to SQL, Python, and Markdown files |
-| `feedback_loop.py` | Miss Analysis recording, querying, and agent context injection |
+| `nidata/artifacts/formatter.py` | Converts agent outputs to SQL, Python, and Markdown files |
+| `nidata/pipeline/feedback.py` | Miss Analysis recording, querying, and agent context injection |
 | `streamlit_artifact_viewer.py` | Tabbed artifact viewer for Streamlit |
 
 ### Agent Prompt Files
 
-Located in `docker/prompts/` (and mirrored to `databricks/prompts/`):
+Located in `nidata/pipeline/prompts/` (a copy remains in `databricks/prompts/` until U9):
 
 | File | Agent |
 |------|-------|

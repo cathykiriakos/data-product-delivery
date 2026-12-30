@@ -1,10 +1,16 @@
 anthropic>=0.40.0
 streamlit==1.30.0
 pandas==2.1.4
+# pandas 2.1.4 needs NumPy 1.x. Without these two pins pip resolves a pyarrow
+# that requires NumPy 2, and `import streamlit` fails inside the image.
+numpy==1.26.4
+pyarrow==15.0.2
 plotly==5.18.0
 pyspark==3.5.0
 databricks-sdk==0.18.0
-pydantic==2.5.3
+pydantic==2.13.4
+sqlglot==30.40.0
+Jinja2==3.1.6
 python-dotenv==1.0.0
 openpyxl==3.1.2
 reportlab==4.0.7

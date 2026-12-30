@@ -89,8 +89,8 @@ logging:
   output:
     - console
   
-  # Audit retention
-  audit_retention_days: 30  # Short retention in dev
+  # How long run and access logs are kept
+  log_retention_days: 30  # short in dev
 
 # Feature Flags
 features:
