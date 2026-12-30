@@ -106,49 +106,18 @@
       "title": "LineageChain",
       "type": "object"
     },
-    "PiiMasking": {
-      "additionalProperties": false,
-      "properties": {
-        "access_level": {
-          "title": "Access Level",
-          "type": "string"
-        },
-        "column_name": {
-          "title": "Column Name",
-          "type": "string"
-        },
-        "masking_sql": {
-          "title": "Masking Sql",
-          "type": "string"
-        },
-        "pii_type": {
-          "title": "Pii Type",
-          "type": "string"
-        },
-        "strategy": {
-          "title": "Strategy",
-          "type": "string"
-        },
-        "table_name": {
-          "title": "Table Name",
-          "type": "string"
-        },
-        "view_sql": {
-          "title": "View Sql",
-          "type": "string"
-        }
-      },
-      "required": [
-        "column_name",
-        "table_name",
-        "pii_type",
-        "strategy",
-        "masking_sql",
-        "access_level",
-        "view_sql"
+    "MaskStrategy": {
+      "description": "What the generated design does with a flagged column.",
+      "enum": [
+        "HASH",
+        "REDACT",
+        "YEAR_ONLY",
+        "LAST4",
+        "REMOVE",
+        "KEEP"
       ],
-      "title": "PiiMasking",
-      "type": "object"
+      "title": "MaskStrategy",
+      "type": "string"
     },
     "Pipeline": {
       "additionalProperties": false,
@@ -194,48 +163,118 @@
       "title": "Pipeline",
       "type": "object"
     },
-    "PipelineTest": {
+    "SemanticJoin": {
       "additionalProperties": false,
       "properties": {
-        "description": {
-          "title": "Description",
+        "dimension": {
+          "title": "Dimension",
           "type": "string"
         },
-        "name": {
-          "title": "Name",
-          "type": "string"
-        },
-        "sql": {
-          "title": "Sql",
+        "key": {
+          "title": "Key",
           "type": "string"
         }
       },
       "required": [
-        "name",
-        "description",
-        "sql"
+        "dimension",
+        "key"
       ],
-      "title": "PipelineTest",
+      "title": "SemanticJoin",
       "type": "object"
     },
     "SemanticView": {
       "additionalProperties": false,
+      "description": "A view described as data. The artifact layer renders the SQL.",
       "properties": {
-        "view_name": {
-          "title": "View Name",
+        "fact_table": {
+          "title": "Fact Table",
           "type": "string"
         },
-        "view_sql": {
-          "title": "View Sql",
+        "joins": {
+          "items": {
+            "$ref": "#/$defs/SemanticJoin"
+          },
+          "title": "Joins",
+          "type": "array"
+        },
+        "view_name": {
+          "title": "View Name",
           "type": "string"
         }
       },
       "required": [
         "view_name",
-        "view_sql"
+        "fact_table",
+        "joins"
       ],
       "title": "SemanticView",
       "type": "object"
+    },
+    "SensitiveColumn": {
+      "additionalProperties": false,
+      "description": "A flagged column and what the design does with it. No SQL.\n\nWhen ``decided`` is false, ``strategy`` is the fail-closed default: nobody\nchose it.",
+      "properties": {
+        "column_name": {
+          "title": "Column Name",
+          "type": "string"
+        },
+        "decided": {
+          "title": "Decided",
+          "type": "boolean"
+        },
+        "decided_by": {
+          "default": "",
+          "title": "Decided By",
+          "type": "string"
+        },
+        "label": {
+          "title": "Label",
+          "type": "string"
+        },
+        "reason": {
+          "default": "",
+          "title": "Reason",
+          "type": "string"
+        },
+        "sensitivity": {
+          "$ref": "#/$defs/Sensitivity"
+        },
+        "sensitivity_type": {
+          "title": "Sensitivity Type",
+          "type": "string"
+        },
+        "source": {
+          "title": "Source",
+          "type": "string"
+        },
+        "strategy": {
+          "$ref": "#/$defs/MaskStrategy"
+        },
+        "table_name": {
+          "title": "Table Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "column_name",
+        "table_name",
+        "sensitivity_type",
+        "label",
+        "sensitivity",
+        "strategy",
+        "source",
+        "decided"
+      ],
+      "title": "SensitiveColumn",
+      "type": "object"
+    },
+    "Sensitivity": {
+      "enum": [
+        "RESTRICTED",
+        "CONFIDENTIAL"
+      ],
+      "title": "Sensitivity",
+      "type": "string"
     },
     "ValidityMetadata": {
       "additionalProperties": false,
@@ -277,20 +316,6 @@
       "title": "Lineage Chains",
       "type": "array"
     },
-    "pii_masking": {
-      "items": {
-        "$ref": "#/$defs/PiiMasking"
-      },
-      "title": "Pii Masking",
-      "type": "array"
-    },
-    "pipeline_tests": {
-      "items": {
-        "$ref": "#/$defs/PipelineTest"
-      },
-      "title": "Pipeline Tests",
-      "type": "array"
-    },
     "pipelines": {
       "items": {
         "$ref": "#/$defs/Pipeline"
@@ -305,21 +330,27 @@
       "title": "Semantic Views",
       "type": "array"
     },
+    "sensitive_columns": {
+      "items": {
+        "$ref": "#/$defs/SensitiveColumn"
+      },
+      "title": "Sensitive Columns",
+      "type": "array"
+    },
     "validity_metadata": {
       "$ref": "#/$defs/ValidityMetadata"
     }
   },
   "required": [
-    "pii_masking",
+    "sensitive_columns",
     "layer_transforms",
     "pipelines",
     "lineage_chains",
     "semantic_views",
     "accuracy_metadata",
-    "validity_metadata",
-    "pipeline_tests"
+    "validity_metadata"
   ],
   "title": "SeniorDataEngineeringOutput",
   "type": "object",
-  "x-contract-version": "1.0.0"
+  "x-contract-version": "3.0.0"
 }

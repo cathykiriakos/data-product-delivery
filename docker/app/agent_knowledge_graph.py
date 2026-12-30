@@ -44,7 +44,6 @@ class EdgeType(str, Enum):
     DERIVED_FROM = "DERIVED_FROM"
     REFERENCES = "REFERENCES"
     OWNS = "OWNS"
-    APPROVES = "APPROVES"
     DEPENDS_ON = "DEPENDS_ON"
     TRANSFORMS_TO = "TRANSFORMS_TO"
     VALIDATES = "VALIDATES"
@@ -61,10 +60,8 @@ class ConstraintType(str, Enum):
     FK_DOCUMENTED = "FK_DOCUMENTED"
     DQ_RULE_EXISTS = "DQ_RULE_EXISTS"
     OWNER_ASSIGNED = "OWNER_ASSIGNED"
-    APPROVER_ASSIGNED = "APPROVER_ASSIGNED"
     LINEAGE_COMPLETE = "LINEAGE_COMPLETE"
     M2M_MAPPING_VALID = "M2M_MAPPING_VALID"
-    GOVERNANCE_APPROVED = "GOVERNANCE_APPROVED"
 
 
 @dataclass
@@ -528,27 +525,7 @@ class AgentKnowledgeGraph:
             affected_nodes=missing,
             message="All owners assigned" if is_satisfied else f"Missing: {', '.join(missing)}",
             severity="CRITICAL" if not is_satisfied else "INFO",
-            recommendation="Assign both business and technical owners" if not is_satisfied else None
-        )
-
-    def check_approver_constraint(self) -> ConstraintCheckResult:
-        """Check that at least one approver is assigned."""
-        stakeholders = self.get_nodes_by_type(NodeType.STAKEHOLDER)
-
-        approvers = [
-            s for s in stakeholders
-            if s.attributes.get('is_approver', False)
-        ]
-
-        is_satisfied = len(approvers) >= 1
-
-        return ConstraintCheckResult(
-            constraint_type=ConstraintType.APPROVER_ASSIGNED,
-            is_satisfied=is_satisfied,
-            affected_nodes=[s.node_name for s in approvers] if approvers else ["No approvers"],
-            message=f"{'Approver assigned' if is_satisfied else 'No approver assigned'}",
-            severity="CRITICAL" if not is_satisfied else "INFO",
-            recommendation="Assign at least one approver for this use case" if not is_satisfied else None
+            recommendation="Name an owner and a technical contact" if not is_satisfied else None
         )
 
     def check_m2m_mapping_constraint(self) -> ConstraintCheckResult:
@@ -586,7 +563,6 @@ class AgentKnowledgeGraph:
             self.check_fk_constraint(),
             self.check_dq_rules_constraint(),
             self.check_owner_constraint(),
-            self.check_approver_constraint(),
             self.check_m2m_mapping_constraint()
         ]
         return self._constraint_checks
@@ -597,8 +573,7 @@ class AgentKnowledgeGraph:
             ConstraintType.PK_DEFINED,
             ConstraintType.FK_DOCUMENTED,
             ConstraintType.DQ_RULE_EXISTS,
-            ConstraintType.OWNER_ASSIGNED,
-            ConstraintType.APPROVER_ASSIGNED
+            ConstraintType.OWNER_ASSIGNED
         }
         return [
             c for c in self._constraint_checks

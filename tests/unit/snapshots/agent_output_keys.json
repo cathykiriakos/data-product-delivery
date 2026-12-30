@@ -20,9 +20,9 @@
       "networking",
       "nfrs",
       "pattern",
-      "pii_strategy",
       "rbac",
       "security",
+      "sensitive_data_strategy",
       "silver_tables",
       "use_case_name"
     ],
@@ -36,10 +36,9 @@
       "accuracy_metadata",
       "layer_transforms",
       "lineage_chains",
-      "pii_masking",
-      "pipeline_tests",
       "pipelines",
       "semantic_views",
+      "sensitive_columns",
       "validity_metadata"
     ],
     "quality_engineering": [
@@ -47,9 +46,9 @@
       "ddl_validations",
       "dq_rule_count",
       "dq_rules",
-      "pii_columns",
       "recon_test_count",
       "reconciliation_tests",
+      "sensitive_columns",
       "test_coverage_summary",
       "total_tests"
     ],
@@ -61,10 +60,10 @@
       "agent_summary",
       "alignment_breakdown",
       "alignment_score",
-      "audit_findings",
-      "audit_status",
       "executive_summary",
       "path_to_100",
+      "review_findings",
+      "review_status",
       "status"
     ]
   },
@@ -89,9 +88,9 @@
       "networking",
       "nfrs",
       "pattern",
-      "pii_strategy",
       "rbac",
       "security",
+      "sensitive_data_strategy",
       "silver_tables",
       "use_case_name"
     ],
@@ -105,10 +104,9 @@
       "accuracy_metadata",
       "layer_transforms",
       "lineage_chains",
-      "pii_masking",
-      "pipeline_tests",
       "pipelines",
       "semantic_views",
+      "sensitive_columns",
       "validity_metadata"
     ],
     "quality_engineering": [
@@ -116,9 +114,9 @@
       "ddl_validations",
       "dq_rule_count",
       "dq_rules",
-      "pii_columns",
       "recon_test_count",
       "reconciliation_tests",
+      "sensitive_columns",
       "test_coverage_summary",
       "total_tests"
     ],
@@ -130,10 +128,10 @@
       "agent_summary",
       "alignment_breakdown",
       "alignment_score",
-      "audit_findings",
-      "audit_status",
       "executive_summary",
       "path_to_100",
+      "review_findings",
+      "review_status",
       "status"
     ]
   }

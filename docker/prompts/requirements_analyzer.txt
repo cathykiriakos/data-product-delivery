@@ -20,7 +20,7 @@ STEP 1: CONTEXT ANALYSIS
 - Review the use case definition provided
 - Examine existing nodes in the knowledge graph
 - Identify what information is already captured vs. missing
-- Check constraint status (especially OWNER_ASSIGNED, APPROVER_ASSIGNED)
+- Check constraint status (especially OWNER_ASSIGNED)
 
 STEP 2: GAP DETECTION
 - Compare provided information against required fields

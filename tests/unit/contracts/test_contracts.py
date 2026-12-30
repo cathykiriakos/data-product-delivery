@@ -5,16 +5,6 @@ from __future__ import annotations
 import copy
 
 import pytest
-from multi_agent_delivery import (
-    DELIVERY_AGENTS,
-    MultiAgentDeliveryOrchestrator,
-)
-from multi_agent_delivery import (
-    DeliveryContext as LegacyContext,
-)
-from multi_agent_delivery import (
-    DeliveryState as LegacyState,
-)
 from pydantic import ValidationError
 
 from nidata.contracts import (
@@ -25,29 +15,23 @@ from nidata.contracts import (
     RunRecord,
     UseCaseIntake,
 )
+from nidata.pipeline import DELIVERY_AGENTS
+from nidata.pipeline.state import PipelineState
 
 AGENT_NAMES = list(AGENT_CONTRACTS)
 
 
-@pytest.fixture(autouse=True)
-def _offline(monkeypatch, in_tmp_cwd):
-    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
-
-
 def _raw_outputs(use_case: dict) -> dict[str, dict]:
-    orchestrator = MultiAgentDeliveryOrchestrator(
-        config={}, platform="postgresql", output_dir="out"
-    )
-    context = LegacyContext(
+    """Each agent's output exactly as it returns it, before the runner validates it."""
+    state = PipelineState(
         workflow_id="contracts",
         use_case_id=use_case["use_case_id"],
-        state=LegacyState.INITIALIZED,
+        state=DeliveryState.INITIALIZED,
         use_case_data=use_case,
     )
-    for agent_def in DELIVERY_AGENTS:
-        name = agent_def["name"]
-        context.agent_outputs[name] = orchestrator.agents[name].execute(context, {})
-    return context.agent_outputs
+    for spec in DELIVERY_AGENTS:
+        state.agent_outputs[spec.name] = spec.factory().execute(state, {})
+    return state.agent_outputs
 
 
 @pytest.fixture
@@ -61,7 +45,7 @@ def minimal_outputs(minimal_use_case):
 
 
 def test_contract_registry_matches_the_agent_chain():
-    assert AGENT_NAMES == [agent["name"] for agent in DELIVERY_AGENTS]
+    assert AGENT_NAMES == [spec.name for spec in DELIVERY_AGENTS]
 
 
 @pytest.mark.parametrize("agent", AGENT_NAMES)

@@ -13,7 +13,7 @@ Entry point:
 
 Graph data is sourced (in priority order):
   1. Loaded from docker/output/{use_case_id}/graph.json  (preferred — full edges)
-  2. Built from PostgreSQL via DATABASE_URL → build_graph_from_use_case_data()
+  2. Built from the stored intake, through the persistence port
   3. Empty-state UI shown with guidance to run the pipeline
 """
 
@@ -21,7 +21,10 @@ import math
 import os
 from typing import Dict, List, Optional, Tuple
 
+import _bootstrap  # noqa: F401  (makes nidata importable from a checkout)
 import streamlit as st
+
+from nidata.persistence import open_repository, stored_use_case
 
 # ── Optional rendering libraries ─────────────────────────────────────────────
 try:
@@ -132,7 +135,7 @@ def _load_graph(
 
     Strategy:
       1. Load from output/{use_case_id}/graph.json  (richer artifact — preferred)
-      2. Build from PostgreSQL (DATABASE_URL or config.database.url)
+      2. Build from the stored intake, through the persistence port
     """
     if not GRAPH_AVAILABLE:
         return None
@@ -149,60 +152,14 @@ def _load_graph(
                 pass
 
     # ── 2. Fall back to DB build ───────────────────────────────────────────────
-    db_url = (
-        ((config or {}).get("database") or {}).get("url")
-        or os.environ.get("DATABASE_URL", "")
-    )
-    if db_url:
-        data = _fetch_use_case_from_db(use_case_id, db_url)
-        if data:
-            try:
-                return build_graph_from_use_case_data(use_case_id, data)
-            except Exception:
-                pass
+    data = stored_use_case(open_repository(config, os.environ), use_case_id)
+    if data:
+        try:
+            return build_graph_from_use_case_data(use_case_id, data)
+        except Exception:
+            pass
 
     return None
-
-
-def _fetch_use_case_from_db(use_case_id: str, db_url: str) -> Optional[Dict]:
-    try:
-        import psycopg2
-        import psycopg2.extras
-
-        conn = psycopg2.connect(db_url)
-        cur = conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
-
-        cur.execute("SELECT * FROM use_case_master WHERE use_case_id = %s", (use_case_id,))
-        row = cur.fetchone()
-        if not row:
-            cur.close()
-            conn.close()
-            return None
-
-        uc = dict(row)
-        for key, sql in [
-            ("source_systems",             "SELECT * FROM source_systems WHERE use_case_id = %s"),
-            ("source_tables",              "SELECT * FROM source_tables WHERE use_case_id = %s"),
-            ("source_columns",             "SELECT * FROM source_columns WHERE use_case_id = %s"),
-            ("target_tables",              "SELECT * FROM target_tables WHERE use_case_id = %s"),
-            ("target_columns",             "SELECT * FROM target_columns WHERE use_case_id = %s"),
-            ("functional_requirements",    "SELECT * FROM functional_requirements WHERE use_case_id = %s"),
-            ("nonfunctional_requirements", "SELECT * FROM nonfunctional_requirements WHERE use_case_id = %s"),
-            ("data_quality_rules",         "SELECT * FROM data_quality_rules WHERE use_case_id = %s"),
-            ("transformation_rules",       "SELECT * FROM transformation_rules WHERE use_case_id = %s"),
-            ("stakeholders",               "SELECT * FROM stakeholders WHERE use_case_id = %s"),
-        ]:
-            try:
-                cur.execute(sql, (use_case_id,))
-                uc[key] = [dict(r) for r in cur.fetchall()]
-            except Exception:
-                uc[key] = []
-
-        cur.close()
-        conn.close()
-        return uc
-    except Exception:
-        return None
 
 
 # ── Public entry point ────────────────────────────────────────────────────────
