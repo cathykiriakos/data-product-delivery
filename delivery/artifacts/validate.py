@@ -151,4 +151,3 @@ def check_run_record(run_record_json: str) -> Check:
     passed = len(record.input_hash) == 64
     detail = "satisfies the run record contract" if passed else "input_hash is not a SHA-256"
     return Check("run_record_valid", "run_record.json", passed, detail)
-

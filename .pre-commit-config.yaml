@@ -1,0 +1,49 @@
+# Local checks that mirror the first CI job. Install once with:
+#
+#     pip install pre-commit && pre-commit install
+#
+# Generated files are left alone: the demo golden files, the exported contract
+# schemas and the rendered schema files are checked by their own commands.
+exclude: ^(tests/fixtures/|docs/contracts/|docker/docker/schema\.sql|databricks/sql/schema\.sql)
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: trailing-whitespace
+        args: [--markdown-linebreak-ext=md]
+      - id: end-of-file-fixer
+      - id: mixed-line-ending
+        args: [--fix=lf]
+      - id: check-yaml
+      - id: check-json
+      - id: check-toml
+      - id: check-merge-conflict
+      - id: check-added-large-files
+        args: [--maxkb=500]
+      - id: detect-private-key
+
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.7
+    hooks:
+      - id: ruff-check
+        args: [--fix]
+      - id: ruff-check
+        name: ruff (wizard, excluded from the repo-wide lint)
+        files: ^docker/app/streamlit_app\.py$
+        args: [--isolated, --select, "E,F,I,B,UP", --line-length, "100"]
+
+  - repo: local
+    hooks:
+      - id: contracts-current
+        name: exported contract schemas are current
+        entry: python -m delivery.contracts.export --check
+        language: system
+        pass_filenames: false
+        files: ^delivery/contracts/
+      - id: schema-current
+        name: rendered schema files are current
+        entry: python -m delivery.persistence.render --check
+        language: system
+        pass_filenames: false
+        files: ^delivery/persistence/(manifest\.yaml|render\.py|manifest\.py)$

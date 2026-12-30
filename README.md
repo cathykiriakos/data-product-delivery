@@ -42,6 +42,7 @@ The web app is at http://localhost:8501. Set `POSTGRES_PASSWORD` before real use
 
 ```bash
 pip install -r requirements-test.txt
+pip install pre-commit && pre-commit install   # optional: the lint and the generated-file checks before each commit
 python -m pytest
 python -m ruff check .
 python -m delivery.contracts.export --check
@@ -67,6 +68,14 @@ CI runs on Python 3.11. The wizard tests need Streamlit and run in their own CI 
 | `databricks/` | The Databricks target: three notebooks, a Databricks Apps bundle of the wizard and an MCP server, all over the shared package |
 | `docs/adr/` | Decision records |
 | `docs/program-management/` | The university operating model and the ledger of removed banking assumptions |
+
+## Two ways to deliver
+
+The same package runs on two targets. Docker Compose with PostgreSQL is the local and self-hosted path, described above. Databricks with Unity Catalog is the cloud path: three notebooks, a Databricks Apps bundle of the same wizard and an MCP server, all calling `delivery/`. `databricks/README.md` has the steps. Nothing in the pipeline, the governance checks or the artifacts differs between them except the SQL dialect and the storage adapter.
+
+## Project files
+
+`CONTRIBUTING.md` is the short guide to making a change, `SECURITY.md` says what the platform handles and how to report a problem, and `CHANGELOG.md` lists what each stacked branch adds. The repository has no license file yet; that is the owner's decision.
 
 ## What is not here yet
 
