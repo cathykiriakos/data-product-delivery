@@ -433,4 +433,3 @@ def resolve_quarantined(
     repository.save_use_case(intake)
     quarantine_service.sync(repository, intake, today)
     return quarantine_service.find(repository, use_case_id, item_id)
-

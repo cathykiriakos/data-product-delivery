@@ -30,6 +30,8 @@ Stop and ask before a slice that deletes tracked files (U5, U8, U9, U12).
 
 ## Commands
 
+`pre-commit install` runs the lint, the whitespace and syntax checks and the two generated-file `--check` commands before each commit. It is optional; CI runs the same checks.
+
 ```bash
 # Tests and lint, from the repo root. These run in CI on Python 3.11.
 pip install -r requirements-test.txt
@@ -104,7 +106,7 @@ This section is the audited state as of 2026-12-12. Earlier documentation claime
 
 **An omitted restricted column is quarantined.** A restricted column with no recorded decision is left out of the design and the run continues. `delivery/governance/quarantine.py` keeps a record for it with an acknowledge-by and a decide-by date, notices from an escalation tree, an acknowledgement, and a resolution. The `quarantine` section of `policy.yaml` is the contract for the periods, the roles and the tree (`QuarantinePolicy`, ADR 0010). The Quarantine page is the aging view (`OutstandingIssue` rows, CSV download) and takes the acknowledgement, the nudge and the decision. A decision is written to the stored intake, and the first completed run after it is noted on the record. No email is sent: notices are records.
 
-**The demo is generated, not written.** `tests/fixtures/student_retention/` holds four synthetic extracts and `demo.yaml`. `python -m delivery.demo` profiles the extracts, adds the facts in `demo.yaml`, and runs the pipeline. The committed `intake.json` and the three files under `golden/` are what that produces, and `tests/integration/test_demo_regenerates.py` fails when they drift. The `full_use_case` test fixture is this intake. The enrollment extract has a Social Security number column with no decision, so the demo always has one quarantined column. The credit-risk demo corpus under `databricks/volumes/` is still there for U9.
+**The demo is generated, not written.** `tests/fixtures/student_retention/` holds four synthetic extracts and `demo.yaml`. `python -m delivery.demo` profiles the extracts, adds the facts in `demo.yaml`, and runs the pipeline. The committed `intake.json` and the three files under `golden/` are what that produces, and `tests/integration/test_demo_regenerates.py` fails when they drift. The `full_use_case` test fixture is this intake. The enrollment extract has a Social Security number column with no decision, so the demo always has one quarantined column.
 
 **PostgreSQL plumbing works.** `schema_setup.py` applies the platform schema and seeds pick lists. `csv_bulk_loader.py` stores use cases from a folder of CSV files. Both are thin entry scripts over `delivery.persistence`. The unit list is edited on the wizard's Units screen through `delivery/services/reference.py`. Graph persistence in `docker/app/graph_query_layer.py` is still `pass`, and is dealt with in U12.
 
