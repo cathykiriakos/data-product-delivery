@@ -417,3 +417,15 @@ def test_the_shipped_checks_are_compiled_once():
     first = policy._shipped_checks()
 
     assert policy._shipped_checks() is first
+
+
+def test_a_condition_may_compare_an_optional_field_with_null():
+    """An unanswered classification is a state a pack may want to check for."""
+    block = {
+        "kind": "list_nonempty",
+        "path": "governance.agreements",
+        "when": {"path": "governance.classification", "in": [None]},
+        "missing": "Agreements are missing.",
+    }
+
+    build(block).check_contract(UseCaseIntake)  # does not raise

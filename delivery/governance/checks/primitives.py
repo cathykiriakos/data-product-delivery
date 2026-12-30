@@ -78,9 +78,12 @@ class When(BaseModel):
 
     def check_contract(self, model: type[BaseModel]) -> None:
         """The path exists, and each compared value is one the field can hold."""
-        annotation = strip_optional(validate_path(model, self.path))
+        raw = validate_path(model, self.path)
+        annotation = strip_optional(raw)
         if isinstance(annotation, type) and issubclass(annotation, Enum):
             allowed = [member.value for member in annotation]
+            if annotation is not raw:  # the field may be unanswered, so null is a fair comparison
+                allowed.append(None)
             wrong = [value for value in self.comparisons() if value not in allowed]
             if wrong:
                 raise PathError(
