@@ -97,7 +97,12 @@ def ticking_clock():
 
 
 @pytest.fixture(
-    params=["memory", "sqlite", pytest.param("postgres", marks=pytest.mark.postgres)]
+    params=[
+        "memory",
+        "sqlite",
+        pytest.param("postgres", marks=pytest.mark.postgres),
+        pytest.param("databricks", marks=pytest.mark.databricks),
+    ]
 )
 def repository(request):
     clock = ticking_clock()
@@ -105,7 +110,7 @@ def repository(request):
         repo = InMemoryRepository(clock)
     elif request.param == "sqlite":
         repo = SqliteRepository(clock)
-    else:
+    elif request.param == "postgres":
         url = os.environ.get("NIDATA_TEST_DATABASE_URL")
         if not url:
             pytest.skip("NIDATA_TEST_DATABASE_URL is not set")
@@ -113,6 +118,18 @@ def repository(request):
         from nidata.persistence.postgres import PostgresRepository
 
         repo = PostgresRepository(url, clock)
+    else:
+        # Live, against a SQL warehouse. The schema in this catalog is dropped
+        # and recreated, so name a scratch catalog.
+        catalog = os.environ.get("NIDATA_TEST_CATALOG")
+        if not catalog:
+            pytest.skip("NIDATA_TEST_CATALOG is not set")
+        pytest.importorskip("databricks.sql")
+        from nidata.persistence import unity_catalog
+
+        repo = unity_catalog.UnityCatalogRepository.from_env(
+            {**os.environ, unity_catalog.CATALOG_VARIABLE: catalog}, clock
+        )
     repo.apply_schema(recreate=True)
     return repo
 

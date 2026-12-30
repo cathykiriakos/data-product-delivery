@@ -13,7 +13,7 @@ This repository is the refactor of an earlier banking-oriented platform. `CLAUDE
 3. **Sensitive columns.** Column names, and Social Security number shaped values, raise a suggestion. A flagged column with no decision is masked by default. A restricted column with no decision is left out of the design and quarantined: the run continues, a record opens with an acknowledge-by and a decide-by date, and an escalation tree in the policy file says who is told at each step. The Quarantine page lists what is outstanding, how long it has been open and who it waits on.
 4. **Pipeline.** Seven deterministic agents run in order: assessment, architecture, modeling, engineering, quality, analysis and review. Each handoff is a Pydantic contract, published as JSON Schema under `docs/contracts/`. No model call is needed.
 5. **Artifacts.** Every artifact is rendered, checked and only then written. SQL is parsed for the target dialect. A run that fails a check writes the validation report and nothing else.
-6. **Storage.** One persistence port has a PostgreSQL adapter. The schema is rendered from a table manifest. Unity Catalog support is the next slice.
+6. **Storage.** One persistence port has a PostgreSQL adapter and a Unity Catalog adapter. Both schemas are rendered from one table manifest.
 
 ## Try the demo
 
@@ -59,12 +59,12 @@ CI runs on Python 3.11. The wizard tests need Streamlit and run in their own CI 
 | `nidata/artifacts/` | Rendering and validation of SQL, assertions, lineage and documents |
 | `nidata/governance/` | The policy file, the gap check, column sensitivity and quarantine rules |
 | `nidata/profiling/` | The file profiler |
-| `nidata/persistence/` | The storage port, the PostgreSQL adapter and the table manifest |
+| `nidata/persistence/` | The storage port, the PostgreSQL and Unity Catalog adapters, and the table manifest |
 | `nidata/services/` | What the screens and the command line call |
 | `nidata/demo.py` | Builds and runs the demo |
 | `docker/app/` | The Streamlit wizard and viewer, and the command-line entry points |
 | `docker/docker/` | Dockerfiles, Compose file and the rendered schema |
-| `databricks/` | The Databricks target. Not yet moved to the shared package |
+| `databricks/` | The Databricks target: three notebooks, a Databricks Apps bundle of the wizard and an MCP server, all over the shared package |
 | `docs/adr/` | Decision records |
 | `docs/program-management/` | The university operating model and the ledger of removed banking assumptions |
 
@@ -72,7 +72,7 @@ CI runs on Python 3.11. The wizard tests need Streamlit and run in their own CI 
 
 - No login. Names on decisions, acknowledgements and nudges are typed text.
 - No email or chat delivery. Quarantine notices are records, shown on the Quarantine page and downloadable as CSV.
-- The Databricks target still runs its own older code.
+- The Databricks target is verified offline only. No live run against a workspace has been recorded.
 - The older eight-agent modules and the business intelligence connectors under `docker/app/` are not part of the delivery path and are due for removal.
 - The guides under `docs/user-guides/` and `docs/developer-guides/` predate the refactor and describe the earlier system.
 - The governance wording was reviewed by model personas of an IRB administrator and a privacy officer, not by those offices. Have them read it before real use.

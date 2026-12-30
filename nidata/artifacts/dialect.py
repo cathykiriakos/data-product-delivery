@@ -58,6 +58,15 @@ class Target:
     def is_databricks(self) -> bool:
         return self.dialect is Dialect.DATABRICKS
 
+    @property
+    def placeholder(self) -> str:
+        """The parameter marker the dialect's DB-API driver expects.
+
+        The PostgreSQL driver takes ``%s``. The Databricks SQL connector and
+        Spark take positional ``?``. Parameters are always passed as a sequence.
+        """
+        return "?" if self.is_databricks else "%s"
+
     def quote(self, name: str) -> str:
         """An identifier, always quoted, so reserved words and odd names are safe."""
         if self.is_databricks:

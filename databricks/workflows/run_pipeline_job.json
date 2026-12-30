@@ -1,0 +1,23 @@
+{
+  "name": "Delivery pipeline",
+  "description": "Runs the seven-agent delivery pipeline on a stored use case and records the run in Unity Catalog.",
+  "max_concurrent_runs": 1,
+  "parameters": [
+    {"name": "catalog", "default": "nidata_dev"},
+    {"name": "use_case_id", "default": "UC-STU-2026-001"}
+  ],
+  "tasks": [
+    {
+      "task_key": "run_pipeline",
+      "notebook_task": {
+        "notebook_path": "{{WORKSPACE_PATH}}/databricks/notebooks/03_Run_Pipeline",
+        "base_parameters": {
+          "catalog": "{{job.parameters.catalog}}",
+          "use_case_id": "{{job.parameters.use_case_id}}"
+        },
+        "source": "WORKSPACE"
+      }
+    }
+  ],
+  "format": "MULTI_TASK"
+}

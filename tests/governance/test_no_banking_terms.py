@@ -50,8 +50,6 @@ PERMANENT = (
 
 # Paths a later slice removes or rewrites: prefix -> the slice that clears it.
 PENDING = {
-    "databricks/": "U9",
-    "tests/e2e_databricks/": "U9",
     "docker/app/bi_enhanced_agents.py": "U12",  # legacy pipeline
     "docker/app/bi_enhanced_orchestration.py": "U12",
 }

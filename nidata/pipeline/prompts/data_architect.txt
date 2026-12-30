@@ -33,8 +33,8 @@ Produce a structured design with:
 - Silver: Cleansed, validated, schema-enforced, flagged columns masked in views
 - Gold: Dimensional model (Facts + Dimensions), partitioned, optimized for BI
 - Semantic: Denormalized views for direct BI consumption
-- All layers use Delta Lake on Databricks with Change Data Feed enabled
-- Unity Catalog for centralized governance
+- Tables are rendered for the target platform: Delta Lake on Databricks, or PostgreSQL schemas
+- Access control lives in the platform catalog (Unity Catalog or PostgreSQL roles)
 
 ## Quality Standards
 - Every source table must have a Bronze landing zone

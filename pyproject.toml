@@ -22,14 +22,13 @@ norecursedirs = [
     "output",
     "docker/output",
     "docker/artifacts",
-    "databricks/volumes",
+    "databricks/app/bundle",
     "tests/fixtures",
 ]
 markers = [
-    "databricks: requires a live Databricks workspace",
+    "databricks: requires a live Databricks SQL warehouse (NIDATA_TEST_CATALOG and DATABRICKS_*)",
     "postgres: requires the Compose PostgreSQL database",
     "app: requires Streamlit and a PostgreSQL database",
-    "asyncio: asynchronous test (needs pytest-asyncio)",
     "slow: long-running test",
 ]
 addopts = "-ra"
@@ -41,12 +40,10 @@ line-length = 100
 # deleted. Never auto-fix them: several rely on try/except import flags.
 extend-exclude = [
     "docker",
-    "databricks",
+    "databricks/notebooks",  # Databricks source format: spark and dbutils are provided at run time
+    "databricks/app/bundle",
     "output",
     "pitchbook",
-    "tests/e2e_databricks",
-    "tests/run_databricks_e2e.py",
-    "tests/databricks_autorun.py",
 ]
 
 [tool.ruff.lint]

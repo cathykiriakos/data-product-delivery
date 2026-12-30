@@ -231,11 +231,18 @@ def test_entrypoint_does_not_talk_to_the_database_directly(module):
     assert "use_case_master" not in source
 
 
-def test_only_the_postgres_adapter_imports_the_driver():
+@pytest.mark.parametrize(
+    ("driver", "adapter"),
+    [
+        ("psycopg2", "nidata/persistence/postgres.py"),
+        ("databricks import sql", "nidata/persistence/unity_catalog.py"),
+    ],
+)
+def test_only_the_adapter_imports_its_driver(driver, adapter):
     importers = sorted(
         path.relative_to(REPO_ROOT).as_posix()
         for path in (REPO_ROOT / "nidata").rglob("*.py")
-        if "psycopg2" in path.read_text(encoding="utf-8")
+        if driver in path.read_text(encoding="utf-8")
     )
 
-    assert importers == ["nidata/persistence/postgres.py"]
+    assert importers == [adapter]

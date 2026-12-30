@@ -8,12 +8,12 @@ An agentic delivery platform for data products. A user describes a data product 
 
 The repository is being refactored from a banking governance model to a university operating model. The plan is `docs/plans/2026-12-12-0945-refactor-university-delivery-platform-plan.md`. Read its Goal Capsule and the active unit before changing code.
 
-A second plan, `docs/plans/2026-12-30-domain-packs-and-risk-profiles-plan.md`, extends it to other domains (legal, finance) through domain packs and risk profiles, in slices D1 to D7. Cathy accepted its default decisions on 2026-12-30. D1 is done.
+A second plan, `docs/plans/2026-12-30-domain-packs-and-risk-profiles-plan.md`, extends it to other domains (legal, finance) through domain packs and risk profiles, in slices D1 to D7. Cathy accepted its default decisions on 2026-12-30. D1 is done. On the same day she asked for the Databricks target to stay as a second way to deliver, so U9 was done next (ADR 0013).
 
 Two deployment targets share the business logic:
 
 - `docker/`: PostgreSQL, Docker Compose. This is the primary development target.
-- `databricks/`: Unity Catalog (Delta Lake).
+- `databricks/`: Unity Catalog (Delta Lake), through the same package. Three notebooks, a Databricks Apps bundle of the wizard, and an MCP server. See `databricks/README.md`.
 
 Confirm which target is in scope before making changes. SQL syntax and configuration differ between the two (see `SOLUTION_ARCHITECTURE.md`).
 
@@ -50,6 +50,12 @@ python -m pytest tests/governance tests/unit/governance tests/unit/domains
 # Domain pack: education is the default and, after D1, the only pack. Read once per process.
 NIDATA_DOMAIN_PACK=education python -m pytest
 
+# Unity Catalog, live. Names a scratch catalog: its nidata schema is dropped and recreated.
+DATABRICKS_HOST=... DATABRICKS_HTTP_PATH=... DATABRICKS_TOKEN=... NIDATA_TEST_CATALOG=scratch python -m pytest -m databricks
+
+# The Databricks Apps bundle of the wizard, from the repo root
+python databricks/app/build.py
+
 # PostgreSQL integration tests. They drop and recreate the bronze, silver, gold and
 # semantic schemas, so point them at a scratch database. Without the variable they skip.
 NIDATA_TEST_DATABASE_URL=postgresql://user:pass@localhost:5432/scratch python -m pytest -m postgres
@@ -80,7 +86,7 @@ python -m nidata.demo --write     # rewrite them after a deliberate change
 
 There are two platforms, `postgres` and `databricks`. The older names `postgresql`, `standalone` and `generic` are accepted and mean `postgres`. Without `--use-case-file`, the CLI loads the intake from the database when `DATABASE_URL` is set, and records the run.
 
-The pipeline needs only the standard library, PyYAML, Pydantic, sqlglot and Jinja2, so the unit tests run without the full `docker/requirements.txt`. Tests that need Streamlit, pandas, Playwright or a Databricks workspace skip and say why.
+The pipeline needs only the standard library, PyYAML, Pydantic, sqlglot and Jinja2, so the unit tests run without the full `docker/requirements.txt`. Tests that need Streamlit, pandas, Playwright, a PostgreSQL database or a Databricks SQL warehouse skip and say why.
 
 ## What the code does today
 
@@ -112,9 +118,9 @@ This section is the audited state as of 2026-12-12. Earlier documentation claime
 
 **Governance is a policy check, shown on the wizard's review page.** `nidata.governance.evaluate.evaluate(intake, today)` returns a gap report from `nidata/domains/education/policy.yaml` (version 4, or the file named by `NIDATA_POLICY_FILE`). The intake contract carries a typed `governance` block (requestor, responsible person, ethics review, agreements, classification). The review page shows ethics and privacy gaps apart from data design gaps, and blocking apart from advisory. Promotion and expiry are U11. The policy wording was reviewed by model personas, not by an IRB or a privacy office.
 
-**The platform schema comes from one manifest.** `nidata/persistence/manifest.yaml` declares ten tables in the `nidata` schema, and `docker/docker/schema.sql` is rendered from it. `bi_metadata_schema.sql` (24 tables, never applied) and the 44 hand-written Unity Catalog tables under `databricks/sql` are still there. U9 renders the Unity Catalog schema from the same manifest.
+**The platform schema comes from one manifest.** `nidata/persistence/manifest.yaml` declares ten tables in the `nidata` schema, and `docker/docker/schema.sql` is rendered from it. `databricks/sql/schema.sql` is rendered from the same manifest, without a catalog, and the adapter applies the same statements with every name catalog-qualified. `bi_metadata_schema.sql` (24 tables, never applied) is still there for U12.
 
-**The two targets run different pipelines.** The Docker UI runs the seven-agent pipeline. Databricks notebook 05 runs the legacy pipeline by importing modules that exist only under `docker/app`.
+**Both targets run the same pipeline through the same package.** `nidata/persistence/unity_catalog.py` is the Unity Catalog adapter: `SqlRepository` with the Databricks dialect, a catalog, and either the Databricks SQL connector (a SQL warehouse, for the web app, the CLI and the MCP server) or a notebook's `spark` session wrapped as a DB-API connection. `open_repository` picks it when `DEPLOYMENT_MODE=databricks` and `DATABRICKS_HOST`, `DATABRICKS_HTTP_PATH`, `DATABRICKS_TOKEN` and `NIDATA_CATALOG` are set. The three notebooks under `databricks/notebooks/` and the MCP server call services and hold no logic. The Databricks App is `docker/app` beside `nidata`, assembled by `databricks/app/build.py`. The target is verified offline (statements parse in the Databricks dialect, the rendered schema matches, the bundle matches Docker). No live run has been recorded.
 
 ## Architecture rules
 
@@ -131,12 +137,12 @@ This section is the audited state as of 2026-12-12. Earlier documentation claime
 - **Inject the clock and the identifier source.** New code that needs the time or an identifier takes `clock` and `new_id` arguments. Calling `datetime.now()` or `uuid.uuid4()` inside pipeline or artifact code breaks the byte-identical guarantee, and `tests/unit/pipeline/test_determinism.py` will fail.
 - **Contract failures stop the run. Soft checks warn.** Shape belongs in the contract. "Well formed but too thin" belongs in `nidata/pipeline/checks.py`.
 - **The Docker build context is the repo root.** Dockerfile `COPY` paths are relative to the root. Anything the image needs must not be listed in `.dockerignore`. Entry scripts in `docker/app` that import `nidata` import `_bootstrap` first.
-- **Shared code lives in `nidata/`.** `docker/app` and `databricks/app` are entrypoints. Do not add logic to them.
+- **Shared code lives in `nidata/`.** `docker/app`, `databricks/notebooks` and `databricks/mcp_server` are entrypoints. Do not add logic to them. A notebook holds widgets, calls and output; if it needs a loop or a rule, that belongs in the package with a test.
 - **Contracts are strict and versioned.** Every handoff has a model in `nidata/contracts/` that rejects unknown fields. To change an agent's output: change its model, bump `contract_version`, run the export, and commit all three together. No field in an agent output is optional. A sparse intake produces empty lists, not missing keys.
 - **Pydantic is pinned to one exact version** in `docker/requirements.txt` and `requirements-test.txt`. Bump both together and re-run the export, because schema text can change between releases.
 - **One definition per fact.** If the same table, prompt or rule exists in two places, one of them will drift. Prefer deleting the copy to syncing it.
 - **Platform names in one place.** `nidata/platform.py` resolves the platform from `DEPLOYMENT_MODE`, then `PLATFORM_TYPE`, then config. Call `resolve_platform` or `parse_platform`. Never compare platform strings yourself.
-- **Storage only through the port.** UI code, entrypoints and the pipeline call `Repository` methods and write no SQL. `open_repository` is the only place that picks an adapter, and `psycopg2` is imported in exactly one module. A new stored thing needs a table in the manifest, a method on the port, an implementation in `sql.py` and `memory.py`, and a contract test that runs against all of them.
+- **Storage only through the port.** UI code, entrypoints and the pipeline call `Repository` methods and write no SQL. `open_repository` is the only place that picks an adapter, and each driver is imported in exactly one module: `psycopg2` in `postgres.py`, `databricks.sql` in `unity_catalog.py`. A new stored thing needs a table in the manifest, a method on the port, an implementation in `sql.py` and `memory.py`, and a contract test that runs against all of them.
 - **The manifest is the schema.** Edit `nidata/persistence/manifest.yaml`, raise `version`, and run the renderer. Never edit `docker/docker/schema.sql` by hand.
 - **Schema setup never drops or alters.** It creates what is missing. Recreating is the explicit `--recreate` flag. Do not make a start-up path destructive.
 - **The intake is stored as one document.** Do not add a table per intake collection. Add a projected column to `use_case` only when something needs to list or filter by it.
@@ -180,11 +186,13 @@ The operating model and its source frameworks are in `docs/program-management/un
 - Do not edit `sys.path` in a test. The root `conftest.py` puts `docker/app` on the path.
 - Do not open files relative to the working directory, and always pass `encoding="utf-8"`. The suite must pass on Windows and Linux.
 - Do not commit generated output. `output/` is ignored. Committed files named `test_*.py` under an output folder break collection.
-- Legacy modules under `docker/app` and `databricks/app` are excluded from `ruff`. Never auto-fix them: several use `try/except ImportError` flags, and removing an "unused" import changes behavior.
+- Legacy modules under `docker/app` are excluded from `ruff`, and so is `databricks/notebooks`, where `spark` and `dbutils` are provided at run time. Never auto-fix them: several use `try/except ImportError` flags, and removing an "unused" import changes behavior.
 - Do not wrap an import in `try/except ImportError` to set an availability flag in new code. It hides real import errors.
 - Anchor `.gitignore` patterns with a leading slash. An unanchored `use_case_*.json` once hid a contract schema file, which passed every local check and was missing from the commit. After adding files, confirm `git status` shows them.
 - Docker is verified in CI, not on every developer machine. The `docker` job builds both images and runs the pipeline inside one. A change to a Dockerfile, the Compose file or `.dockerignore` is not verified until that job passes.
 - `tests/governance/test_no_banking_terms.py` scans tracked files for banking vocabulary. Its allowlist names the slice that removes each remaining path, and an allowlist entry with no hits left fails the test, so finished cleanup cannot linger. Do not add an entry for new code.
+- Never hard-code a parameter marker in `SqlRepository`. `Target.placeholder` is `%s` for PostgreSQL and `?` for Databricks. The SQLite shim in `tests/unit/persistence/conftest.py` rewrites `%s`, and a test checks the Databricks statements carry as many `?` as parameters.
+- A Databricks notebook cannot be imported or run in CI. Keep each one to widgets, a few calls into the package, and output, so the code it calls is the code the tests cover.
 - Do not import `nidata.governance.evaluate` from `nidata/governance/__init__.py`. The contracts import the sensitivity types from that package, and the cycle breaks imports.
 - Never put a backtick or an apostrophe inside a shell heredoc, and never use an unquoted heredoc. An unquoted one runs anything in backticks as a command: a note mentioning a file path in backticks once tried to execute that file. Write files with the editor tools and put one-off scripts in a scratch folder.
 - A raw statement on a shared test connection must be committed before the code under test runs, or that code's rollback undoes it and the test passes or fails for the wrong reason.

@@ -25,9 +25,11 @@ def open_repository(
 ) -> Repository | None:
     """The repository for the active platform, or None when no database is configured.
 
-    On PostgreSQL the database is named by ``DATABASE_URL``. A caller that gets
-    None runs without storage: the pipeline still works from an intake it is
-    handed, and writes its artifacts to disk.
+    On PostgreSQL the database is named by ``DATABASE_URL``. On Databricks the
+    SQL warehouse is named by ``DATABRICKS_HOST``, ``DATABRICKS_HTTP_PATH`` and
+    ``DATABRICKS_TOKEN``, and the catalog by ``NIDATA_CATALOG``. A caller that
+    gets None runs without storage: the pipeline still works from an intake it
+    is handed, and writes its artifacts to disk.
     """
     env = env or {}
     if resolve_platform(config, env) is Platform.POSTGRES:
@@ -36,7 +38,17 @@ def open_repository(
             from nidata.persistence.postgres import PostgresRepository
 
             return PostgresRepository(database_url)
-    return None  # the Unity Catalog adapter arrives in slice U9
+        return None
+    from nidata.persistence import unity_catalog
+
+    if unity_catalog.configured(env):
+        catalog = env.get(unity_catalog.CATALOG_VARIABLE, "").strip()
+        catalog = catalog or str(((config or {}).get("database") or {}).get("catalog") or "")
+        if catalog:
+            return unity_catalog.UnityCatalogRepository.from_env(
+                {**env, unity_catalog.CATALOG_VARIABLE: catalog}
+            )
+    return None
 
 
 def stored_use_case(repository: Repository | None, use_case_id: str) -> dict[str, Any] | None:

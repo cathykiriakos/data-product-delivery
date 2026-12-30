@@ -1,8 +1,9 @@
 """Load a use case from a folder of CSV files, and optionally store it.
 
 The folder holds ``use_case_master.csv`` and one file per child collection,
-each with a ``use_case_id`` column. This is the format of the seed data under
-``databricks/volumes/app_data/test_data``.
+each with a ``use_case_id`` column. The student retention demo (``python -m
+nidata.demo --store``) is the usual way to seed a database; this loader is for
+use cases exported from another system.
 
     python -m nidata.persistence.seed --dir path/to/csvs            # every use case
     python -m nidata.persistence.seed --dir path/to/csvs --use-case-id UC-1

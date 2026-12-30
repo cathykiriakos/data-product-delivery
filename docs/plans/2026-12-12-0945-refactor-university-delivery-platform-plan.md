@@ -495,6 +495,8 @@ Build order: U1, U2, U3, U4, U5, U6, U7, U14, U8, U9, U10, U11, U12, U13.
 
 ### U9. Unity Catalog adapter and shared package on Databricks
 
+- **As built (2026-12-30, ADR 0013):** the adapter takes either the Databricks SQL connector or a notebook's Spark session; ten notebooks became three; the wizard is deployed as a Databricks App assembled from `docker/app`; no wheel is built, the notebooks import from the Git folder. Live verification is opt-in through `NIDATA_TEST_CATALOG` and has not been run.
+
 - **Goal:** Databricks runs the same package and the same pipeline as Docker.
 - **Requirements:** R7, R8, R22
 - **Dependencies:** U6
