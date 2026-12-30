@@ -15,9 +15,9 @@ It works by flagging and recording. It does not certify, approve or sign anythin
 
 | Concern | Location |
 |---|---|
-| Promotion policy: checks, severity, wording | `nidata/governance/policy.yaml` |
+| Promotion policy: checks, severity, wording | `nidata/domains/education/policy.yaml` |
 | Check implementations and the gap report | `nidata/governance/evaluate.py` |
-| Column sensitivity types and masking strategies | `nidata/governance/classification.py` |
+| Column sensitivity types and masking strategies | `nidata/domains/education/sensitivity.yaml`, loaded and checked by `nidata/governance/classification.py` |
 | Governance facts recorded at intake | `nidata/contracts/governance.py` |
 | Tiers and Sandbox expiry | `nidata/governance/tiers.py` |
 | Operating model and source frameworks | `docs/program-management/university-operating-model.md` |

@@ -16,7 +16,6 @@ import re
 from collections.abc import Callable
 from datetime import date
 from functools import cache
-from importlib import resources
 from pathlib import Path
 from typing import Any
 
@@ -33,6 +32,7 @@ from nidata.contracts.governance import (
     Severity,
 )
 from nidata.contracts.intake import UseCaseIntake
+from nidata.domains import read_pack_yaml
 from nidata.governance.classification import ColumnFlag, MaskStrategy, Sensitivity, flag_column
 from nidata.pipeline.intake_rows import as_bool, columns_of, table_name
 
@@ -50,12 +50,11 @@ _GROUP_MAILBOX = re.compile(
 
 @cache
 def load_policy() -> dict[str, Any]:
-    """The policy: the file named by ``NIDATA_POLICY_FILE``, or the one shipped here."""
+    """The policy: the file in ``NIDATA_POLICY_FILE``, or the active pack's ``policy.yaml``."""
     override = os.environ.get(POLICY_FILE_VARIABLE, "").strip()
     if override:
         return yaml.safe_load(Path(override).read_text(encoding="utf-8"))
-    text = resources.files("nidata.governance").joinpath("policy.yaml").read_text(encoding="utf-8")
-    return yaml.safe_load(text)
+    return read_pack_yaml("policy.yaml")
 
 
 def _intake_dict(intake: UseCaseIntake) -> dict[str, Any]:

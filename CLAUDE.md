@@ -8,6 +8,8 @@ An agentic delivery platform for data products. A user describes a data product 
 
 The repository is being refactored from a banking governance model to a university operating model. The plan is `docs/plans/2026-12-12-0945-refactor-university-delivery-platform-plan.md`. Read its Goal Capsule and the active unit before changing code.
 
+A second plan, `docs/plans/2026-12-30-domain-packs-and-risk-profiles-plan.md`, extends it to other domains (legal, finance) through domain packs and risk profiles, in slices D1 to D7. Cathy accepted its default decisions on 2026-12-30. D1 is done.
+
 Two deployment targets share the business logic:
 
 - `docker/`: PostgreSQL, Docker Compose. This is the primary development target.
@@ -17,7 +19,7 @@ Confirm which target is in scope before making changes. SQL syntax and configura
 
 ## How work is done here: Plan, Work, Review, Compound
 
-Every change belongs to one slice (U1 to U14 in the plan). One slice at a time.
+Every change belongs to one slice (U1 to U14, or D1 to D7 in the domain packs plan). One slice at a time.
 
 1. **Plan.** The slice's unit in the plan names its goal, files and test scenarios.
 2. **Work.** Write tests alongside the code. Keep the Docker build runnable.
@@ -43,7 +45,10 @@ python -m nidata.persistence.render --check
 python -m nidata.persistence.render
 
 # Governance: the banking-term scan and the policy tests
-python -m pytest tests/governance tests/unit/governance
+python -m pytest tests/governance tests/unit/governance tests/unit/domains
+
+# Domain pack: education is the default and, after D1, the only pack. Read once per process.
+NIDATA_DOMAIN_PACK=education python -m pytest
 
 # PostgreSQL integration tests. They drop and recreate the bronze, silver, gold and
 # semantic schemas, so point them at a scratch database. Without the variable they skip.
@@ -101,9 +106,11 @@ This section is the audited state as of 2026-12-12. Earlier documentation claime
 
 **Artifacts are checked before they are written.** `nidata/artifacts/` renders DDL for PostgreSQL or Databricks, data quality assertions, a lineage graph, two Markdown documents, a run record and a validation report. Seven checks run on the rendered text. If one fails, only the validation report is written and the run fails. The PostgreSQL output is applied to a real database in CI. The Databricks output is checked by a parser only.
 
-**Sensitive columns are suggested from names, and an undecided one fails closed.** `nidata/governance/classification.py` holds the types (student identifier, likely education record, health, demographic and so on) and the default treatment for each. A flag is a suggestion, and every spec says so. Until a person records a decision, a flagged column is masked in the generated design, and a government identifier or an owner-marked restricted column is left out of it.
+**Domain facts live in a pack.** `nidata/domains/` finds the active pack (`NIDATA_DOMAIN_PACK`, default `education`) and validates its `pack.yaml`. The education pack holds `pack.yaml` (identity and the disclaimer), `sensitivity.yaml` (the column types) and `policy.yaml` (checks, Sandbox expiry, quarantine contract). Education is the only pack. A `core` pack for other packs to extend is built with the second pack, not before (ADR 0012). The intake contract and the wizard copy are still education-specific until D4 and D5.
 
-**Governance is a policy check, shown on the wizard's review page.** `nidata.governance.evaluate.evaluate(intake, today)` returns a gap report from `nidata/governance/policy.yaml` (version 4, or the file named by `NIDATA_POLICY_FILE`). The intake contract carries a typed `governance` block (requestor, responsible person, ethics review, agreements, classification). The review page shows ethics and privacy gaps apart from data design gaps, and blocking apart from advisory. Promotion and expiry are U11. The policy wording was reviewed by model personas, not by an IRB or a privacy office.
+**Sensitive columns are suggested from names, and an undecided one fails closed.** The types (student identifier, likely education record, health, demographic and so on) and the default treatment for each are in `nidata/domains/education/sensitivity.yaml`. `nidata/governance/classification.py` validates them at import, enforces the floors and holds the matching and decision rules. A flag is a suggestion, and every spec says so. Until a person records a decision, a flagged column is masked in the generated design, and a government identifier or an owner-marked restricted column is left out of it.
+
+**Governance is a policy check, shown on the wizard's review page.** `nidata.governance.evaluate.evaluate(intake, today)` returns a gap report from `nidata/domains/education/policy.yaml` (version 4, or the file named by `NIDATA_POLICY_FILE`). The intake contract carries a typed `governance` block (requestor, responsible person, ethics review, agreements, classification). The review page shows ethics and privacy gaps apart from data design gaps, and blocking apart from advisory. Promotion and expiry are U11. The policy wording was reviewed by model personas, not by an IRB or a privacy office.
 
 **The platform schema comes from one manifest.** `nidata/persistence/manifest.yaml` declares ten tables in the `nidata` schema, and `docker/docker/schema.sql` is rendered from it. `bi_metadata_schema.sql` (24 tables, never applied) and the 44 hand-written Unity Catalog tables under `databricks/sql` are still there. U9 renders the Unity Catalog schema from the same manifest.
 
@@ -115,7 +122,11 @@ This section is the audited state as of 2026-12-12. Earlier documentation claime
 - **Agents describe, the artifact layer renders.** An agent never writes SQL and never names a dialect type. It emits logical types (`nidata/logical_types.py`) and structured descriptions. `nidata/artifacts/dialect.py` is the only place that knows how PostgreSQL and Databricks differ.
 - **Render, check, then write.** Every artifact goes through `write_artifacts`. Do not write a file into a use case folder any other way. A new artifact needs a check in `nidata/artifacts/validate.py` and an entry in `ARTIFACTS`.
 - **Only the run record may differ between runs.** No other artifact carries a timestamp, an identifier or a path.
-- **One definition of sensitivity.** Column types, labels and masking strategies come from `nidata/governance/classification.py`. Match on whole name tokens, never substrings.
+- **One definition of sensitivity.** Column types, labels and masking strategies come from the active pack's `sensitivity.yaml`, loaded once by `nidata/governance/classification.py`. Match on whole name tokens, never substrings.
+- **Domain facts are pack data, and the pack is chosen, not inferred.** A fact that would differ between education, legal and finance (a type, a phrase, a check's wording, a disclaimer) goes in a pack file, not in Python. Whoever installs the platform sets `NIDATA_DOMAIN_PACK`. Never pick a pack from column names or intake answers.
+- **Floors are code, and no pack may loosen them.** `_check_floors` in `classification.py` and `parse_pack` in `nidata/domains/__init__.py` reject a pack that drops `GOVERNMENT_ID`, gives it any strategy but `REMOVE`, makes `KEEP` a default, or has a disclaimer that stops denying a clearance. A new floor is a check there and a test in `tests/unit/domains/`.
+- **`nidata.domains` imports nothing from `nidata.governance` or `nidata.contracts`.** It only finds and reads pack files. The module that uses a file validates it, so the enums stay in one place and the import graph has no cycle.
+- **Test a bad pack by parsing a dictionary.** Use `parse_pack` and `parse_sensitivity_types` on an edited copy of a shipped file. Never write a test pack into `nidata/domains/`.
 - **One loop.** Anything that runs the pipeline calls `iter_pipeline` or `run_pipeline`. Do not copy the loop to get progress updates: render the events. Do not call an agent's `execute` outside the runner except in a test.
 - **Inject the clock and the identifier source.** New code that needs the time or an identifier takes `clock` and `new_id` arguments. Calling `datetime.now()` or `uuid.uuid4()` inside pipeline or artifact code breaks the byte-identical guarantee, and `tests/unit/pipeline/test_determinism.py` will fail.
 - **Contract failures stop the run. Soft checks warn.** Shape belongs in the contract. "Well formed but too thin" belongs in `nidata/pipeline/checks.py`.
@@ -148,7 +159,7 @@ This section is the audited state as of 2026-12-12. Earlier documentation claime
 - A quarantine record closes only when the intake holds a decision with a name and a reason, or the column is gone. Acknowledging it is not deciding it.
 - A sensitivity suggestion can come from a column's values as well as its name (`profiled_type` on the row). The only value pattern is the Social Security number shape. Add another only with a decision record, because each one adds false positives.
 - A default is not a decision. `ColumnFlag.decided` is true only when a person chose. `KEEP`, and `NOT_SENSITIVE` on a restricted type, count only with a name and a reason. A government identifier cannot be hashed or shortened.
-- Governance rules are data. Severity and wording live in `nidata/governance/policy.yaml`. A check needs an entry there and a function of the same name in `nidata/governance/evaluate.py`. To change what blocks promotion, edit the YAML and add a decision record.
+- Governance rules are data. Severity and wording live in `nidata/domains/education/policy.yaml`. A check needs an entry there and a function of the same name in `nidata/governance/evaluate.py`. To change what blocks promotion, edit the YAML and add a decision record.
 - Eight checks block promotion: no named responsible person, the human subjects question unanswered or answered no with nobody named, a missing, pending or contradictory IRB decision, a passed IRB expiration date, a passed agreement end date, the education records question unanswered or answered yes with no basis, a restricted column with no recorded decision, and a de-identification level nobody confirmed. Everything else is advisory.
 - "Unsure" is a valid answer to the human subjects, education records and health source questions. Accept it, raise the gap, and name who to ask.
 - Only an approval with continuing review has an expiration date. Never require one for any other IRB decision. Every recorded IRB decision needs its protocol or determination number.
@@ -156,7 +167,7 @@ This section is the audited state as of 2026-12-12. Earlier documentation claime
 - Where a rule needs to know who made a call (a "no" on human subjects, a basis for using education records, a de-identification level, a column kept in clear), record the name. The platform stores it and checks nothing.
 - Never word a result as a clearance. `ready_for_promotion` is shown as "No blocking gaps recorded". Do not write cleared, shareable, compliant or certified.
 - Masking is not de-identification. Do not let wording imply it.
-- A sensitivity flag is a suggestion from a column name. Never word it as a finding, and never present the absence of a flag as a clearance. Generated documents carry `DISCLAIMER` from `nidata/governance/classification.py`, and a check fails the run if it is missing.
+- A sensitivity flag is a suggestion from a column name. Never word it as a finding, and never present the absence of a flag as a clearance. Generated documents carry `DISCLAIMER` (the active pack's `disclaimer`, exported by `nidata/governance/classification.py`), and a check fails the run if it is missing.
 - The platform records FERPA, IRB and data use agreement facts and routes people to the privacy office or the IRB. It makes no legal determination, and no generated text may read as a clearance.
 - Do not add approver assignment, multi-stage sign-off, admin override, or derivation of regulatory standards from a business domain.
 - Do not introduce banking regulatory vocabulary. Every banking-era item is tracked in `docs/program-management/banking-removal-ledger.md`.
@@ -224,7 +235,7 @@ Four skills under `.claude/skills/` cover the domains of data work. Each has a `
 | `.claude/skills/business-intelligence/` | Business Intelligence | Report tiers and metric definitions |
 | `.claude/skills/machine-learning/` | Machine Learning | Feature definitions and model inputs and outputs |
 
-When two skills overlap, Governance decides what must be recorded and what blocks promotion, and Engineering decides how it is built. Neither one approves the other's work: the checks in `nidata/governance/policy.yaml` and `nidata/artifacts/validate.py` do that.
+When two skills overlap, Governance decides what must be recorded and what blocks promotion, and Engineering decides how it is built. Neither one approves the other's work: the checks in `nidata/domains/education/policy.yaml` and `nidata/artifacts/validate.py` do that.
 
 ### Who decides what
 

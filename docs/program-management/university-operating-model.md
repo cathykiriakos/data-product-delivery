@@ -63,7 +63,7 @@ A restricted column with no recorded decision is left out of every generated des
 | Decide | A named person records a decision and a reason: mask, keep in clear, leave out for good, or not sensitive. Due 14 days after opening. | The person with authority over the column |
 | Applied | The next completed run builds the design with the decision, and the record names that run. | The platform |
 
-The periods, the roles and the escalation steps are in the `quarantine` section of `nidata/governance/policy.yaml`, which is a validated contract (ADR 0010). The periods default to 3 and 14 days. Passing a date does not stop a run, change the tier or remove anything: the column stays out until someone decides. Clearing a decision later opens the record again.
+The periods, the roles and the escalation steps are in the `quarantine` section of `nidata/domains/education/policy.yaml`, which is a validated contract (ADR 0010). The periods default to 3 and 14 days. Passing a date does not stop a run, change the tier or remove anything: the column stays out until someone decides. Clearing a decision later opens the record again.
 
 | Escalation step | When | Who is told |
 |---|---|---|
