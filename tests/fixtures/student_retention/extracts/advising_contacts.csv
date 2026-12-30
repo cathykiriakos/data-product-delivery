@@ -1,0 +1,91 @@
+contact_id;student_id;advisor_netid;contact_date;contact_type;minutes;topic
+A0001;S100536;adv08;2026-06-18;Email;20;
+A0002;S100305;adv04;2026-03-05;Early alert;45;Major change
+A0003;S100466;adv02;2026-07-21;Email;10;Academic difficulty
+A0004;S100557;adv08;2026-04-12;Drop-in;10;Leave request
+A0005;S100550;adv04;2026-03-05;Early alert;20;Academic difficulty
+A0006;S100375;adv03;2026-10-08;Email;20;
+A0007;S100557;adv01;2026-04-11;Early alert;10;Major change
+A0008;S100270;adv06;2026-06-14;Scheduled;15;Financial hold
+A0009;S100438;adv02;2026-06-09;Drop-in;15;Financial hold
+A0010;S100221;adv06;2026-04-02;Drop-in;15;Academic difficulty
+A0011;S100466;adv04;2026-07-26;Email;30;Academic difficulty
+A0012;S100368;adv06;2026-04-27;Early alert;15;Financial hold
+A0013;S100326;adv06;2026-02-23;Email;20;
+A0014;S100368;adv07;2026-06-12;Drop-in;20;Financial hold
+A0015;S100494;adv02;2026-07-23;Early alert;20;Leave request
+A0016;S100557;adv07;2026-03-10;Early alert;10;
+A0017;S100375;adv03;2026-10-19;Email;30;Financial hold
+A0018;S100291;adv03;2026-09-30;Email;30;
+A0019;S100543;adv04;2026-09-21;Drop-in;15;Leave request
+A0020;S100396;adv04;2026-10-21;Early alert;20;Major change
+A0021;S100354;adv05;2026-09-25;Early alert;15;
+A0022;S100354;adv03;2026-05-10;Email;30;Financial hold
+A0023;S100305;adv03;2026-03-04;Early alert;10;Financial hold
+A0024;S100599;adv08;2026-01-17;Scheduled;45;Major change
+A0025;S100389;adv01;2026-07-25;Drop-in;45;Academic difficulty
+A0026;S100473;adv03;2026-03-19;Early alert;45;Leave request
+A0027;S100375;adv04;2026-04-23;Scheduled;30;Academic difficulty
+A0028;S100501;adv01;2026-03-18;Scheduled;30;Course planning
+A0029;S100277;adv06;2026-04-19;Early alert;10;Academic difficulty
+A0030;S100431;adv06;2026-07-19;Email;45;Major change
+A0031;S100494;adv01;2026-01-16;Scheduled;20;Academic difficulty
+A0032;S100466;adv06;2026-01-29;Scheduled;45;Course planning
+A0033;S100389;adv02;2026-09-27;Early alert;15;
+A0034;S100445;adv08;2026-04-11;Email;10;Academic difficulty
+A0035;S100564;adv03;2026-07-25;Scheduled;30;
+A0036;S100529;adv08;2026-10-24;Drop-in;30;Financial hold
+A0037;S100431;adv06;2026-06-25;Drop-in;15;
+A0038;S100326;adv06;2026-04-02;Email;10;
+A0039;S100326;adv01;2026-07-26;Email;45;Major change
+A0040;S100305;adv05;2026-07-19;Email;20;
+A0041;S100417;adv03;2026-10-15;Email;10;Major change
+A0042;S100515;adv02;2026-06-25;Early alert;15;Academic difficulty
+A0043;S100438;adv04;2026-10-16;Scheduled;20;Course planning
+A0044;S100305;adv01;2026-05-18;Drop-in;15;Leave request
+A0045;S100396;adv06;2026-06-23;Drop-in;30;Leave request
+A0046;S100403;adv01;2026-09-15;Drop-in;20;Major change
+A0047;S100214;adv03;2026-05-21;Email;20;Course planning
+A0048;S100249;adv07;2026-07-24;Email;30;Leave request
+A0049;S100564;adv06;2026-08-20;Drop-in;10;Leave request
+A0050;S100277;adv04;2026-01-15;Scheduled;30;Academic difficulty
+A0051;S100291;adv04;2026-01-31;Drop-in;20;Leave request
+A0052;S100382;adv02;2026-02-22;Early alert;10;Financial hold
+A0053;S100249;adv04;2026-03-06;Email;15;
+A0054;S100396;adv03;2026-10-15;Scheduled;30;Academic difficulty
+A0055;S100361;adv03;2026-03-09;Early alert;30;Leave request
+A0056;S100543;adv07;2026-09-16;Drop-in;15;
+A0057;S100536;adv05;2026-06-06;Drop-in;15;Course planning
+A0058;S100242;adv08;2026-04-28;Email;20;
+A0059;S100501;adv01;2026-10-27;Email;20;Course planning
+A0060;S100592;adv05;2026-05-05;Drop-in;10;Major change
+A0061;S100242;adv01;2026-03-27;Email;30;Major change
+A0062;S100347;adv08;2026-06-08;Email;20;Leave request
+A0063;S100543;adv07;2026-01-14;Early alert;15;Leave request
+A0064;S100200;adv06;2026-04-20;Scheduled;10;Major change
+A0065;S100319;adv04;2026-01-22;Early alert;15;Financial hold
+A0066;S100228;adv03;2026-10-09;Scheduled;10;Academic difficulty
+A0067;S100550;adv03;2026-07-21;Scheduled;20;Financial hold
+A0068;S100585;adv08;2026-06-11;Scheduled;15;Course planning
+A0069;S100284;adv05;2026-05-27;Scheduled;30;Academic difficulty
+A0070;S100305;adv06;2026-01-22;Drop-in;20;Financial hold
+A0071;S100354;adv01;2026-08-31;Scheduled;45;Leave request
+A0072;S100410;adv01;2026-09-11;Early alert;45;Academic difficulty
+A0073;S100578;adv03;2026-10-18;Scheduled;20;
+A0074;S100200;adv08;2026-07-27;Scheduled;15;Academic difficulty
+A0075;S100557;adv06;2026-09-22;Scheduled;15;Financial hold
+A0076;S100592;adv01;2026-04-07;Email;45;Academic difficulty
+A0077;S100277;adv02;2026-02-21;Drop-in;10;Course planning
+A0078;S100417;adv02;2026-08-09;Drop-in;15;Leave request
+A0079;S100543;adv03;2026-06-01;Early alert;20;Major change
+A0080;S100466;adv06;2026-08-21;Early alert;20;Leave request
+A0081;S100501;adv06;2026-09-01;Email;15;
+A0082;S100396;adv01;2026-07-02;Email;20;Course planning
+A0083;S100382;adv03;2026-05-01;Early alert;15;Financial hold
+A0084;S100529;adv07;2026-02-26;Email;30;Course planning
+A0085;S100445;adv07;2026-07-16;Early alert;10;Course planning
+A0086;S100417;adv08;2026-06-04;Early alert;20;Course planning
+A0087;S100536;adv03;2026-02-04;Scheduled;10;Major change
+A0088;S100445;adv04;2026-01-12;Drop-in;20;Major change
+A0089;S100298;adv04;2026-10-26;Email;30;Major change
+A0090;S100515;adv06;2026-07-15;Email;45;Academic difficulty

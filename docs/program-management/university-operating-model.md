@@ -52,6 +52,30 @@ IRB determination types are: approved with expiry, approved without continuing r
 
 The check returns a gap report: a ready flag and a list of gaps, each with a severity, the check name and the issue. The shape comes from the pre-flight report in the certification framework.
 
+## Quarantine
+
+A restricted column with no recorded decision is left out of every generated design, and the run continues without it. That covers a column its owner marked restricted and any government identifier, whether the flag came from the column's name or from the shape of its values in an uploaded file. Each such column gets a quarantine record. Decided on 2026-12-16 and recorded in ADR 0009.
+
+| Step | What happens | Who |
+|---|---|---|
+| Opened | The record is created at submission, or at the start of a run that finds a new such column. A notice is addressed to the responsible person. | The platform |
+| Acknowledge | A named person records that they have seen it. Due 3 days after opening. | The responsible person or the backup contact |
+| Decide | A named person records a decision and a reason: mask, keep in clear, leave out for good, or not sensitive. Due 14 days after opening. | The person with authority over the column |
+| Applied | The next completed run builds the design with the decision, and the record names that run. | The platform |
+
+The periods, the roles and the escalation steps are in the `quarantine` section of `delivery/domains/education/policy.yaml`, which is a validated contract (ADR 0010). The periods default to 3 and 14 days. Passing a date does not stop a run, change the tier or remove anything: the column stays out until someone decides. Clearing a decision later opens the record again.
+
+| Escalation step | When | Who is told |
+|---|---|---|
+| Opened | The day the record opens | Responsible person, data engineering |
+| Acknowledgement overdue | The day after the acknowledge-by date | Responsible person, backup contact, data steward |
+| Decision overdue | The day after the decide-by date | All four roles |
+| Decision overdue, one week | Eight days after the decide-by date | All four roles |
+
+The Quarantine page is the aging view. It lists every open record with the day it was first seen, days open, who it waits on, days overdue and who the latest step told, and it downloads as CSV. Anyone can record a nudge with their name, at most once a day per record. The data steward and data engineering contacts in the policy are placeholders.
+
+Notices are records shown on the Quarantine page. No email is sent yet. The application has no authentication, so the names on an acknowledgement and a decision are typed text.
+
 ## Intake fields
 
 Assembled from the vendor intake form, the certification request, the metric request template and the data contract schema in the program management repository. Fields marked (new) exist in none of them.
@@ -62,7 +86,7 @@ Assembled from the vendor intake form, the certification request, the metric req
 - **Ownership:** owner (an individual), technical contact, backup owner.
 - **Footprint:** storage estimate, project end date, fund or grant account (new).
 - **Reproducibility:** code repository, environment specification (new).
-- **Files** (from U14): checksum, supplier, received date, governing agreement (new).
+- **Files**: name, checksum, supplier, received date, governing agreement. Recorded when a file is uploaded and profiled. The file itself is not kept.
 
 ## Framework mapping
 

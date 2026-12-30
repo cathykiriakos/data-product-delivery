@@ -1,9 +1,0 @@
-type_code,type_name,type_category,description,is_active,complexity_weight,avg_duration_days,display_icon
-ETL,ETL Pipeline,ETL,Extract Transform Load data pipeline,true,1.0,14,pipeline
-ANALYTICS,Analytics Dashboard,ANALYTICS,Business intelligence and analytics,true,1.2,21,chart
-MIGRATION,Data Migration,MIGRATION,Data migration between systems,true,1.5,30,database-export
-STREAMING,Real-time Streaming,STREAMING,Real-time data streaming pipeline,true,2.0,28,stream
-INTEGRATION,System Integration,INTEGRATION,Integration with external systems,true,1.3,21,plug
-ML_PIPELINE,ML Pipeline,ANALYTICS,Machine learning model pipeline,true,2.5,35,brain
-DATA_QUALITY,Data Quality,ETL,Data quality monitoring and validation,true,0.8,10,check-circle
-REPORTING,Reporting,ANALYTICS,Automated reporting solution,true,0.9,14,file-text

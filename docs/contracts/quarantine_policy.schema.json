@@ -1,0 +1,159 @@
+{
+  "$defs": {
+    "Contact": {
+      "additionalProperties": false,
+      "properties": {
+        "email": {
+          "default": "",
+          "title": "Email",
+          "type": "string"
+        },
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "Contact",
+      "type": "object"
+    },
+    "EscalationStep": {
+      "additionalProperties": false,
+      "description": "One branch of the tree: when it applies and which roles are told.",
+      "properties": {
+        "days_past": {
+          "default": 0,
+          "description": "Days after the record opened, or after the missed date, before this applies.",
+          "minimum": 0,
+          "title": "Days Past",
+          "type": "integer"
+        },
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "notify": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Notify",
+          "type": "array"
+        },
+        "trigger": {
+          "$ref": "#/$defs/Trigger"
+        }
+      },
+      "required": [
+        "name",
+        "trigger",
+        "notify"
+      ],
+      "title": "EscalationStep",
+      "type": "object"
+    },
+    "IntakeRole": {
+      "description": "A person the project's own intake names.",
+      "enum": [
+        "owner",
+        "backup_owner",
+        "requestor"
+      ],
+      "title": "IntakeRole",
+      "type": "string"
+    },
+    "Role": {
+      "additionalProperties": false,
+      "description": "Who a role is: a person named on each intake, or the same contacts for every project.",
+      "properties": {
+        "contacts": {
+          "items": {
+            "$ref": "#/$defs/Contact"
+          },
+          "title": "Contacts",
+          "type": "array"
+        },
+        "from_intake": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/IntakeRole"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "label": {
+          "minLength": 1,
+          "title": "Label",
+          "type": "string"
+        }
+      },
+      "required": [
+        "label"
+      ],
+      "title": "Role",
+      "type": "object"
+    },
+    "Trigger": {
+      "description": "What a step counts its days from.",
+      "enum": [
+        "OPENED",
+        "ACKNOWLEDGEMENT_OVERDUE",
+        "RESOLUTION_OVERDUE"
+      ],
+      "title": "Trigger",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "acknowledge_within_days": {
+      "default": 3,
+      "minimum": 1,
+      "title": "Acknowledge Within Days",
+      "type": "integer"
+    },
+    "escalation": {
+      "items": {
+        "$ref": "#/$defs/EscalationStep"
+      },
+      "minItems": 1,
+      "title": "Escalation",
+      "type": "array"
+    },
+    "nudge_wait_days": {
+      "default": 1,
+      "description": "The least number of days between two nudges on one record.",
+      "minimum": 0,
+      "title": "Nudge Wait Days",
+      "type": "integer"
+    },
+    "resolve_within_days": {
+      "default": 14,
+      "minimum": 1,
+      "title": "Resolve Within Days",
+      "type": "integer"
+    },
+    "roles": {
+      "additionalProperties": {
+        "$ref": "#/$defs/Role"
+      },
+      "minProperties": 1,
+      "title": "Roles",
+      "type": "object"
+    }
+  },
+  "required": [
+    "roles",
+    "escalation"
+  ],
+  "title": "QuarantinePolicy",
+  "type": "object",
+  "x-contract-version": "1.0.0"
+}

@@ -1,11 +1,10 @@
 """
-NiData Graph Query Layer
+Graph Query Layer
 Helper functions for agents to read/write state to the shared graph fabric.
 
 This module provides:
 - Multi-hop traversal queries for lineage and impact analysis
 - Context retrieval for agent reasoning
-- Graph state persistence to Unity Catalog / PostgreSQL
 - Cross-reference resolution between BI logic and source metadata
 - Long-term memory management for entity relationships
 """
@@ -776,98 +775,6 @@ class GraphQueryLayer:
             recommendations.append("Document impact on business units")
 
         return recommendations
-
-    # -------------------------------------------------------------------------
-    # STATE PERSISTENCE
-    # -------------------------------------------------------------------------
-
-    def persist_to_database(self) -> bool:
-        """
-        Persist the current graph state to the database.
-
-        Returns:
-            True if successful, False otherwise
-        """
-        if not self.db_connection:
-            self.logger.warning("No database connection available for persistence")
-            return False
-
-        try:
-            # Serialize nodes
-            nodes_data = []
-            for node in self.graph.nodes.values():
-                nodes_data.append({
-                    'node_id': node.node_id,
-                    'use_case_id': self.graph.use_case_id,
-                    'node_type': node.node_type.value if hasattr(node.node_type, 'value') else str(node.node_type),
-                    'node_name': node.node_name,
-                    'node_attributes': json.dumps(node.attributes),
-                    'related_nodes': json.dumps([]),
-                    'constraints_satisfied': json.dumps(node.constraints_satisfied),
-                    'constraints_violated': json.dumps(node.constraints_violated),
-                    'completeness_score': node.completeness_score,
-                    'agent_source': node.agent_source,
-                    'created_at': node.created_at,
-                    'updated_at': node.updated_at
-                })
-
-            # Serialize edges
-            edges_data = []
-            for edge in self.graph.edges.values():
-                edges_data.append({
-                    'edge_id': edge.edge_id,
-                    'use_case_id': self.graph.use_case_id,
-                    'source_node_id': edge.source_node_id,
-                    'target_node_id': edge.target_node_id,
-                    'edge_type': edge.edge_type.value if hasattr(edge.edge_type, 'value') else str(edge.edge_type),
-                    'edge_weight': edge.weight,
-                    'edge_attributes': json.dumps(edge.attributes),
-                    'discovered_by': edge.discovered_by,
-                    'created_at': edge.created_at
-                })
-
-            # Write to database
-            self._write_nodes_to_db(nodes_data)
-            self._write_edges_to_db(edges_data)
-
-            self.logger.info(f"Persisted {len(nodes_data)} nodes and {len(edges_data)} edges")
-            return True
-
-        except Exception as e:
-            self.logger.error(f"Failed to persist graph to database: {e}")
-            return False
-
-    def _write_nodes_to_db(self, nodes_data: List[Dict]):
-        """Write nodes to database with upsert."""
-        # Implementation depends on database type (PostgreSQL/Databricks)
-        pass
-
-    def _write_edges_to_db(self, edges_data: List[Dict]):
-        """Write edges to database with upsert."""
-        # Implementation depends on database type
-        pass
-
-    def load_from_database(self, use_case_id: str) -> bool:
-        """
-        Load graph state from database.
-
-        Args:
-            use_case_id: Use case ID to load
-
-        Returns:
-            True if successful, False otherwise
-        """
-        if not self.db_connection:
-            self.logger.warning("No database connection available")
-            return False
-
-        try:
-            # Load would be implemented based on database type
-            self.logger.info(f"Loading graph for use case: {use_case_id}")
-            return True
-        except Exception as e:
-            self.logger.error(f"Failed to load graph from database: {e}")
-            return False
 
     # -------------------------------------------------------------------------
     # BI METADATA INTEGRATION

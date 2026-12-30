@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from nidata.logical_types import is_logical_type, is_numeric, logical_type
-from nidata.pipeline.intake_rows import as_bool, column_spec, column_specs, columns_of
+from delivery.logical_types import is_logical_type, is_numeric, logical_type
+from delivery.pipeline.intake_rows import as_bool, column_spec, column_specs, columns_of
 
 
 @pytest.mark.parametrize(

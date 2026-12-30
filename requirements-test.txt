@@ -6,3 +6,4 @@ ruff>=0.6
 pydantic==2.13.4
 sqlglot==30.40.0
 Jinja2==3.1.6
+openpyxl==3.1.2  # reads the Excel extracts the profiler is tested on

@@ -7,12 +7,12 @@ from pathlib import Path
 
 import pytest
 
-from nidata.contracts import UseCaseIntake
-from nidata.persistence import InMemoryRepository, stored_use_case
-from nidata.pipeline import DELIVERY_AGENTS, cli, run_pipeline
-from nidata.pipeline import runner as runner_module
-from nidata.pipeline.agents import AgentSpec
-from nidata.pipeline.feedback import FeedbackLoop, FileFeedbackStore
+from delivery.contracts import UseCaseIntake
+from delivery.persistence import InMemoryRepository, stored_use_case
+from delivery.pipeline import DELIVERY_AGENTS, cli, run_pipeline
+from delivery.pipeline import runner as runner_module
+from delivery.pipeline.agents import AgentSpec
+from delivery.pipeline.feedback import FeedbackLoop, FileFeedbackStore
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 APP_DIR = REPO_ROOT / "docker" / "app"
@@ -221,7 +221,7 @@ def test_cli_platform_defaults_to_the_environment(monkeypatch):
 
 @pytest.mark.parametrize(
     "module",
-    ["streamlit_artifact_viewer.py", "graph_explorer.py", "demo_runner.py", "schema_setup.py",
+    ["streamlit_artifact_viewer.py", "graph_explorer.py", "schema_setup.py",
      "csv_bulk_loader.py", "multi_agent_delivery.py"],
 )
 def test_entrypoint_does_not_talk_to_the_database_directly(module):
@@ -231,11 +231,18 @@ def test_entrypoint_does_not_talk_to_the_database_directly(module):
     assert "use_case_master" not in source
 
 
-def test_only_the_postgres_adapter_imports_the_driver():
+@pytest.mark.parametrize(
+    ("driver", "adapter"),
+    [
+        ("psycopg2", "delivery/persistence/postgres.py"),
+        ("databricks import sql", "delivery/persistence/unity_catalog.py"),
+    ],
+)
+def test_only_the_adapter_imports_its_driver(driver, adapter):
     importers = sorted(
         path.relative_to(REPO_ROOT).as_posix()
-        for path in (REPO_ROOT / "nidata").rglob("*.py")
-        if "psycopg2" in path.read_text(encoding="utf-8")
+        for path in (REPO_ROOT / "delivery").rglob("*.py")
+        if driver in path.read_text(encoding="utf-8")
     )
 
-    assert importers == ["nidata/persistence/postgres.py"]
+    assert importers == [adapter]

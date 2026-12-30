@@ -1,222 +1,26 @@
-# NiData Configuration
-# Base configuration file - override with environment-specific configs
+# Base configuration. Secrets and connection strings come from the environment
+# (see .env.example), never from this file.
+#
+# Config hierarchy: this file, then environment variables. There is no
+# per-environment override file: the environment names the platform and the
+# database, and everything else here is the same everywhere.
 
-# Platform Configuration
+# The platform. DEPLOYMENT_MODE in the environment wins over this value.
 platform:
-  type: "databricks"  # Options: databricks, standalone
-  version: "2.0"
+  type: postgres   # postgres or databricks
 
-# Unity Catalog / Database Configuration
+# Used on Databricks when DELIVERY_CATALOG is not set, and by the artifact layer
+# to qualify generated table names.
 database:
-  catalog: "nidata"
-  schemas:
-    use_cases: "use_cases"
-    reports: "reports"
-    orchestration: "orchestration"
-  
-  # Volume paths (Databricks)
-  volumes:
-    app_data: "app_data"
-    working_data: "working_data"
-  
-  # Table properties
-  table_properties:
-    enable_cdf: true
-    auto_optimize_write: true
-    auto_compact: true
-    allow_column_defaults: true
+  catalog: delivery_dev
 
-# Application Settings
 application:
-  name: "NiData"
-  page_title: "NiData - Data Ingestion Use Case Capture"
-  page_icon: "🎯"
-  session_timeout: 3600  # seconds (1 hour)
-  auto_save_interval: 30  # seconds
-  
-  # File upload settings
-  file_upload:
-    max_size_mb: 100
-    allowed_types: ['pdf', 'docx', 'xlsx', 'png', 'jpg', 'csv', 'txt']
-  
-  # Pagination
-  pagination:
-    default_page_size: 50
-    max_page_size: 200
-  
-  # Cache
-  cache_ttl: 300  # seconds (5 minutes)
+  name: Data Product Delivery
+  page_title: Data Product Delivery - Intake
 
-# CSV Bulk Loader Settings
-csv_loader:
-  upload_path: "/Volumes/{catalog}/{schema}/app_data/csv_uploads"
-  error_log_path: "/Volumes/{catalog}/{schema}/working_data/csv_load_errors"
-  
-  # Required CSV files (in load order)
-  files:
-    - name: "use_case_master.csv"
-      required: true
-      table: "use_case_master"
-    - name: "functional_requirements.csv"
-      required: false
-      table: "functional_requirements"
-    - name: "nonfunctional_requirements.csv"
-      required: false
-      table: "nonfunctional_requirements"
-    - name: "data_quality_rules.csv"
-      required: false
-      table: "data_quality_rules"
-    - name: "transformation_rules.csv"
-      required: false
-      table: "transformation_rules"
-    - name: "source_systems.csv"
-      required: false
-      table: "source_systems"
-    - name: "source_tables.csv"
-      required: false
-      table: "source_tables"
-    - name: "stakeholders.csv"
-      required: false
-      table: "stakeholders"
-  
-  # Validation settings
-  validation:
-    check_foreign_keys: true
-    check_required_columns: true
-    max_error_rows: 100
-
-# Agent Framework Configuration
-agents:
-  # Model settings
-  model:
-    name: "databricks-meta-llama-3-3-70b-instruct"
-    temperature: 0.3
-    max_tokens: 2000
-    
-  # Cost tracking (per 1M tokens)
-  costs:
-    input_tokens: 0.80
-    output_tokens: 0.80
-  
-  # Retry configuration
-  retry:
-    max_attempts: 3
-    multiplier: 1
-    min_wait: 2
-    max_wait: 10
-  
-  # Logging
-  logging:
-    enabled: true
-    log_to_unity_catalog: true
-  
-  # Individual agents (BI-enhanced pipeline - legacy)
-  agent_types:
-    - name: "requirements_analyzer"
-      enabled: true
-      system_prompt_template: "agent_prompts/requirements_analyzer.txt"
-    - name: "architecture_designer"
-      enabled: true
-      system_prompt_template: "agent_prompts/architecture_designer.txt"
-    - name: "code_generator"
-      enabled: true
-      system_prompt_template: "agent_prompts/code_generator.txt"
-    - name: "test_case_generator"
-      enabled: true
-      system_prompt_template: "agent_prompts/test_case_generator.txt"
-    - name: "documentation_generator"
-      enabled: true
-      system_prompt_template: "agent_prompts/documentation_generator.txt"
-    - name: "quality_validator"
-      enabled: true
-      system_prompt_template: "agent_prompts/quality_validator.txt"
-    - name: "lineage_mapper"
-      enabled: true
-      system_prompt_template: "agent_prompts/lineage_mapper.txt"
-    - name: "impact_analyzer"
-      enabled: true
-      system_prompt_template: "agent_prompts/impact_analyzer.txt"
-
-  # Multi-Agent Delivery Pipeline (7-agent sequential chain)
-  delivery_agents:
-    - name: "assessment_discovery"
-      enabled: true
-      display_name: "Assessment & Discovery Agent"
-      system_prompt_template: "prompts/assessment_discovery.txt"
-    - name: "data_architect"
-      enabled: true
-      display_name: "Data Architect Agent"
-      system_prompt_template: "prompts/data_architect.txt"
-    - name: "data_modeling"
-      enabled: true
-      display_name: "Data Modeling Agent"
-      system_prompt_template: "prompts/data_modeling.txt"
-    - name: "senior_data_engineering"
-      enabled: true
-      display_name: "Senior Data Engineering Agent"
-      system_prompt_template: "prompts/senior_data_engineering.txt"
-    - name: "quality_engineering"
-      enabled: true
-      display_name: "Quality Engineering Agent"
-      system_prompt_template: "prompts/quality_engineering.txt"
-    - name: "bsa"
-      enabled: true
-      display_name: "BSA Agent"
-      system_prompt_template: "prompts/bsa_agent.txt"
-    - name: "review_summary"
-      enabled: true
-      display_name: "Review & Summary Agent"
-      system_prompt_template: "prompts/review_summary.txt"
-
-  # Artifact output settings
-  artifact_output:
-    base_dir: "output"
-    formats:
-      ddl: "sql"
-      tests: "py"
-      summaries: "md"
-      lineage: "json"
-      sdlc: "md"
-
-# Tableau Integration Settings
-tableau:
-  # Connection method (rest_api, postgres, hybrid)
-  connection_method: "rest_api"
-  
-  # REST API settings
-  rest_api:
-    server_url: null  # Set in environment config
-    api_version: "3.19"
-    site_id: null  # Set in environment config
-    rate_limit_per_hour: 100
-  
-  # PostgreSQL settings (fallback/bulk load)
-  postgres:
-    host: null  # Set in environment config
-    port: 5432
-    database: "workgroup"
-    read_only: true
-  
-  # Metadata extraction settings
-  extraction:
-    batch_size: 100
-    extract_workbooks: true
-    extract_datasources: true
-    extract_calculated_fields: true
-    extract_usage_stats: true
-    extract_permissions: false
-  
-  # Refresh schedule
-  refresh:
-    schedule: "daily"  # Options: hourly, daily, weekly
-    time: "02:00"  # 2 AM
-  
-  # Data mapping
-  mapping:
-    report_type_code: "TABLEAU"
-    default_unit: "Institutional Research"
-
-# Reference Data
+# Pick lists the wizard offers. Schema setup seeds each list that is empty in
+# the database from here; after that the database copy is edited on the Units
+# screen and this file is not read again for that list.
 reference_data:
   # Units a use case can belong to. Edit this list for your institution.
   units:
@@ -240,7 +44,7 @@ reference_data:
     - Streaming
     - CDC
     - Other
-  
+
   authentication_methods:
     - Username/Password
     - Service Principal
@@ -248,19 +52,19 @@ reference_data:
     - Token-based
     - OAuth
     - None
-  
+
   data_quality_severity:
     - CRITICAL
     - ERROR
     - WARNING
     - INFO
-  
+
   data_quality_actions:
     - FAIL
     - WARN
     - LOG
     - QUARANTINE
-  
+
   scd_types:
     - Type 0 - No Changes
     - Type 1 - Overwrite
@@ -268,7 +72,7 @@ reference_data:
     - Type 3 - Add New Column
     - Type 4 - History Table
     - Type 6 - Hybrid
-  
+
   stakeholder_roles:
     - Owner (PI or unit head)
     - Technical Contact
@@ -286,53 +90,3 @@ reference_data:
     - institutional_researcher
     - administrative_unit
     - student_fellow
-
-# Validation Rules
-validation:
-  min_use_case_name_length: 10
-  min_description_length: 50
-  min_justification_length: 50
-
-# Notifications (Teams webhook)
-notifications:
-  enabled: false
-  webhook_url: null  # Set in environment config
-  events:
-    - use_case_created
-    - use_case_promoted
-    - agent_completed
-    - agent_failed
-
-# Security
-security:
-  # Authentication method
-  auth_method: "oidc"  # Options: oidc, basic, token
-  
-  # Secrets (reference to secret scope)
-  secrets_scope: "nidata-secrets"
-  secret_keys:
-    tableau_api_token: "tableau-api-token"
-    tableau_username: "tableau-username"
-    tableau_password: "tableau-password"
-    postgres_password: "postgres-password"
-    teams_webhook: "teams-webhook-url"
-
-# Logging & Monitoring
-logging:
-  level: "INFO"  # DEBUG, INFO, WARNING, ERROR
-  format: "json"  # json, text
-  output:
-    - console
-    - unity_catalog
-  
-  # How long run and access logs are kept
-  log_retention_days: 365
-
-# Feature Flags
-features:
-  enable_streamlit_app: true
-  enable_csv_upload: true
-  enable_agent_framework: true
-  enable_tableau_integration: false
-  enable_auto_lineage: false
-  enable_impact_analysis: false

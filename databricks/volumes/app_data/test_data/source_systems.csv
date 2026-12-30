@@ -1,5 +1,0 @@
-system_id,system_name,system_type,system_vendor,system_version,connection_type,host_name,port,database_name,schema_name,is_active,supports_cdc,data_owner,technical_contact,description
-SRC-TABLEAU-001,Tableau Metadata Repository,DATABASE,Tableau,2023.3,JDBC,tableau-server.company.com,8060,workgroup,public,true,false,BI Team,tableau-admin@company.com,Tableau Server metadata repository for workbook and datasource lineage
-SRC-SPGLOBAL-001,S&P Global Xpressfeed,DATABASE,Microsoft,SQL Server 2019,JDBC,spglobal-feed.company.com,1433,sp_market_intelligence,xpressfeed,true,true,Market Data Team,spglobal-support@company.com,S&P Global market intelligence and credit ratings feed
-SRC-LEGACY-001,Legacy Trade System,DATABASE,Microsoft,SQL Server 2016,JDBC,legacy-trades.internal.company.com,1433,trade_capture,dbo,true,false,Trading Ops,legacy-support@company.com,Legacy trade capture system with known data quality issues
-SRC-POWERBI-001,Power BI Legacy Reports,BI_PLATFORM,Microsoft,Power BI Premium,XMLA,powerbi.company.com,443,,Credit Risk Legacy,true,false,Credit Risk BI,powerbi-admin@company.com,Power BI workspace containing legacy credit risk dashboards

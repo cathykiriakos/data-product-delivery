@@ -6,8 +6,8 @@ from datetime import date
 
 import pytest
 
-from nidata.contracts import UseCaseIntake
-from nidata.persistence import (
+from delivery.contracts import QuarantineItem, UseCaseIntake
+from delivery.persistence import (
     ReferenceValue,
     Repository,
     RunSnapshot,
@@ -257,6 +257,72 @@ def test_saving_feedback_again_replaces_the_record(repository):
     repository.save_feedback(resolved)
 
     assert repository.load_feedback("UC-STU-001") == [resolved]
+
+
+# --- quarantine ------------------------------------------------------------------------
+
+
+def _quarantined(column: str, use_case_id: str = "UC-STU-001", **changes) -> QuarantineItem:
+    values = {
+        "item_id": f"{use_case_id}:students.{column}",
+        "use_case_id": use_case_id,
+        "table_name": "students",
+        "column_name": column,
+        "sensitivity_type": "GOVERNMENT_ID",
+        "reason": "A government identifier with no recorded decision.",
+        "opened_on": date(2026, 12, 16),
+        "acknowledge_by": date(2026, 12, 19),
+        "resolve_by": date(2026, 12, 30),
+        "notices": [
+            {
+                "kind": "OPENED",
+                "sent_on": date(2026, 12, 16),
+                "recipients": ["Dr. Imani Okafor <iokafor@example.edu>"],
+                "message": "students.ssn is restricted and has no recorded decision.",
+            }
+        ],
+    }
+    return QuarantineItem.model_validate({**values, **changes})
+
+
+def test_saved_quarantine_records_load_back_equal_earliest_decision_date_first(repository):
+    later = _quarantined("ssn")
+    sooner = _quarantined("passport_number", resolve_by=date(2026, 12, 21))
+    elsewhere = _quarantined("ssn", use_case_id="UC-OTHER")
+
+    repository.save_quarantine([later, sooner, elsewhere])
+
+    assert repository.list_quarantine("UC-STU-001") == [sooner, later]
+    assert repository.list_quarantine() == [sooner, elsewhere, later]
+    assert repository.list_quarantine("UC-NONE") == []
+
+
+def test_saving_a_quarantine_record_again_replaces_it(repository):
+    item = _quarantined("ssn")
+    repository.save_quarantine([item])
+    seen = QuarantineItem.model_validate(
+        {
+            **item.model_dump(),
+            "status": "ACKNOWLEDGED",
+            "acknowledged_by": "Lee Park",
+            "acknowledged_on": date(2026, 12, 17),
+        }
+    )
+
+    repository.save_quarantine([seen])
+
+    assert repository.list_quarantine("UC-STU-001") == [seen]
+
+
+def test_deleting_a_use_case_removes_its_quarantine_records(repository, student_use_case):
+    repository.save_use_case(_intake(student_use_case))
+    use_case_id = student_use_case["use_case_id"]
+    kept = _quarantined("ssn", use_case_id="UC-OTHER")
+    repository.save_quarantine([_quarantined("ssn", use_case_id=use_case_id), kept])
+
+    repository.delete_use_case(use_case_id)
+
+    assert repository.list_quarantine() == [kept]
 
 
 # --- reference lists -------------------------------------------------------------------

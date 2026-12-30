@@ -1,0 +1,61 @@
+Student ID,SSN,Entry Term,Program Code,Class Level,Enrollment Status,Credits Attempted,First Generation,Residency
+S100200,000-00-1000,2024FA,PSYC,Sophomore,Enrolled,12,N,Out of state
+S100207,000-00-1001,2024FA,MATH,First year,Leave of absence,12,Y,Out of state
+S100214,000-00-1002,2025FA,CSCI,Junior,Enrolled,18,Y,International
+S100221,000-00-1003,2024FA,CSCI,Sophomore,Enrolled,14,Y,In state
+S100228,000-00-1004,2025FA,PSYC,Junior,Leave of absence,12,Y,In state
+S100235,000-00-1005,2024FA,CSCI,Junior,Enrolled,18,Y,International
+S100242,000-00-1006,2025FA,CSCI,First year,Enrolled,18,N,International
+S100249,000-00-1007,2025FA,MATH,Junior,Enrolled,16,N,Out of state
+S100256,000-00-1008,2024FA,CSCI,First year,Enrolled,15,N,International
+S100263,000-00-1009,2025FA,MATH,Sophomore,Enrolled,14,Y,In state
+S100270,000-00-1010,2025FA,HIST,Junior,Enrolled,12,N,In state
+S100277,000-00-1011,2024FA,PSYC,First year,Enrolled,14,Y,In state
+S100284,000-00-1012,2025FA,CSCI,Sophomore,Enrolled,14,Y,International
+S100291,000-00-1013,2025FA,HIST,Junior,Enrolled,16,N,Out of state
+S100298,000-00-1014,2025FA,HIST,Sophomore,Enrolled,18,Y,Out of state
+S100305,000-00-1015,2024FA,HIST,First year,Enrolled,18,N,In state
+S100312,000-00-1016,2024FA,MATH,Sophomore,Withdrawn,12,Y,Out of state
+S100319,000-00-1017,2025FA,PSYC,Junior,Enrolled,18,N,Out of state
+S100326,000-00-1018,2025FA,MATH,Junior,Enrolled,14,Y,Out of state
+S100333,000-00-1019,2025FA,MATH,First year,Enrolled,16,Y,International
+S100340,000-00-1020,2025FA,HIST,Sophomore,Enrolled,16,N,In state
+S100347,000-00-1021,2024FA,PSYC,First year,Enrolled,12,N,International
+S100354,000-00-1022,2024FA,PSYC,Junior,Enrolled,16,Y,In state
+S100361,000-00-1023,2024FA,CSCI,Sophomore,Enrolled,18,Y,In state
+S100368,000-00-1024,2024FA,ECON,Sophomore,Enrolled,18,Y,Out of state
+S100375,000-00-1025,2024FA,CSCI,Sophomore,Enrolled,16,Y,Out of state
+S100382,000-00-1026,2025FA,CSCI,First year,Enrolled,15,N,Out of state
+S100389,000-00-1027,2024FA,ECON,Junior,Withdrawn,15,Y,In state
+S100396,000-00-1028,2024FA,HIST,Junior,Enrolled,15,Y,Out of state
+S100403,000-00-1029,2025FA,PSYC,Junior,Enrolled,15,N,In state
+S100410,000-00-1030,2024FA,PSYC,First year,Enrolled,18,N,In state
+S100417,000-00-1031,2025FA,ECON,Sophomore,Enrolled,18,N,In state
+S100424,000-00-1032,2025FA,ECON,Sophomore,Enrolled,12,Y,In state
+S100431,000-00-1033,2024FA,MATH,First year,Enrolled,18,N,International
+S100438,000-00-1034,2025FA,PSYC,First year,Enrolled,14,N,In state
+S100445,000-00-1035,2025FA,PSYC,Sophomore,Enrolled,16,Y,International
+S100452,000-00-1036,2024FA,HIST,Junior,Enrolled,16,N,In state
+S100459,000-00-1037,2025FA,CSCI,First year,Leave of absence,18,Y,Out of state
+S100466,000-00-1038,2024FA,HIST,Sophomore,Enrolled,14,Y,Out of state
+S100473,000-00-1039,2025FA,CSCI,First year,Enrolled,18,Y,International
+S100480,000-00-1040,2024FA,BIOL,Junior,Enrolled,16,N,International
+S100487,000-00-1041,2025FA,HIST,Junior,Enrolled,15,N,In state
+S100494,000-00-1042,2025FA,MATH,First year,Withdrawn,15,Y,International
+S100501,000-00-1043,2025FA,BIOL,First year,Enrolled,12,Y,Out of state
+S100508,000-00-1044,2024FA,ECON,First year,Enrolled,16,Y,Out of state
+S100515,000-00-1045,2025FA,ECON,Sophomore,Withdrawn,16,N,In state
+S100522,000-00-1046,2025FA,MATH,Junior,Enrolled,14,N,Out of state
+S100529,000-00-1047,2024FA,PSYC,Sophomore,Enrolled,15,N,In state
+S100536,000-00-1048,2024FA,MATH,Sophomore,Enrolled,16,N,International
+S100543,000-00-1049,2024FA,CSCI,Junior,Enrolled,12,N,Out of state
+S100550,000-00-1050,2025FA,BIOL,Junior,Enrolled,14,Y,International
+S100557,000-00-1051,2024FA,MATH,Junior,Enrolled,12,N,International
+S100564,000-00-1052,2024FA,ECON,Sophomore,Enrolled,14,N,Out of state
+S100571,000-00-1053,2024FA,CSCI,First year,Enrolled,15,Y,In state
+S100578,000-00-1054,2024FA,CSCI,Junior,Enrolled,14,Y,In state
+S100585,000-00-1055,2024FA,PSYC,Junior,Enrolled,12,Y,In state
+S100592,000-00-1056,2025FA,PSYC,Sophomore,Leave of absence,15,Y,In state
+S100599,000-00-1057,2025FA,PSYC,First year,Enrolled,18,Y,Out of state
+S100606,000-00-1058,2025FA,PSYC,First year,Enrolled,18,Y,In state
+S100613,000-00-1059,2025FA,HIST,Junior,Withdrawn,14,Y,International

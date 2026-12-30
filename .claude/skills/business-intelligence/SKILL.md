@@ -15,8 +15,8 @@ Reporting at a university is decentralized. Institutional research, administrati
 
 | Concern | Location |
 |---|---|
-| Semantic views a report should read | Rendered into `sql/ddl_complete.sql` by `nidata/artifacts/ddl.py` |
-| Classification and sensitivity flags a report inherits | `nidata/governance/classification.py`, the use case's intake |
+| Semantic views a report should read | Rendered into `sql/ddl_complete.sql` by `delivery/artifacts/ddl.py` |
+| Classification and sensitivity flags a report inherits | `delivery/governance/classification.py`, the use case's intake |
 | Tableau and Power BI parsers and connectors | `docker/app/bi_parser_utility.py`, `docker/app/bi_database_connectors.py` (not part of the delivery pipeline today) |
 
 ## Trigger Conditions

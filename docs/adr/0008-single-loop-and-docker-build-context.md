@@ -8,19 +8,19 @@
 
 There were three copies of the delivery loop: `MultiAgentDeliveryOrchestrator.execute`, an inline copy in the Streamlit viewer, and one in the demo runner. The viewer's copy, the one users ran, skipped output validation and feedback recording. Each copy reached into the orchestrator's private methods. One optional Claude call per agent merged model output into the result as `{**deterministic, **enriched}` with no schema check.
 
-The contracts from U2 existed but nothing enforced them. The shared `nidata` package sat at the repo root, outside the Docker build context (`docker/`), so the images could not import it.
+The contracts from U2 existed but nothing enforced them. The shared `delivery` package sat at the repo root, outside the Docker build context (`docker/`), so the images could not import it.
 
 ## Decisions
 
-1. **One loop, in `nidata/pipeline/runner.py`.** `iter_pipeline` yields progress events and `run_pipeline` drains it. The viewer, the CLI and the demo runner render the same event stream. None of them holds loop logic.
+1. **One loop, in `delivery/pipeline/runner.py`.** `iter_pipeline` yields progress events and `run_pipeline` drains it. The viewer, the CLI and the demo runner render the same event stream. None of them holds loop logic.
 2. **Every agent output is validated against its contract before the next agent sees it.** A contract failure stops the run. The error names the agent and each failing field, for example `data_modeling output failed its contract at facts: Field required`. It is also written to the feedback log.
-3. **Soft checks stay separate from contracts.** `nidata/pipeline/checks.py` covers output that is well formed but too thin, such as no epics. A failed soft check is a warning and a feedback record. It does not stop the run.
+3. **Soft checks stay separate from contracts.** `delivery/pipeline/checks.py` covers output that is well formed but too thin, such as no epics. A failed soft check is a warning and a feedback record. It does not stop the run.
 4. **The unvalidated Claude call is removed.** The pipeline makes no model call. U10 brings enrichment back behind contracts, with a quarantine path.
 5. **The clock and the identifier source are injected** into the runner, the feedback loop and the artifact formatter. Two runs with the same inputs produce equal results and byte-identical artifacts. Requirement R3 is met for the current artifacts ahead of U4.
-6. **The agents moved into `nidata/pipeline/agents/` unchanged in behavior**, one module each. The characterization snapshot from U1 did not change. The seven prompts moved to `nidata/pipeline/prompts/` and load as package data.
-7. **The Docker build context is the repo root.** Both Dockerfiles copy `nidata/` to `/app/nidata`, which `PYTHONPATH=/app` already covers. A root `.dockerignore` keeps tests, docs, output and media out of the context.
+6. **The agents moved into `delivery/pipeline/agents/` unchanged in behavior**, one module each. The characterization snapshot from U1 did not change. The seven prompts moved to `delivery/pipeline/prompts/` and load as package data.
+7. **The Docker build context is the repo root.** Both Dockerfiles copy `delivery/` to `/app/delivery`, which `PYTHONPATH=/app` already covers. A root `.dockerignore` keeps tests, docs, output and media out of the context.
 8. **CI builds both images** and runs the pipeline inside the Streamlit image. Developer machines do not all have Docker, so CI is where the build is proven on every push.
-9. **`docker/app/_bootstrap.py`** makes `nidata` importable when an entrypoint script is run from a checkout that has not installed the package. It does nothing inside the image.
+9. **`docker/app/_bootstrap.py`** makes `delivery` importable when an entrypoint script is run from a checkout that has not installed the package. It does nothing inside the image.
 
 ## Behavior changes
 

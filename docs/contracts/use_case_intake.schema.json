@@ -476,6 +476,81 @@
       "title": "RequestorRole",
       "type": "string"
     },
+    "SourceFile": {
+      "additionalProperties": false,
+      "description": "Where an uploaded extract came from. The checksum identifies the file.",
+      "properties": {
+        "agreement_reference": {
+          "default": "",
+          "title": "Agreement Reference",
+          "type": "string"
+        },
+        "file_name": {
+          "minLength": 1,
+          "title": "File Name",
+          "type": "string"
+        },
+        "format": {
+          "title": "Format",
+          "type": "string"
+        },
+        "profiled_on": {
+          "format": "date",
+          "title": "Profiled On",
+          "type": "string"
+        },
+        "received_on": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Received On"
+        },
+        "row_count": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Row Count",
+          "type": "integer"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "size_bytes": {
+          "minimum": 0,
+          "title": "Size Bytes",
+          "type": "integer"
+        },
+        "supplier": {
+          "default": "",
+          "title": "Supplier",
+          "type": "string"
+        },
+        "tables": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Tables",
+          "type": "array"
+        }
+      },
+      "required": [
+        "file_name",
+        "sha256",
+        "size_bytes",
+        "format",
+        "profiled_on"
+      ],
+      "title": "SourceFile",
+      "type": "object"
+    },
     "Tier": {
       "enum": [
         "sandbox",
@@ -526,6 +601,13 @@
         "type": "object"
       },
       "title": "Source Columns",
+      "type": "array"
+    },
+    "source_files": {
+      "items": {
+        "$ref": "#/$defs/SourceFile"
+      },
+      "title": "Source Files",
       "type": "array"
     },
     "source_systems": {
@@ -593,5 +675,5 @@
   ],
   "title": "UseCaseIntake",
   "type": "object",
-  "x-contract-version": "2.1.0"
+  "x-contract-version": "2.2.0"
 }

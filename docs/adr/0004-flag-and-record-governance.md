@@ -14,7 +14,7 @@ A university works differently. Stakeholders are decentralized: a PI, an institu
 
 1. **Nothing blocks a prototype.** A use case with an empty governance block is a valid Sandbox use case. Every check is advisory in Sandbox.
 2. **Checks block only promotion to Managed.** Six do: no individual owner, the human-subjects question unanswered, human-subjects data with no IRB determination, an IRB approval past its expiry, an expired data use agreement, and a restricted column with no masking strategy.
-3. **Rules are data.** `nidata/governance/policy.yaml` holds each check's severity, title and guidance. `nidata/governance/evaluate.py` holds one function per check that reports issues. A test fails if the two lists differ. Changing what blocks is an edit to the YAML.
+3. **Rules are data.** `delivery/governance/policy.yaml` holds each check's severity, title and guidance. `delivery/governance/evaluate.py` holds one function per check that reports issues. A test fails if the two lists differ. Changing what blocks is an edit to the YAML.
 4. **The check is a pure function.** `evaluate(intake, today)` returns a `GapReport`: a ready flag and a list of gaps with check, severity, issue and guidance. The shape follows the pre-flight report in the certification framework. It is a published contract.
 5. **The platform records and routes.** It records what the requester said about ethics review, education records and agreements, and its guidance names the IRB office, the registrar or the privacy office. It never states that a use is permitted.
 6. **"Unsure" is a valid answer** to the human-subjects and education-records questions. It is the default. It raises a gap and says who to ask.

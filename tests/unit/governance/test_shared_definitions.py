@@ -4,20 +4,18 @@ from __future__ import annotations
 
 import importlib.util
 import json
-import re
 from pathlib import Path
 
 import pytest
 
-from nidata.artifacts import ddl
-from nidata.artifacts.dialect import Dialect, Target
-from nidata.governance import (
-    SENSITIVITY_TYPES,
+from delivery.artifacts import ddl
+from delivery.artifacts.dialect import Dialect, Target
+from delivery.governance import (
     MaskStrategy,
     Sensitivity,
     flag_column,
 )
-from nidata.pipeline import run_pipeline
+from delivery.pipeline import run_pipeline
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 POSTGRES = Target(Dialect.POSTGRES)
@@ -262,22 +260,6 @@ def test_a_rule_on_a_removed_column_is_reported_and_not_generated(student_use_ca
     entry = next(a for a in json.loads(listed) if a["rule_name"] == "GPA in range")
     assert entry["status"] == "not_generated"
     assert "not in the generated schema" in entry["reason"]
-
-
-# --- the seed table mirrors the types ------------------------------------------------------
-
-
-def test_bi_metadata_seed_matches_the_sensitivity_types():
-    sql = (REPO_ROOT / "docker/docker/bi_metadata_schema.sql").read_text(encoding="utf-8")
-    block = sql[sql.index("INSERT INTO ref_pii_types") :]
-    block = block[: block.index("ON CONFLICT")]
-    rows = re.findall(r"\('([A-Z_]+)', '([^']+)', '([A-Z]+)', '([A-Z0-9_]+)',", block)
-
-    expected = [
-        (entry.code, entry.label, entry.sensitivity.value, entry.strategy.value)
-        for entry in SENSITIVITY_TYPES
-    ]
-    assert rows == expected
 
 
 # --- what U5 deleted stays deleted ---------------------------------------------------------

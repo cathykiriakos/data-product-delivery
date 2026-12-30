@@ -15,11 +15,11 @@ It works by flagging and recording. It does not certify, approve or sign anythin
 
 | Concern | Location |
 |---|---|
-| Promotion policy: checks, severity, wording | `nidata/governance/policy.yaml` |
-| Check implementations and the gap report | `nidata/governance/evaluate.py` |
-| Column sensitivity types and masking strategies | `nidata/governance/classification.py` |
-| Governance facts recorded at intake | `nidata/contracts/governance.py` |
-| Tiers and Sandbox expiry | `nidata/governance/tiers.py` |
+| Promotion policy: checks, severity, wording | `delivery/domains/education/policy.yaml` |
+| Check implementations and the gap report | `delivery/governance/evaluate.py` |
+| Column sensitivity types and masking strategies | `delivery/domains/education/sensitivity.yaml`, loaded and checked by `delivery/governance/classification.py` |
+| Governance facts recorded at intake | `delivery/contracts/governance.py` |
+| Tiers and Sandbox expiry | `delivery/governance/tiers.py` |
 | Operating model and source frameworks | `docs/program-management/university-operating-model.md` |
 | Every banking-era item and its status | `docs/program-management/banking-removal-ledger.md` |
 
@@ -55,7 +55,7 @@ Activate this agent when the task involves any of:
 
 ## Output Artifacts
 
-- A `GapReport` from `nidata.governance.evaluate.evaluate`: a ready flag and a list of gaps, each with its check, severity, issue and guidance
+- A `GapReport` from `delivery.governance.evaluate.evaluate`: a ready flag and a list of gaps, each with its check, severity, issue and guidance
 - Changes to `policy.yaml`, with a decision record under `docs/adr/` when a check changes severity
 - Sensitivity flags carried through the pipeline as `sensitive_columns`
 

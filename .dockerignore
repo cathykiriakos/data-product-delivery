@@ -1,5 +1,5 @@
 # The build context is the repository root, so the images can copy the shared
-# nidata package. Keep everything the images do not need out of the context.
+# delivery package. Keep everything the images do not need out of the context.
 .git
 .github
 .claude
@@ -19,8 +19,6 @@ docker/output
 docker/artifacts
 docker/logs
 docker/uploads
-docker/tests
-docker/prompts
 
 *.md
 *.mp4

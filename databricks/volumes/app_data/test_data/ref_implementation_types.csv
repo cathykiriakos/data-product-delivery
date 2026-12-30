@@ -1,6 +1,0 @@
-type_code,type_name,type_category,description,typical_latency,is_active,sort_order
-DATA_LAKE,Data Lake,DATA_LAKE,Raw data landing zone in Delta Lake format,BATCH,true,1
-DATA_WAREHOUSE,Data Warehouse,DATA_WAREHOUSE,Curated dimensional model for analytics,BATCH,true,2
-DATA_MART,Data Mart,DATA_MART,Subject-area specific analytical dataset,BATCH,true,3
-OPERATIONAL_DS,Operational Data Store,DATA_WAREHOUSE,Near real-time operational reporting,NEAR_REAL_TIME,true,4
-STREAMING,Streaming Pipeline,STREAM,Real-time event streaming pipeline,REAL_TIME,true,5

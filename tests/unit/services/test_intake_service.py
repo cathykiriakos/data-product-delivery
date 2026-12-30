@@ -7,9 +7,9 @@ from datetime import date, datetime
 
 import pytest
 
-from nidata.contracts.governance import Tier
-from nidata.persistence import InMemoryRepository, UseCaseNotFound
-from nidata.services import intake as service
+from delivery.contracts.governance import Tier
+from delivery.persistence import InMemoryRepository, UseCaseNotFound
+from delivery.services import intake as service
 
 TODAY = date(2026, 12, 14)
 NOW = datetime(2026, 12, 14, 9, 30, 5)

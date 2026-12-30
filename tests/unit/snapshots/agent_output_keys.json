@@ -34,6 +34,7 @@
     ],
     "senior_data_engineering": [
       "accuracy_metadata",
+      "file_origins",
       "layer_transforms",
       "lineage_chains",
       "pipelines",
@@ -102,6 +103,7 @@
     ],
     "senior_data_engineering": [
       "accuracy_metadata",
+      "file_origins",
       "layer_transforms",
       "lineage_chains",
       "pipelines",

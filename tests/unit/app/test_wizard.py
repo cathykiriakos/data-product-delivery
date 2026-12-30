@@ -27,7 +27,7 @@ def _app():
     import streamlit as st
     import streamlit_app
 
-    from nidata.persistence import InMemoryRepository
+    from delivery.persistence import InMemoryRepository
 
     repository = st.session_state.setdefault("repository", InMemoryRepository())
     streamlit_app.main(repository=repository, today=date(2026, 12, 14))
@@ -146,7 +146,7 @@ def test_complete_intake_is_stored_as_a_sandbox_use_case_expiring_in_ninety_days
 
 def test_submitting_writes_no_file(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setenv("NIDATA_CONFIG", str(REPO_ROOT / "docker" / "config" / "config.yaml"))
+    monkeypatch.setenv("DELIVERY_CONFIG", str(REPO_ROOT / "docker" / "config" / "config.yaml"))
     at = _complete(_start())
     _to_review(at)
     _key(at, "submit")
@@ -278,6 +278,183 @@ def test_unit_list_is_edited_through_the_repository():
     assert "Center for Applied AI" not in [
         value.label for value in _repository(at).list_reference("units")
     ]
+
+
+# --- uploaded files ---------------------------------------------------------------------------
+
+
+def _upload_app():
+    from datetime import date
+    from pathlib import Path
+
+    import streamlit as st
+    import streamlit_app
+
+    from delivery.persistence import InMemoryRepository
+
+    # AppTest cannot put a file in an upload box, so the box is read through this.
+    folder = Path(st.session_state["fixture_dir"])
+    streamlit_app._uploaded = lambda: [
+        (name, (folder / name).read_bytes()) for name in st.session_state["fake_uploads"]
+    ]
+    repository = st.session_state.setdefault("repository", InMemoryRepository())
+    streamlit_app.main(repository=repository, today=date(2026, 12, 14))
+
+
+def _start_with_files(*names: str) -> AppTest:
+    at = AppTest.from_function(_upload_app, default_timeout=30)
+    at.session_state["fixture_dir"] = str(REPO_ROOT / "tests" / "fixtures" / "messy")
+    at.session_state["fake_uploads"] = list(names)
+    at.run()
+    assert not at.exception, at.exception
+    return at
+
+
+def test_uploaded_files_fill_in_the_tables_and_show_what_was_repaired_and_a_join_hint():
+    at = _start_with_files(
+        "registrar_students.csv", "retention_survey.csv", "Advising Contacts.csv"
+    )
+    _project(at)
+    _people(at)
+    _fill(at, file_supplier="Office of the Registrar", file_received="2026-12-01")
+    _click(at, "Read files")
+
+    draft = at.session_state["draft"]
+    assert [t["table_name"] for t in draft["source_tables"]] == [
+        "registrar_students",
+        "retention_survey",
+        "advising_contacts",
+    ]
+    assert len(draft["source_columns"]) == 22
+    assert {f["supplier"] for f in draft["source_files"]} == {"Office of the Registrar"}
+    text = _text_of(at)
+    assert "Read 3 table(s) from 3 file(s)" in text
+    assert "registrar_students.csv: 40 rows, from Office of the Registrar" in text
+    assert "registrar_students and retention_survey both have a column named student_id" in text
+    warnings = [str(w.value) for w in at.warning]
+    assert "Advising Contacts.csv, advising_contacts: Column 3 has no header." in warnings[0]
+
+
+def test_a_prefilled_column_can_be_edited_on_the_sources_step():
+    at = _start_with_files("retention_survey.csv")
+    _project(at)
+    _people(at)
+    _click(at, "Read files")
+
+    area = next(a for a in at.text_area if a.key == "w_columns_retention_survey")
+    assert area.value.splitlines()[0] == "response_id, INT, key"
+    area.set_value(area.value.replace("response_id, INT, key", "response_id, BIGINT, key"))
+    _key(at, "save_columns_retention_survey")
+
+    columns = at.session_state["draft"]["source_columns"]
+    assert columns[0]["data_type"] == "BIGINT" and columns[0]["distinct_count"] == 30
+
+
+def test_a_file_that_cannot_be_read_and_a_bad_date_are_reported_and_change_nothing():
+    at = _start_with_files("retention_survey.csv")
+    _project(at)
+    _people(at)
+    _fill(at, file_received="12/1/2026")
+    _click(at, "Read files")
+    assert "Write the date received as YYYY-MM-DD." in _text_of(at)
+
+    at.session_state["fake_uploads"] = []
+    _click(at, "Read files")
+
+    assert "Choose at least one file." in _text_of(at)
+    assert at.session_state["draft"]["source_tables"] == []
+
+
+# --- quarantine --------------------------------------------------------------------------------
+
+
+def _submitted_with_a_government_identifier() -> AppTest:
+    at = _complete(_start())  # the students table has an ssn column
+    _to_review(at)
+    return _key(at, "submit")
+
+
+def test_submitting_with_a_restricted_column_goes_through_and_says_it_is_quarantined():
+    at = _submitted_with_a_government_identifier()
+
+    assert "Saved as a Sandbox project" in _text_of(at)
+    (warning,) = [str(w.value) for w in at.warning]
+    assert warning.startswith("students.ssn is restricted and has no recorded decision")
+    assert "Acknowledge it by 2026-12-17 and record a decision by 2026-12-28" in warning
+
+
+def test_the_quarantine_page_takes_an_acknowledgement_and_then_a_decision():
+    at = _submitted_with_a_government_identifier()
+    (item,) = _repository(at).list_quarantine()
+    _key(at, "view_quarantine")
+    assert "**students.ssn** in " in _text_of(at) and "(open)" in _text_of(at)
+    notice = "Notice 2026-12-14 to Dana Reyes <dreyes@example.edu>, Data engineering team"
+    assert notice in _text_of(at)
+
+    _fill(at, **{f"q_ack_by_{item.item_id}": "Dana Reyes"})
+    _key(at, f"q_ack_{item.item_id}")
+    assert "Acknowledged by Dana Reyes on 2026-12-14." in _text_of(at)
+
+    _fill(
+        at,
+        **{
+            f"q_decision_{item.item_id}": "Mask: replace with a fixed marker",
+            f"q_by_{item.item_id}": "Registrar, A. Novak",
+            f"q_reason_{item.item_id}": "Not needed for the study",
+        },
+    )
+    _key(at, f"q_resolve_{item.item_id}")
+
+    text = _text_of(at)
+    assert "students.ssn is out of quarantine: decision recorded: REDACT." in text
+    assert "No column is waiting for a decision." in text
+    assert "Resolved 2026-12-14 by Registrar, A. Novak" in text
+    (stored,) = _repository(at).list_quarantine()
+    assert stored.status.value == "RESOLVED"
+    intake = _repository(at).load_use_case(stored.use_case_id)
+    ssn = next(c for c in intake.source_columns if c["column_name"] == "ssn")
+    assert ssn["masking_strategy"] == "REDACT"
+
+
+def test_a_decision_with_no_name_is_refused_on_the_quarantine_page():
+    at = _submitted_with_a_government_identifier()
+    (item,) = _repository(at).list_quarantine()
+    _key(at, "view_quarantine")
+
+    _fill(at, **{f"q_decision_{item.item_id}": "Remove it from the design"})
+    _key(at, f"q_resolve_{item.item_id}")
+
+    assert "A decision on a quarantined column needs a name and a reason." in _text_of(at)
+    assert _repository(at).list_quarantine() == [item]
+
+
+def test_the_quarantine_page_shows_the_aging_table_and_records_a_nudge():
+    at = _submitted_with_a_government_identifier()
+    (item,) = _repository(at).list_quarantine()
+    _key(at, "view_quarantine")
+
+    assert [(m.label, m.value) for m in at.metric] == [
+        ("Waiting for a decision", "1"),
+        ("Overdue", "0"),
+        ("Oldest, in days", "0"),
+    ]
+    (table,) = at.dataframe
+    (row,) = table.value.to_dict("records")
+    assert (row["Column"], row["Waiting for"], row["Waiting on"]) == (
+        "students.ssn",
+        "Acknowledgement",
+        "Dana Reyes",
+    )
+    assert row["Escalated to"] == "Dana Reyes <dreyes@example.edu>, Data engineering team"
+
+    _fill(at, **{f"q_nudge_by_{item.item_id}": "Sam Rivera"})
+    _key(at, f"q_nudge_{item.item_id}")
+
+    assert "Nudge recorded for students.ssn, addressed to Dana Reyes," in _text_of(at)
+    assert at.dataframe[0].value.to_dict("records")[0]["Nudges"] == 1
+    _fill(at, **{f"q_nudge_by_{item.item_id}": "Sam Rivera"})
+    _key(at, f"q_nudge_{item.item_id}")
+    assert "The next nudge can go on 2026-12-15." in _text_of(at)
 
 
 # --- what the screens may not contain -------------------------------------------------------------

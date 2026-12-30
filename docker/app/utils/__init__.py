@@ -1,1 +1,1 @@
-"""Utility modules for NiData application"""
+"""Utility modules for the Streamlit application"""

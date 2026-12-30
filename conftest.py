@@ -1,12 +1,12 @@
 """Shared pytest setup for the whole repository.
 
 Puts ``docker/app`` on the import path once, so tests do not edit ``sys.path``
-themselves, and provides the two use-case fixtures the characterization tests
-pin against.
+themselves, and provides the use-case fixtures the tests share.
 """
 
 from __future__ import annotations
 
+import json
 import sys
 from pathlib import Path
 
@@ -15,21 +15,21 @@ import yaml
 
 REPO_ROOT = Path(__file__).resolve().parent
 APP_DIR = REPO_ROOT / "docker" / "app"
-SEED_DATA_DIR = REPO_ROOT / "databricks" / "volumes" / "app_data" / "test_data"
+DEMO_DIR = REPO_ROOT / "tests" / "fixtures" / "student_retention"
 
 if str(APP_DIR) not in sys.path:
     sys.path.insert(0, str(APP_DIR))
 
-from nidata.persistence.seed import COLLECTIONS, load_use_case_from_csv  # noqa: E402
+from delivery.persistence.seed import COLLECTIONS  # noqa: E402
 
 # Child collections the delivery pipeline reads from a use-case dictionary.
 USE_CASE_COLLECTIONS = COLLECTIONS
 
 
 @pytest.fixture
-def seed_data_dir() -> Path:
-    """The folder of seed CSV files committed with the repository."""
-    return SEED_DATA_DIR
+def demo_dir() -> Path:
+    """The student retention demo: extracts, ``demo.yaml``, the intake and golden files."""
+    return DEMO_DIR
 
 
 @pytest.fixture
@@ -40,10 +40,8 @@ def repo_config() -> dict:
 
 @pytest.fixture
 def full_use_case() -> dict:
-    """The complete seed use case, loaded the way the seed command loads it."""
-    use_case = load_use_case_from_csv(SEED_DATA_DIR, "UC-CR-2026-001")
-    assert use_case is not None
-    return use_case
+    """The student retention demo intake, as committed and as the demo command builds it."""
+    return json.loads((DEMO_DIR / "intake.json").read_text(encoding="utf-8"))
 
 
 @pytest.fixture

@@ -8,8 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from nidata.pipeline import run_pipeline
-from nidata.pipeline.feedback import FeedbackLoop
+from delivery.pipeline import run_pipeline
+from delivery.pipeline.feedback import FeedbackLoop
 
 
 @pytest.fixture(autouse=True)

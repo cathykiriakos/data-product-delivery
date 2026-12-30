@@ -49,21 +49,8 @@ PERMANENT = (
 )
 
 # Paths a later slice removes or rewrites: prefix -> the slice that clears it.
-PENDING = {
-    "README.md": "U8",
-    "SOLUTION_ARCHITECTURE.md": "U8",
-    "docs/user-guides/": "U8",
-    "docker/output/": "U8",  # credit-risk demo artifacts
-    "docker/artifacts/": "U8",
-    "output/": "U8",
-    "tests/e2e/": "U8",
-    "tests/stress/": "U8",
-    ".vscode/tasks.json": "U8",  # tasks that run the credit-risk suites
-    "databricks/": "U9",
-    "tests/e2e_databricks/": "U9",
-    "docker/app/bi_enhanced_agents.py": "U12",  # legacy pipeline
-    "docker/app/bi_enhanced_orchestration.py": "U12",
-}
+# Nothing is pending. A new entry here needs a slice that removes it.
+PENDING: dict[str, str] = {}
 
 
 def _tracked_files() -> list[str]:
@@ -131,7 +118,9 @@ def test_the_shared_package_and_its_config_are_clean(files_with_terms):
     dirty = [
         relative
         for relative in files_with_terms
-        if relative.startswith(("nidata/", "docker/config/", ".claude/skills/", "docker/prompts/"))
+        if relative.startswith(
+            ("delivery/", "docker/config/", ".claude/skills/", "docker/prompts/")
+        )
     ]
 
     assert dirty == []

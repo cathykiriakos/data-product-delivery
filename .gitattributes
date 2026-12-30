@@ -1,2 +1,7 @@
-* text=auto
+# Every text file is stored and checked out with LF, on every platform.
+* text=auto eol=lf
 *.sh text eol=lf
+tests/fixtures/student_retention/** -text
+*.bat text eol=crlf
+*.png binary
+*.jpg binary

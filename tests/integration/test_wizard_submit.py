@@ -1,6 +1,6 @@
 """The wizard against PostgreSQL: submit in the app, then run from what was stored.
 
-Needs Streamlit and ``NIDATA_TEST_DATABASE_URL``. CI runs it in the ``app`` job.
+Needs Streamlit and ``DELIVERY_TEST_DATABASE_URL``. CI runs it in the ``app`` job.
 """
 
 from __future__ import annotations
@@ -15,26 +15,26 @@ pytest.importorskip("psycopg2")
 
 from streamlit.testing.v1 import AppTest  # noqa: E402
 
-from nidata.persistence.postgres import PostgresRepository  # noqa: E402
-from nidata.services import runs  # noqa: E402
+from delivery.persistence.postgres import PostgresRepository  # noqa: E402
+from delivery.services import runs  # noqa: E402
 
 pytestmark = pytest.mark.app
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 APP_FILE = REPO_ROOT / "docker" / "app" / "streamlit_app.py"
-DATABASE_URL = os.environ.get("NIDATA_TEST_DATABASE_URL", "")
+DATABASE_URL = os.environ.get("DELIVERY_TEST_DATABASE_URL", "")
 
 
 @pytest.fixture
 def repository(monkeypatch):
     if not DATABASE_URL:
-        pytest.skip("NIDATA_TEST_DATABASE_URL is not set")
+        pytest.skip("DELIVERY_TEST_DATABASE_URL is not set")
     repository = PostgresRepository(DATABASE_URL)
     repository.apply_schema(recreate=True)
     # the app finds its database the way a deployment does
     monkeypatch.setenv("DATABASE_URL", DATABASE_URL)
     monkeypatch.setenv("PLATFORM_TYPE", "postgres")
-    monkeypatch.setenv("NIDATA_CONFIG", str(REPO_ROOT / "docker" / "config" / "config.yaml"))
+    monkeypatch.setenv("DELIVERY_CONFIG", str(REPO_ROOT / "docker" / "config" / "config.yaml"))
     return repository
 
 

@@ -25,7 +25,7 @@ COPY docker/app/ /app/
 COPY docker/config/ /app/config/
 
 # Copy the shared package. PYTHONPATH=/app makes it importable.
-COPY nidata/ /app/nidata/
+COPY delivery/ /app/delivery/
 
 # Create necessary directories
 RUN mkdir -p /app/uploads /app/artifacts /app/logs

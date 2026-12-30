@@ -1,0 +1,116 @@
+# The student retention demo, minus what the code works out for itself.
+#
+# Tables, columns, types, keys and sensitivity suggestions come from profiling
+# the files under extracts/. This file holds only what a person would enter in
+# the wizard: the project, where each file came from, the governance facts,
+# the column decisions and the quality rules.
+#
+# Build the intake and the golden artifacts from it with:
+#
+#   python -m delivery.demo --write
+#
+# Every person, protocol number, agreement and value here is made up.
+
+use_case_id: UC-STU-2026-001
+use_case_name: Student retention study
+description: >-
+  Do first-year students who report low belonging and have few advising
+  contacts leave at a higher rate? Registrar enrollment and grades are joined
+  to an advising system export and to a belonging survey collected under an
+  IRB protocol.
+
+# The day the files were profiled. Fixed so that the build is repeatable.
+profiled_on: 2026-12-01
+
+files:
+  - file: registrar_enrollment.csv
+    supplier: Office of the Registrar
+    received_on: 2026-11-20
+    agreement_reference: DUA-2026-014
+  - file: registrar_grades.csv
+    supplier: Office of the Registrar
+    received_on: 2026-11-20
+    agreement_reference: DUA-2026-014
+  - file: advising_contacts.csv
+    supplier: Academic Advising
+    received_on: 2026-11-24
+  - file: belonging_survey.csv
+    supplier: Belonging Study team
+    received_on: 2026-11-18
+
+# Columns that join the tables. The profiler suggests these and a person marks them.
+foreign_keys:
+  - {table: registrar_grades, column: student_id}
+  - {table: advising_contacts, column: student_id}
+  - {table: belonging_survey, column: student_id}
+
+# One decision per restricted column, each with a name and a reason. The SSN
+# column in the enrollment extract has none on purpose: it shows what happens
+# to a restricted column nobody has decided on.
+column_decisions:
+  - table: registrar_grades
+    column: final_grade
+    decision: REDACT
+    decided_by: Office of the Registrar, A. Novak
+    reason: The study uses term GPA bands, not course grades.
+  - table: registrar_grades
+    column: term_gpa
+    decision: KEEP
+    decided_by: Office of the Registrar, A. Novak
+    reason: Term GPA is an outcome measure named in the protocol.
+
+data_quality_rules:
+  - rule_name: Student ID present on enrollment
+    rule_type_code: NOT_NULL
+    target_table: registrar_enrollment
+    target_column: student_id
+    severity_level: CRITICAL
+    rule_sql: ""
+  - rule_name: Grade record ID unique
+    rule_type_code: UNIQUE
+    target_table: registrar_grades
+    target_column: record_id
+    severity_level: CRITICAL
+    rule_sql: ""
+  - rule_name: Term GPA in range
+    rule_type_code: RANGE_CHECK
+    target_table: registrar_grades
+    target_column: term_gpa
+    severity_level: HIGH
+    rule_sql: SELECT * FROM registrar_grades WHERE term_gpa > 4
+  - rule_name: Belonging score on the seven-point scale
+    rule_type_code: RANGE_CHECK
+    target_table: belonging_survey
+    target_column: belonging_score
+    severity_level: HIGH
+    rule_sql: SELECT * FROM belonging_survey WHERE belonging_score NOT BETWEEN 1 AND 7
+
+governance:
+  tier: sandbox
+  submitted_on: 2026-12-01
+  requestor:
+    name: Mina Okafor
+    role: student_fellow
+    unit: Institutional Research
+    sponsoring_faculty: Prof. Dana Reyes
+    access_end_date: 2027-06-15
+  owner: {name: Dana Reyes, email: dreyes@example.edu}
+  backup_owner: {name: Lee Park, email: lpark@example.edu}
+  technical_contact: {name: Sam Lee, email: slee@example.edu}
+  classification: RESTRICTED
+  deidentification_level: coded
+  data_subjects: [students]
+  contains_education_records: "yes"
+  education_records_basis: studies_exception
+  education_records_confirmed_by: Office of the Registrar
+  from_covered_component: "no"
+  ethics:
+    human_subjects: "yes"
+    irb_protocol: IRB24-0917
+    irb_determination: approved_with_expiry
+    irb_expiry: 2027-09-30
+    funder: Spencer Foundation
+    award_number: "202500123"
+  agreements:
+    - {reference: DUA-2026-014, provider: Office of the Registrar, expiry: 2027-08-31}
+  project_end_date: 2027-08-31

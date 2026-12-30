@@ -6,11 +6,11 @@ import re
 
 import pytest
 
-from nidata.artifacts import ddl
-from nidata.artifacts.dialect import Dialect, Target, dialect_for
-from nidata.artifacts.validate import check_ddl_dialect, check_ddl_parses, parse_error
-from nidata.governance import MaskStrategy
-from nidata.pipeline import run_pipeline
+from delivery.artifacts import ddl
+from delivery.artifacts.dialect import Dialect, Target, dialect_for
+from delivery.artifacts.validate import check_ddl_dialect, check_ddl_parses, parse_error
+from delivery.governance import MaskStrategy
+from delivery.pipeline import run_pipeline
 
 POSTGRES = Target(Dialect.POSTGRES)
 DATABRICKS = Target(Dialect.DATABRICKS, "lab")
@@ -188,8 +188,8 @@ def test_databricks_masking_uses_sha2(student_use_case):
     assert "sha2(CAST(`student_id` AS STRING), 256) AS `student_id`" in students
 
 
-def test_no_masked_view_without_a_flagged_column(full_use_case):
-    kinds = {s.kind for s in _statements(full_use_case, POSTGRES)}
+def test_no_masked_view_without_a_flagged_column(minimal_use_case):
+    kinds = {s.kind for s in _statements(minimal_use_case, POSTGRES)}
 
     assert "masked_view" not in kinds
 
