@@ -49,10 +49,8 @@ PERMANENT = (
 )
 
 # Paths a later slice removes or rewrites: prefix -> the slice that clears it.
-PENDING = {
-    "docker/app/bi_enhanced_agents.py": "U12",  # legacy pipeline
-    "docker/app/bi_enhanced_orchestration.py": "U12",
-}
+# Nothing is pending. A new entry here needs a slice that removes it.
+PENDING: dict[str, str] = {}
 
 
 def _tracked_files() -> list[str]:

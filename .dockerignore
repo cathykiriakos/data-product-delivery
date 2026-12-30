@@ -19,8 +19,6 @@ docker/output
 docker/artifacts
 docker/logs
 docker/uploads
-docker/tests
-docker/prompts
 
 *.md
 *.mp4

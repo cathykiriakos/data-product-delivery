@@ -16,7 +16,7 @@ include = ["nidata*"]
 nidata = ["pipeline/prompts/*.txt", "artifacts/templates/*.j2", "domains/*/*.yaml"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests", "docker/tests"]
+testpaths = ["tests"]
 norecursedirs = [
     ".git",
     "output",
