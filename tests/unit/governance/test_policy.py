@@ -442,11 +442,15 @@ def test_unknown_governance_field_is_rejected(governed_use_case):
 # --- the policy file -----------------------------------------------------------------
 
 
-def test_every_policy_check_is_implemented_and_every_implementation_is_listed():
-    listed = [rule["id"] for rule in policy.load_policy()["checks"]]
+def test_every_policy_check_is_a_primitive_or_a_registered_python_check():
+    rules = policy.load_policy()["checks"]
+    listed = [rule["id"] for rule in rules]
+    in_python = {rule["id"] for rule in rules if "check" not in rule}
 
-    assert sorted(listed) == sorted(policy.CHECKS)
     assert len(listed) == len(set(listed))
+    assert len(policy.compile_checks(policy.load_policy())) == len(listed)
+    # No Python check is dead, and no rule without a `check` block lacks one.
+    assert in_python == set(policy.PYTHON_CHECKS)
 
 
 def test_policy_blocks_only_the_agreed_checks():

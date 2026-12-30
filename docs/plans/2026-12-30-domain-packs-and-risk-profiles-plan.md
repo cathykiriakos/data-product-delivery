@@ -218,6 +218,7 @@ Build order: D1, D2, D3, D4, D5, D6, D7. D1 to D3 touch no domain content and ca
 ### D2. Check primitives
 
 - **Goal:** A pack declares most checks without Python.
+- **As built:** Seventeen checks, not eighteen. Twelve are primitives; five stay in Python, each with its reason in its docstring (ADR 0016). Every issue string is unchanged, and the policy tests did not change except the one that compared the policy to a Python table. Conditions are `when: {path, equals | in}` on one field. Templates may reach into the intake.
 - **Approach:** Write the primitives: `fact_answered`, `fact_answered_with_basis`, `date_not_passed`, `person_named`, `named_individual_not_group`, `column_decisions_complete`, `columns_consistent_with_fact`, `list_nonempty`. Re-express the eighteen current checks with them. Keep a registry for Python checks a pack cannot express, and record which ones still need it.
 - **Test scenarios:**
   - Each of the current eighteen checks produces the same gaps as before on every existing test intake.

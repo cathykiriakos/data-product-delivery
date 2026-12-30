@@ -4,6 +4,12 @@ Nothing has been released. Everything below is on stacked branches waiting to be
 
 ## Unreleased
 
+### D2: check primitives (ADR 0016)
+
+- Eight check kinds in `delivery/governance/checks/primitives.py`. A policy rule declares a kind, a field path, an optional `when` condition and its wording; twelve of the seventeen education checks are now data. Five stay in Python, registered by id, each saying why.
+- A policy file that names a kind, key, field path or Python check that does not exist fails when it is loaded, with the rule named.
+- Policy version 5. No issue string, gap report field or demo golden file changed.
+
 ### S4: repository hygiene
 
 - `.gitattributes` stores every text file with LF. `.editorconfig` matches.

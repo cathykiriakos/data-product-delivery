@@ -13,15 +13,21 @@
 # makes no determination under FERPA, HIPAA, the Common Rule or an agreement,
 # and it checks no answer with the office that gave it.
 #
-# To change what blocks: edit `severity`. To change the wording: edit `title`
-# or `guidance`. `group` decides where a gap is shown on the review page. Each
-# `id` is implemented in delivery/governance/evaluate.py, and a test fails if an
-# id here has no implementation or the reverse.
+# To change what blocks: edit `severity`. To change the wording: edit `title`,
+# `guidance` or the messages under `check`. `group` decides where a gap is
+# shown on the review page.
+#
+# Each rule says what it reads under `check`: a `kind` from
+# delivery/governance/checks/primitives.py, the field `path` it reads, an
+# optional `when` condition, and the wording of each issue it can raise. A rule
+# with no `check` block is a Python check registered under its `id` in
+# delivery/governance/checks/python.py; five remain. A kind, key, path or id
+# that does not exist fails when the policy is loaded.
 #
 # This wording was reviewed by model personas of an IRB administrator and a
 # privacy officer, not by those offices. Have them read it before real use.
 
-version: 4
+version: 5
 
 sandbox_expiry_days: 90
 
@@ -82,6 +88,11 @@ quarantine:
 checks:
   # --- block promotion ---------------------------------------------------------
   - id: owner_named
+    check:
+      kind: named_individual_not_group
+      path: governance.owner
+      missing: Nobody is named as responsible for this project.
+      group: "{value.name!r} is a team or shared mailbox, not one person."
     group: ethics_and_privacy
     severity: blocks_promotion
     title: Name one person as responsible for this project
@@ -114,6 +125,12 @@ checks:
       platform stores your answer. It does not check it with the IRB.
 
   - id: irb_current
+    check:
+      kind: date_not_passed
+      path: governance.ethics.irb_expiry
+      when: {path: governance.ethics.irb_determination, equals: approved_with_expiry}
+      missing: The approval is recorded as having an expiration date and none is recorded.
+      passed: The IRB expiration date you recorded ({date}) has passed.
     group: ethics_and_privacy
     severity: blocks_promotion
     title: The recorded IRB expiration date must not have passed
@@ -124,6 +141,12 @@ checks:
       approved with no continuing review.
 
   - id: agreements_current
+    check:
+      kind: date_not_passed
+      path: governance.agreements[].expiry
+      passed: >-
+        The end date you recorded for agreement {item.reference!r} ({date}) has
+        passed.
     group: ethics_and_privacy
     severity: blocks_promotion
     title: Recorded data use agreements must be current
@@ -133,6 +156,15 @@ checks:
       rules for returning or destroying it.
 
   - id: education_records_answered
+    check:
+      kind: fact_answered_with_basis
+      path: governance.contains_education_records
+      unsure: Whether this data includes student education records is marked unsure.
+      requires:
+        - path: governance.education_records_basis
+          missing: The reason you may use these education records is not recorded.
+        - path: governance.education_records_confirmed_by
+          missing: Who confirmed that reason is not recorded.
     group: ethics_and_privacy
     severity: blocks_promotion
     title: Say whether this data includes student education records
@@ -143,6 +175,15 @@ checks:
       confirmed that. The platform does not decide this.
 
   - id: restricted_columns_decided
+    check:
+      kind: column_decisions_complete
+      scope: restricted
+      message: >-
+        {table}.{column} looks restricted and has no recorded decision. Until
+        then it is {action}.{problem_note}
+      action_labels:
+        REMOVE: left out of the design
+        default: masked by default
     group: ethics_and_privacy
     severity: blocks_promotion
     title: Record a decision for each restricted column
@@ -155,6 +196,13 @@ checks:
       number unless the privacy office has approved it.
 
   - id: deidentification_confirmed
+    check:
+      kind: person_named
+      path: governance.deidentification_determined_by
+      when: {path: governance.deidentification_level, in: [deidentified, limited_data_set]}
+      missing: >-
+        The data is recorded as {condition_label} and nobody is named as having
+        confirmed it.
     group: ethics_and_privacy
     severity: blocks_promotion
     title: Record who confirmed the de-identification level
@@ -165,6 +213,10 @@ checks:
 
   # --- advisory ------------------------------------------------------------------
   - id: classification_recorded
+    check:
+      kind: fact_answered
+      path: governance.classification
+      missing: No data classification is recorded.
     group: ethics_and_privacy
     severity: advisory
     title: Record the data classification level
@@ -175,6 +227,11 @@ checks:
       the official level.
 
   - id: education_record_names_checked
+    check:
+      kind: columns_consistent_with_fact
+      when: {path: governance.contains_education_records, equals: "no"}
+      codes: [EDUCATION_RECORD, STUDENT_ID]
+      message: You answered no, but some column names look like student records ({columns}).
     group: ethics_and_privacy
     severity: advisory
     title: Check the columns that look like student records
@@ -183,6 +240,10 @@ checks:
       column names look like them. Please check with the registrar.
 
   - id: health_source_answered
+    check:
+      kind: fact_answered
+      path: governance.from_covered_component
+      unsure: Whether any data comes from a clinic or health plan unit is marked unsure.
     group: ethics_and_privacy
     severity: advisory
     title: Say whether any data comes from a clinic or health plan unit
@@ -193,6 +254,10 @@ checks:
       ask if you are not sure.
 
   - id: column_decisions_complete
+    check:
+      kind: column_decisions_complete
+      scope: not_restricted
+      message: "{table}.{column}: {problem}"
     group: ethics_and_privacy
     severity: advisory
     title: Finish the column decisions that are missing a name or reason
@@ -202,6 +267,11 @@ checks:
       applies its default for that column.
 
   - id: fellow_access_end_date
+    check:
+      kind: fact_answered
+      path: governance.requestor.access_end_date
+      when: {path: governance.requestor.role, equals: student_fellow}
+      missing: "{intake.governance.requestor.name} is a student fellow with no end date recorded."
     group: ethics_and_privacy
     severity: advisory
     title: Record when the student fellow should stop working with this data
@@ -225,6 +295,10 @@ checks:
     guidance: Mark the columns that join your source tables when you know them.
 
   - id: quality_rule_present
+    check:
+      kind: list_nonempty
+      path: data_quality_rules
+      missing: No data quality rule is defined.
     group: data_design
     severity: advisory
     title: Add at least one data quality rule
