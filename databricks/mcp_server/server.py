@@ -4,7 +4,7 @@ Every tool calls the same services the web app and the CLI call. There is no
 SQL here. The repository comes from the environment:
 
     DEPLOYMENT_MODE=databricks
-    DATABRICKS_HOST, DATABRICKS_HTTP_PATH, DATABRICKS_TOKEN, NIDATA_CATALOG
+    DATABRICKS_HOST, DATABRICKS_HTTP_PATH, DATABRICKS_TOKEN, DELIVERY_CATALOG
 
     python databricks/mcp_server/server.py
 
@@ -25,11 +25,11 @@ REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from nidata.governance.evaluate import evaluate  # noqa: E402
-from nidata.persistence import Repository, open_repository  # noqa: E402
-from nidata.pipeline.events import PipelineFinished  # noqa: E402
-from nidata.services import quarantine as quarantine_service  # noqa: E402
-from nidata.services.runs import run_stored, runs_of  # noqa: E402
+from delivery.governance.evaluate import evaluate  # noqa: E402
+from delivery.persistence import Repository, open_repository  # noqa: E402
+from delivery.pipeline.events import PipelineFinished  # noqa: E402
+from delivery.services import quarantine as quarantine_service  # noqa: E402
+from delivery.services.runs import run_stored, runs_of  # noqa: E402
 
 mcp = FastMCP("data-product-delivery")
 
@@ -40,7 +40,7 @@ def repository() -> Repository:
     if found is None:
         raise RuntimeError(
             "No repository is configured. Set DATABRICKS_HOST, DATABRICKS_HTTP_PATH, "
-            "DATABRICKS_TOKEN and NIDATA_CATALOG."
+            "DATABRICKS_TOKEN and DELIVERY_CATALOG."
         )
     return found
 

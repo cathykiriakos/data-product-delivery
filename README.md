@@ -9,7 +9,7 @@ This repository is the refactor of an earlier banking-oriented platform. `CLAUDE
 ## What it does
 
 1. **Intake.** A Streamlit wizard collects the project, its sources, the governance facts and the quality rules. Uploading a CSV or Excel extract profiles it and fills in the tables, columns, types and keys. The file is read once and not kept. Its checksum, supplier and received date are recorded.
-2. **Governance check.** A policy file (`nidata/domains/education/policy.yaml`) is evaluated against the intake. It reports gaps in two groups, ethics and privacy, and data design. It records what the requester said about FERPA, IRB review and data use agreements, and points to the office that decides. It makes no determination itself.
+2. **Governance check.** A policy file (`delivery/domains/education/policy.yaml`) is evaluated against the intake. It reports gaps in two groups, ethics and privacy, and data design. It records what the requester said about FERPA, IRB review and data use agreements, and points to the office that decides. It makes no determination itself.
 3. **Sensitive columns.** Column names, and Social Security number shaped values, raise a suggestion. A flagged column with no decision is masked by default. A restricted column with no decision is left out of the design and quarantined: the run continues, a record opens with an acknowledge-by and a decide-by date, and an escalation tree in the policy file says who is told at each step. The Quarantine page lists what is outstanding, how long it has been open and who it waits on.
 4. **Pipeline.** Seven deterministic agents run in order: assessment, architecture, modeling, engineering, quality, analysis and review. Each handoff is a Pydantic contract, published as JSON Schema under `docs/contracts/`. No model call is needed.
 5. **Artifacts.** Every artifact is rendered, checked and only then written. SQL is parsed for the target dialect. A run that fails a check writes the validation report and nothing else.
@@ -21,12 +21,12 @@ The demo is a student retention study. It joins registrar enrollment and grades 
 
 ```bash
 pip install -r requirements-test.txt
-python -m nidata.demo
+python -m delivery.demo
 ```
 
 This profiles the four extracts under `tests/fixtures/student_retention/extracts/`, adds the facts in `demo.yaml`, runs the pipeline and writes the artifacts to `output/UC-STU-2026-001/`. The enrollment extract carries a Social Security number column on purpose. Look for it in the output: it is not there, and the intake's gap report says why.
 
-`python -m nidata.demo --check` confirms that the committed intake and golden artifacts are what the code generates.
+`python -m delivery.demo --check` confirms that the committed intake and golden artifacts are what the code generates.
 
 ## Run the application
 
@@ -44,24 +44,24 @@ The web app is at http://localhost:8501. Set `POSTGRES_PASSWORD` before real use
 pip install -r requirements-test.txt
 python -m pytest
 python -m ruff check .
-python -m nidata.contracts.export --check
-python -m nidata.persistence.render --check
+python -m delivery.contracts.export --check
+python -m delivery.persistence.render --check
 ```
 
-CI runs on Python 3.11. The wizard tests need Streamlit and run in their own CI job. The PostgreSQL tests need `NIDATA_TEST_DATABASE_URL` pointed at a scratch database. `CLAUDE.md` lists the rest.
+CI runs on Python 3.11. The wizard tests need Streamlit and run in their own CI job. The PostgreSQL tests need `DELIVERY_TEST_DATABASE_URL` pointed at a scratch database. `CLAUDE.md` lists the rest.
 
 ## Layout
 
 | Path | What is there |
 |---|---|
-| `nidata/contracts/` | Typed contracts for the intake, each agent handoff, the run record and quarantine |
-| `nidata/pipeline/` | The single orchestration loop and the seven agents |
-| `nidata/artifacts/` | Rendering and validation of SQL, assertions, lineage and documents |
-| `nidata/governance/` | The policy file, the gap check, column sensitivity and quarantine rules |
-| `nidata/profiling/` | The file profiler |
-| `nidata/persistence/` | The storage port, the PostgreSQL and Unity Catalog adapters, and the table manifest |
-| `nidata/services/` | What the screens and the command line call |
-| `nidata/demo.py` | Builds and runs the demo |
+| `delivery/contracts/` | Typed contracts for the intake, each agent handoff, the run record and quarantine |
+| `delivery/pipeline/` | The single orchestration loop and the seven agents |
+| `delivery/artifacts/` | Rendering and validation of SQL, assertions, lineage and documents |
+| `delivery/governance/` | The policy file, the gap check, column sensitivity and quarantine rules |
+| `delivery/profiling/` | The file profiler |
+| `delivery/persistence/` | The storage port, the PostgreSQL and Unity Catalog adapters, and the table manifest |
+| `delivery/services/` | What the screens and the command line call |
+| `delivery/demo.py` | Builds and runs the demo |
 | `docker/app/` | The Streamlit wizard and viewer, and the command-line entry points |
 | `docker/docker/` | Dockerfiles, Compose file and the rendered schema |
 | `databricks/` | The Databricks target: three notebooks, a Databricks Apps bundle of the wizard and an MCP server, all over the shared package |

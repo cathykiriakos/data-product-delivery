@@ -2,7 +2,7 @@
 # runtime dependencies and must not be baked into the Docker image.
 
 # The Unity Catalog adapter outside a notebook (the MCP server, the live
-# repository suite with NIDATA_TEST_CATALOG set)
+# repository suite with DELIVERY_TEST_CATALOG set)
 databricks-sql-connector>=3.0,<5
 
 # The MCP server in databricks/mcp_server/server.py

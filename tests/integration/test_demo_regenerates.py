@@ -7,14 +7,14 @@ from datetime import date
 
 import pytest
 
-from nidata import demo
-from nidata.artifacts.lineage import parse_graph_json
-from nidata.contracts.governance import Severity
-from nidata.governance import flag_column
-from nidata.governance.evaluate import evaluate
-from nidata.persistence import InMemoryRepository
-from nidata.profiling import profile_file
-from nidata.services import quarantine as quarantine_service
+from delivery import demo
+from delivery.artifacts.lineage import parse_graph_json
+from delivery.contracts.governance import Severity
+from delivery.governance import flag_column
+from delivery.governance.evaluate import evaluate
+from delivery.persistence import InMemoryRepository
+from delivery.profiling import profile_file
+from delivery.services import quarantine as quarantine_service
 
 TODAY = date(2026, 12, 14)
 USE_CASE_ID = "UC-STU-2026-001"

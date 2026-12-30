@@ -14,10 +14,10 @@ import pytest
 import sqlglot
 from sqlglot import exp
 
-from nidata.artifacts.dialect import Dialect
-from nidata.contracts import UseCaseIntake
-from nidata.persistence import Repository, open_repository
-from nidata.persistence.unity_catalog import (
+from delivery.artifacts.dialect import Dialect
+from delivery.contracts import UseCaseIntake
+from delivery.persistence import Repository, open_repository
+from delivery.persistence.unity_catalog import (
     CATALOG_VARIABLE,
     HOST_VARIABLE,
     HTTP_PATH_VARIABLE,

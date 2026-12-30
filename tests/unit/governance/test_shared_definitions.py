@@ -8,14 +8,14 @@ from pathlib import Path
 
 import pytest
 
-from nidata.artifacts import ddl
-from nidata.artifacts.dialect import Dialect, Target
-from nidata.governance import (
+from delivery.artifacts import ddl
+from delivery.artifacts.dialect import Dialect, Target
+from delivery.governance import (
     MaskStrategy,
     Sensitivity,
     flag_column,
 )
-from nidata.pipeline import run_pipeline
+from delivery.pipeline import run_pipeline
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 POSTGRES = Target(Dialect.POSTGRES)

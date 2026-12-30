@@ -2,22 +2,22 @@ services:
   # PostgreSQL database for platform-agnostic deployment
   postgres:
     image: postgres:15-alpine
-    container_name: nidata-postgres
+    container_name: delivery-postgres
     environment:
-      POSTGRES_DB: nidata
-      POSTGRES_USER: nidata
+      POSTGRES_DB: delivery
+      POSTGRES_USER: delivery
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-secure_password_change_me}
     volumes:
       - postgres_data:/var/lib/postgresql/data
     ports:
       - "5432:5432"
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U nidata"]
+      test: ["CMD-SHELL", "pg_isready -U delivery"]
       interval: 10s
       timeout: 5s
       retries: 5
     networks:
-      - nidata-network
+      - delivery-network
     restart: unless-stopped
 
   # Schema setup: the only path that applies the platform schema. It creates what is
@@ -27,11 +27,11 @@ services:
     build:
       context: ../..
       dockerfile: docker/docker/Dockerfile
-    container_name: nidata-schema-setup
+    container_name: delivery-schema-setup
     command: python schema_setup.py
     environment:
       - DEPLOYMENT_MODE=postgres
-      - DATABASE_URL=postgresql://nidata:${POSTGRES_PASSWORD:-secure_password_change_me}@postgres:5432/nidata
+      - DATABASE_URL=postgresql://delivery:${POSTGRES_PASSWORD:-secure_password_change_me}@postgres:5432/delivery
       - PYTHONUNBUFFERED=1
     volumes:
       - ../config:/app/config:ro
@@ -41,7 +41,7 @@ services:
       postgres:
         condition: service_healthy
     networks:
-      - nidata-network
+      - delivery-network
     restart: "no"
 
   # Seed loader: builds the student retention demo from its extracts and submits it,
@@ -51,11 +51,11 @@ services:
     build:
       context: ../..
       dockerfile: docker/docker/Dockerfile
-    container_name: nidata-demo-seed
-    command: python -m nidata.demo --dir /app/seed --store
+    container_name: delivery-demo-seed
+    command: python -m delivery.demo --dir /app/seed --store
     environment:
       - DEPLOYMENT_MODE=postgres
-      - DATABASE_URL=postgresql://nidata:${POSTGRES_PASSWORD:-secure_password_change_me}@postgres:5432/nidata
+      - DATABASE_URL=postgresql://delivery:${POSTGRES_PASSWORD:-secure_password_change_me}@postgres:5432/delivery
       - PYTHONUNBUFFERED=1
     volumes:
       - ../../tests/fixtures/student_retention:/app/seed:ro
@@ -63,7 +63,7 @@ services:
       schema-setup:
         condition: service_completed_successfully
     networks:
-      - nidata-network
+      - delivery-network
     restart: "no"
     profiles:
       - seed
@@ -73,11 +73,11 @@ services:
     build:
       context: ../..
       dockerfile: docker/docker/Dockerfile
-    container_name: nidata-agent-orchestrator
+    container_name: delivery-agent-orchestrator
     command: tail -f /dev/null  # Keep container running for manual agent execution
     environment:
       - DEPLOYMENT_MODE=postgres
-      - DATABASE_URL=postgresql://nidata:${POSTGRES_PASSWORD:-secure_password_change_me}@postgres:5432/nidata
+      - DATABASE_URL=postgresql://delivery:${POSTGRES_PASSWORD:-secure_password_change_me}@postgres:5432/delivery
       - OPENAI_API_KEY=${OPENAI_API_KEY}
       - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
       - PYTHONUNBUFFERED=1
@@ -88,7 +88,7 @@ services:
     depends_on:
       - postgres
     networks:
-      - nidata-network
+      - delivery-network
     restart: unless-stopped
 
   # Streamlit web application
@@ -96,11 +96,11 @@ services:
     build:
       context: ../..
       dockerfile: docker/docker/Dockerfile.streamlit
-    container_name: nidata-streamlit
+    container_name: delivery-streamlit
     command: streamlit run streamlit_app.py --server.port=8501 --server.address=0.0.0.0
     environment:
       - DEPLOYMENT_MODE=postgres
-      - DATABASE_URL=postgresql://nidata:${POSTGRES_PASSWORD:-secure_password_change_me}@postgres:5432/nidata
+      - DATABASE_URL=postgresql://delivery:${POSTGRES_PASSWORD:-secure_password_change_me}@postgres:5432/delivery
       - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
       - PYTHONUNBUFFERED=1
     volumes:
@@ -113,7 +113,7 @@ services:
       schema-setup:
         condition: service_completed_successfully
     networks:
-      - nidata-network
+      - delivery-network
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8501/_stcore/health"]
@@ -124,7 +124,7 @@ services:
   # Nginx reverse proxy (optional - for production)
   nginx:
     image: nginx:alpine
-    container_name: nidata-nginx
+    container_name: delivery-nginx
     volumes:
       - ./nginx.conf:/etc/nginx/nginx.conf:ro
       - ./ssl:/etc/nginx/ssl:ro
@@ -134,7 +134,7 @@ services:
     depends_on:
       - streamlit-app
     networks:
-      - nidata-network
+      - delivery-network
     restart: unless-stopped
     profiles:
       - production  # Only start in production profile
@@ -142,7 +142,7 @@ services:
   # Adminer for database management (development only)
   adminer:
     image: adminer:latest
-    container_name: nidata-adminer
+    container_name: delivery-adminer
     ports:
       - "8080:8080"
     environment:
@@ -150,15 +150,15 @@ services:
     depends_on:
       - postgres
     networks:
-      - nidata-network
+      - delivery-network
     restart: unless-stopped
 
 networks:
-  nidata-network:
+  delivery-network:
     driver: bridge
-    name: nidata-network
+    name: delivery-network
 
 volumes:
   postgres_data:
     driver: local
-    name: nidata_postgres_data
+    name: delivery_postgres_data

@@ -11,7 +11,7 @@
 
 # COMMAND ----------
 
-dbutils.widgets.text("catalog", "nidata_dev", "Unity Catalog")
+dbutils.widgets.text("catalog", "delivery_dev", "Unity Catalog")
 dbutils.widgets.text("repo_root", "", "Repo root (blank: derive from this notebook's path)")
 
 # COMMAND ----------
@@ -45,9 +45,9 @@ if ROOT not in sys.path:
 
 from datetime import date
 
-from nidata.demo import build_draft
-from nidata.persistence.unity_catalog import UnityCatalogRepository, spark_connection
-from nidata.services import intake as intake_service
+from delivery.demo import build_draft
+from delivery.persistence.unity_catalog import UnityCatalogRepository, spark_connection
+from delivery.services import intake as intake_service
 
 CATALOG = dbutils.widgets.get("catalog").strip()
 repository = UnityCatalogRepository(spark_connection(spark), CATALOG)
@@ -61,4 +61,4 @@ for item in submission.quarantine:
 
 # COMMAND ----------
 
-display(spark.sql(f"SELECT use_case_id, use_case_name, tier, owner_name, submitted_on FROM `{CATALOG}`.`nidata`.`use_case`"))
+display(spark.sql(f"SELECT use_case_id, use_case_name, tier, owner_name, submitted_on FROM `{CATALOG}`.`delivery`.`use_case`"))

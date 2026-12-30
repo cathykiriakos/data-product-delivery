@@ -6,8 +6,8 @@ from datetime import date
 
 import pytest
 
-from nidata.contracts import QuarantineItem, UseCaseIntake
-from nidata.persistence import (
+from delivery.contracts import QuarantineItem, UseCaseIntake
+from delivery.persistence import (
     ReferenceValue,
     Repository,
     RunSnapshot,

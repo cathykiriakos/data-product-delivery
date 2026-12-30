@@ -45,7 +45,7 @@ Eight checks now block promotion: a named responsible person, the human subjects
 
 ### The wizard
 
-16. **Screens call services.** `nidata/services/intake.py`, `reference.py` and `runs.py` hold everything the screens do. `docker/app/streamlit_app.py` has no SQL, no storage code and no pipeline logic, and a test fails if that changes.
+16. **Screens call services.** `delivery/services/intake.py`, `reference.py` and `runs.py` hold everything the screens do. `docker/app/streamlit_app.py` has no SQL, no storage code and no pipeline logic, and a test fails if that changes.
 17. **The draft is the intake.** The wizard edits one dictionary in the shape of the intake contract. A draft and a submitted use case are the same stored document. A draft has no submission date.
 18. **Submit saves through the port** and writes no file. Without a database it says so and saves nothing. A gap never stops a submission. Only a draft the contract rejects does.
 19. **Submitting again keeps the first submission date,** so editing a project does not extend its Sandbox period.

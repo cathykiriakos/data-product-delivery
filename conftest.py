@@ -20,7 +20,7 @@ DEMO_DIR = REPO_ROOT / "tests" / "fixtures" / "student_retention"
 if str(APP_DIR) not in sys.path:
     sys.path.insert(0, str(APP_DIR))
 
-from nidata.persistence.seed import COLLECTIONS  # noqa: E402
+from delivery.persistence.seed import COLLECTIONS  # noqa: E402
 
 # Child collections the delivery pipeline reads from a use-case dictionary.
 USE_CASE_COLLECTIONS = COLLECTIONS

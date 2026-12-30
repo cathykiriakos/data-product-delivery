@@ -1,9 +1,9 @@
 """
-NiData Streamlit Artifact Viewer
+Data Product Delivery artifact viewer
 =================================
 
 Streamlit page for visualizing multi-agent delivery artifacts.
-Can be integrated into the main NiData app or run standalone.
+Can be integrated into the main wizard or run standalone.
 
 Displays:
 - Executive Summary (Markdown)
@@ -21,19 +21,19 @@ import glob
 from pathlib import Path
 from typing import Dict, List, Optional
 
-import _bootstrap  # noqa: F401  (makes nidata importable from a checkout)
+import _bootstrap  # noqa: F401  (makes delivery importable from a checkout)
 
-from nidata.pipeline import DELIVERY_AGENTS
-from nidata.pipeline.events import (
+from delivery.pipeline import DELIVERY_AGENTS
+from delivery.pipeline.events import (
     AgentFailed,
     AgentFinished,
     AgentStarted,
     ArtifactsWritten,
     PipelineFinished,
 )
-from nidata.persistence import UseCaseNotFound, open_repository
-from nidata.pipeline.feedback import FeedbackLoop, FileFeedbackStore
-from nidata.services.runs import run_stored
+from delivery.persistence import UseCaseNotFound, open_repository
+from delivery.pipeline.feedback import FeedbackLoop, FileFeedbackStore
+from delivery.services.runs import run_stored
 
 try:
     from graph_explorer import render_graph_explorer
@@ -382,9 +382,9 @@ def run_pipeline_with_progress(
 # Standalone entry point
 if __name__ == "__main__":
     st.set_page_config(
-        page_title="NiData - Artifact Viewer",
+        page_title="Data Product Delivery - Artifact Viewer",
         page_icon="📊",
         layout="wide",
     )
-    st.title("NiData Multi-Agent Delivery Artifacts")
+    st.title("Delivery Artifacts")
     render_artifact_viewer()

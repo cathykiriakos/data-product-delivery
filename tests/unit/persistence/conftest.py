@@ -7,7 +7,7 @@ The contract tests run against three implementations of the port:
   shim. It is not a supported backend. It is here so the SQL the PostgreSQL
   adapter sends is exercised on every machine, including ones with no database.
 - ``postgres``: the PostgreSQL adapter on a real database. It runs when
-  ``NIDATA_TEST_DATABASE_URL`` is set, which CI does.
+  ``DELIVERY_TEST_DATABASE_URL`` is set, which CI does.
 """
 
 from __future__ import annotations
@@ -19,9 +19,9 @@ from datetime import date, datetime, timedelta
 
 import pytest
 
-from nidata.artifacts.dialect import Dialect, Target
-from nidata.persistence import InMemoryRepository
-from nidata.persistence.sql import SqlRepository
+from delivery.artifacts.dialect import Dialect, Target
+from delivery.persistence import InMemoryRepository
+from delivery.persistence.sql import SqlRepository
 
 sqlite3.register_adapter(date, lambda value: value.isoformat())
 sqlite3.register_adapter(datetime, lambda value: value.isoformat(sep=" "))
@@ -43,10 +43,10 @@ class _Cursor:
             return  # the schema is an attached database, created with the connection
         if statement.startswith("DROP SCHEMA"):
             tables = self._connection.execute(
-                "SELECT name FROM nidata.sqlite_master WHERE type = 'table'"
+                "SELECT name FROM delivery.sqlite_master WHERE type = 'table'"
             ).fetchall()
             for (name,) in tables:
-                self._connection.execute(f'DROP TABLE nidata."{name}"')
+                self._connection.execute(f'DROP TABLE delivery."{name}"')
             return
         self._cursor.execute(sql.replace("%s", "?"), params)
 
@@ -62,7 +62,7 @@ class _Connection:
 
     def __init__(self):
         self._connection = sqlite3.connect(":memory:", detect_types=sqlite3.PARSE_DECLTYPES)
-        self._connection.execute("ATTACH DATABASE ':memory:' AS nidata")
+        self._connection.execute("ATTACH DATABASE ':memory:' AS delivery")
 
     def cursor(self):
         return _Cursor(self._connection)
@@ -111,21 +111,21 @@ def repository(request):
     elif request.param == "sqlite":
         repo = SqliteRepository(clock)
     elif request.param == "postgres":
-        url = os.environ.get("NIDATA_TEST_DATABASE_URL")
+        url = os.environ.get("DELIVERY_TEST_DATABASE_URL")
         if not url:
-            pytest.skip("NIDATA_TEST_DATABASE_URL is not set")
+            pytest.skip("DELIVERY_TEST_DATABASE_URL is not set")
         pytest.importorskip("psycopg2")
-        from nidata.persistence.postgres import PostgresRepository
+        from delivery.persistence.postgres import PostgresRepository
 
         repo = PostgresRepository(url, clock)
     else:
         # Live, against a SQL warehouse. The schema in this catalog is dropped
         # and recreated, so name a scratch catalog.
-        catalog = os.environ.get("NIDATA_TEST_CATALOG")
+        catalog = os.environ.get("DELIVERY_TEST_CATALOG")
         if not catalog:
-            pytest.skip("NIDATA_TEST_CATALOG is not set")
+            pytest.skip("DELIVERY_TEST_CATALOG is not set")
         pytest.importorskip("databricks.sql")
-        from nidata.persistence import unity_catalog
+        from delivery.persistence import unity_catalog
 
         repo = unity_catalog.UnityCatalogRepository.from_env(
             {**os.environ, unity_catalog.CATALOG_VARIABLE: catalog}, clock

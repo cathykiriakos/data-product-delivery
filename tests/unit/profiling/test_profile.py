@@ -7,8 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from nidata.profiling import ProfileError, join_hints, profile_file
-from nidata.profiling.profile import infer_type
+from delivery.profiling import ProfileError, join_hints, profile_file
+from delivery.profiling.profile import infer_type
 
 MESSY = Path(__file__).resolve().parents[2] / "fixtures" / "messy"
 
@@ -133,7 +133,7 @@ def test_a_file_of_another_kind_is_rejected_by_name():
 
 
 def test_a_file_over_the_size_limit_is_rejected_by_name(monkeypatch):
-    monkeypatch.setattr("nidata.profiling.profile.MAX_BYTES", 10)
+    monkeypatch.setattr("delivery.profiling.profile.MAX_BYTES", 10)
 
     with pytest.raises(ProfileError, match=r"^big\.csv is larger than 0 MB"):
         profile_file("big.csv", b"id,name\n1,a\n")

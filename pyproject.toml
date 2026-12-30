@@ -3,17 +3,17 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "nidata"
+name = "delivery"
 version = "0.1.0"
 description = "Shared logic for the data product delivery platform"
 requires-python = ">=3.11"
 dependencies = ["pydantic>=2.9,<3", "PyYAML>=6.0", "sqlglot>=30,<31", "Jinja2>=3.1,<4"]
 
 [tool.setuptools.packages.find]
-include = ["nidata*"]
+include = ["delivery*"]
 
 [tool.setuptools.package-data]
-nidata = ["pipeline/prompts/*.txt", "artifacts/templates/*.j2", "domains/*/*.yaml"]
+delivery = ["pipeline/prompts/*.txt", "artifacts/templates/*.j2", "domains/*/*.yaml"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -26,7 +26,7 @@ norecursedirs = [
     "tests/fixtures",
 ]
 markers = [
-    "databricks: requires a live Databricks SQL warehouse (NIDATA_TEST_CATALOG and DATABRICKS_*)",
+    "databricks: requires a live Databricks SQL warehouse (DELIVERY_TEST_CATALOG and DATABRICKS_*)",
     "postgres: requires the Compose PostgreSQL database",
     "app: requires Streamlit and a PostgreSQL database",
     "slow: long-running test",
@@ -52,7 +52,7 @@ select = ["E", "F", "I", "B", "UP"]
 [tool.ruff.lint.per-file-ignores]
 # Moved from docker/app unchanged in U3. Long SQL and prose strings stay as
 # they are until U4 replaces the formatter.
-"nidata/pipeline/agents/*.py" = ["E501"]
-"nidata/pipeline/feedback.py" = ["E501"]
-"nidata/pipeline/cli.py" = ["E501"]
+"delivery/pipeline/agents/*.py" = ["E501"]
+"delivery/pipeline/feedback.py" = ["E501"]
+"delivery/pipeline/cli.py" = ["E501"]
 "docker/app/multi_agent_delivery.py" = ["E501"]

@@ -12,16 +12,16 @@ The schema had drifted: 70 tables on PostgreSQL, 44 on Unity Catalog, 38 shared.
 
 ## Decisions
 
-1. **One port.** `nidata/persistence/port.py` defines `Repository`: use cases, runs, feedback and pick lists. UI code, the pipeline and the entrypoints depend on it and write no SQL. `open_repository` is the only place that picks an adapter.
+1. **One port.** `delivery/persistence/port.py` defines `Repository`: use cases, runs, feedback and pick lists. UI code, the pipeline and the entrypoints depend on it and write no SQL. `open_repository` is the only place that picks an adapter.
 2. **The intake is stored whole.** A use case is one row holding the intake as the JSON document the intake contract validates, plus a few projected columns for listing and date checks (tier, owner, classification, submission date, IRB expiry). Intake rows are open dictionaries from wizards, seed files and extracts, so a normalized table per collection would either drop keys or grow a column per source. The contract is the schema. The database stores what it validated.
-3. **One table manifest.** `nidata/persistence/manifest.yaml` declares nine tables in logical types. `python -m nidata.persistence.render` writes `docker/docker/schema.sql`, which is checked in and marked as generated. A test and a CI step fail if it is stale. The manifest holds only tables the code reads or writes.
-4. **The platform schema has its own namespace**, `nidata`. Tables the pipeline generates for a use case live in `bronze`, `silver`, `gold` and `semantic`, and neither can collide with the other or with the old tables in `public`.
-5. **Schema setup creates what is missing and never changes or drops anything.** It is the only path that applies the schema, and it is safe on every start. The database records the manifest version. If it differs from the code's, setup stops and says so. `--recreate` drops the `nidata` schema and everything in it, and it is never implied.
+3. **One table manifest.** `delivery/persistence/manifest.yaml` declares nine tables in logical types. `python -m delivery.persistence.render` writes `docker/docker/schema.sql`, which is checked in and marked as generated. A test and a CI step fail if it is stale. The manifest holds only tables the code reads or writes.
+4. **The platform schema has its own namespace**, `delivery`. Tables the pipeline generates for a use case live in `bronze`, `silver`, `gold` and `semantic`, and neither can collide with the other or with the old tables in `public`.
+5. **Schema setup creates what is missing and never changes or drops anything.** It is the only path that applies the schema, and it is safe on every start. The database records the manifest version. If it differs from the code's, setup stops and says so. `--recreate` drops the `delivery` schema and everything in it, and it is never implied.
 6. **One SQL implementation for both dialects.** `SqlRepository` builds its statements from the manifest and the dialect target, using only INSERT, DELETE and SELECT. An upsert is a delete and an insert in one transaction, so it needs neither `ON CONFLICT` nor `MERGE`. The PostgreSQL adapter is thirteen lines: a connection.
 7. **The same contract tests run against every implementation**: the in-memory repository, the SQL repository on SQLite through a test shim, and PostgreSQL in CI. SQLite is not a supported backend. It is there so the SQL is exercised on a machine with no database.
 8. **A run is recorded when it ends, completed or failed**: status, errors, the run record, the files written, the sensitive columns flagged and the lineage graph. This is the persistence for sensitivity findings and for lineage that the audit found stubbed.
 9. **Feedback goes to the repository** when there is one, and to files when there is not. The Spark write inside the feedback loop is gone.
-10. **Two platform names.** `nidata/platform.py` maps every legacy name (`standalone`, `generic`, `postgresql`, `docker`) to `postgres` or `databricks`, and resolves the active one from the environment and then config. An unknown name is an error.
+10. **Two platform names.** `delivery/platform.py` maps every legacy name (`standalone`, `generic`, `postgresql`, `docker`) to `postgres` or `databricks`, and resolves the active one from the environment and then config. An unknown name is an error.
 11. **CI starts the whole stack.** A `compose` job brings up the database, runs schema setup twice, seeds a use case from CSV, runs the pipeline against the stored intake, checks the rows, and waits for the web app to report healthy.
 
 ## Differences from the plan
@@ -33,7 +33,7 @@ The schema had drifted: 70 tables on PostgreSQL, 44 on Unity Catalog, 38 shared.
 ## What was removed or replaced
 
 - The 1,100-line `docker/docker/schema.sql` (46 tables) is replaced by the rendered file. `bi_metadata_schema.sql` stays, with the deferred BI work.
-- `docker/app/schema_setup.py` and `docker/app/csv_bulk_loader.py` are now thin entry scripts over `nidata.persistence.setup` and `nidata.persistence.seed`.
+- `docker/app/schema_setup.py` and `docker/app/csv_bulk_loader.py` are now thin entry scripts over `delivery.persistence.setup` and `delivery.persistence.seed`.
 - `docker/docker/migration_add_business_domains.sql` is deleted. It migrated a table that no longer exists.
 - The raw SQL loaders in the viewer, the graph explorer and the demo runner.
 

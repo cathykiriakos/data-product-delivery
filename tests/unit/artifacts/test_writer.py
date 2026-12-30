@@ -8,12 +8,12 @@ from pathlib import Path
 
 import pytest
 
-from nidata.artifacts import ddl, validate, writer
-from nidata.artifacts.dialect import Dialect, Target
-from nidata.artifacts.run_record import code_commit, input_hash
-from nidata.contracts import PUBLISHED, RunRecord
-from nidata.governance import DISCLAIMER
-from nidata.pipeline import run_pipeline
+from delivery.artifacts import ddl, validate, writer
+from delivery.artifacts.dialect import Dialect, Target
+from delivery.artifacts.run_record import code_commit, input_hash
+from delivery.contracts import PUBLISHED, RunRecord
+from delivery.governance import DISCLAIMER
+from delivery.pipeline import run_pipeline
 
 EXPECTED_FILES = {
     "sql/ddl_complete.sql",
@@ -165,14 +165,14 @@ def test_input_hash_ignores_key_order_and_changes_with_content():
 
 
 def test_code_commit_prefers_the_environment_variable(monkeypatch):
-    monkeypatch.setenv("NIDATA_CODE_COMMIT", "abc1234")
+    monkeypatch.setenv("DELIVERY_CODE_COMMIT", "abc1234")
 
     assert code_commit() == "abc1234"
 
 
 def test_code_commit_is_unknown_without_git_or_the_variable(monkeypatch):
-    monkeypatch.delenv("NIDATA_CODE_COMMIT", raising=False)
-    monkeypatch.setattr("nidata.artifacts.run_record.shutil.which", lambda name: None)
+    monkeypatch.delenv("DELIVERY_CODE_COMMIT", raising=False)
+    monkeypatch.setattr("delivery.artifacts.run_record.shutil.which", lambda name: None)
 
     assert code_commit() == "unknown"
 

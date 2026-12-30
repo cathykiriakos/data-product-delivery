@@ -15,8 +15,8 @@ command: ["streamlit", "run", "streamlit_app.py", "--server.port", "8000", "--se
 env:
   - name: DEPLOYMENT_MODE
     value: databricks
-  - name: NIDATA_CATALOG
-    value: nidata_dev
+  - name: DELIVERY_CATALOG
+    value: delivery_dev
   - name: DATABRICKS_HTTP_PATH
     valueFrom: sql-warehouse
   - name: DATABRICKS_TOKEN

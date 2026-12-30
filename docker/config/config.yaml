@@ -9,14 +9,14 @@
 platform:
   type: postgres   # postgres or databricks
 
-# Used on Databricks when NIDATA_CATALOG is not set, and by the artifact layer
+# Used on Databricks when DELIVERY_CATALOG is not set, and by the artifact layer
 # to qualify generated table names.
 database:
-  catalog: nidata_dev
+  catalog: delivery_dev
 
 application:
-  name: NiData
-  page_title: NiData - Project Intake
+  name: Data Product Delivery
+  page_title: Data Product Delivery - Intake
 
 # Pick lists the wizard offers. Schema setup seeds each list that is empty in
 # the database from here; after that the database copy is edited on the Units

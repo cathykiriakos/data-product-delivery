@@ -13,13 +13,13 @@ This agent owns how data products are built: the delivery pipeline, the contract
 
 | Concern | Location |
 |---|---|
-| The single pipeline loop and its events | `nidata/pipeline/runner.py`, `nidata/pipeline/events.py` |
-| The seven agents | `nidata/pipeline/agents/` |
-| Contracts and their published schemas | `nidata/contracts/`, `docs/contracts/` |
-| Logical column types | `nidata/logical_types.py` |
-| Everything that differs by dialect | `nidata/artifacts/dialect.py` |
-| DDL, assertions, lineage, spec, run record | `nidata/artifacts/` |
-| Checks every artifact must pass | `nidata/artifacts/validate.py` |
+| The single pipeline loop and its events | `delivery/pipeline/runner.py`, `delivery/pipeline/events.py` |
+| The seven agents | `delivery/pipeline/agents/` |
+| Contracts and their published schemas | `delivery/contracts/`, `docs/contracts/` |
+| Logical column types | `delivery/logical_types.py` |
+| Everything that differs by dialect | `delivery/artifacts/dialect.py` |
+| DDL, assertions, lineage, spec, run record | `delivery/artifacts/` |
+| Checks every artifact must pass | `delivery/artifacts/validate.py` |
 | Entrypoints for the Docker target | `docker/app/` |
 
 ## Trigger Conditions
@@ -36,7 +36,7 @@ Activate this agent when the task involves any of:
 
 1. **One loop.** Anything that runs the pipeline calls `iter_pipeline` or `run_pipeline`. Render the events for progress. Do not copy the loop.
 
-2. **Contracts are strict and versioned.** Change the model, bump `contract_version`, run `python -m nidata.contracts.export`, and commit all three together.
+2. **Contracts are strict and versioned.** Change the model, bump `contract_version`, run `python -m delivery.contracts.export`, and commit all three together.
 
 3. **Agents describe, the artifact layer renders.** An agent emits logical types and structured descriptions. It never writes SQL and never names a dialect type.
 
@@ -50,7 +50,7 @@ Activate this agent when the task involves any of:
 
 8. **Platform routing in one place.** Read the platform from config or `DEPLOYMENT_MODE` / `PLATFORM_TYPE`. Do not hardcode either path.
 
-9. **Implement the masking the governance types name.** Sensitivity types and strategies come from `nidata/governance/classification.py`. This agent renders them per dialect and verifies every flagged column is masked.
+9. **Implement the masking the governance types name.** Sensitivity types and strategies come from `delivery/governance/classification.py`. This agent renders them per dialect and verifies every flagged column is masked.
 
 10. **Tests with every change.** Unit tests alongside the code, a regression test for any failure found, and `python -m pytest`, `python -m ruff check .` and the schema export check before finishing.
 

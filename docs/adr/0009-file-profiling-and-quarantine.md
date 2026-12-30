@@ -36,7 +36,7 @@ This is also the first slice in which the platform reads real data. ADR 0006 lef
 16. **Acknowledgement needs a name and is not a decision.** It records that a named person has seen the record. The column stays quarantined.
 17. **Resolution is a decision on the intake.** Recording a decision from the Quarantine page writes it to the column row of the stored intake, with a name and a reason, which are required for every decision made there. The record closes and says what was decided: masked, kept in clear, left out for good, not sensitive, or removed from the source. A decision the column rule rejects, such as hashing a government identifier, is refused and nothing is saved.
 18. **The loop closes on the next run.** The first completed run after a resolution is written on the record as `applied_in_run`, so the record shows the decision reached a design. Clearing a decision later opens the record again with new dates, and keeps its history.
-19. **The rules are pure.** `nidata.governance.quarantine.reconcile` takes the intake, the records so far and a date, and returns the records as they should be. Services load, apply and save.
+19. **The rules are pure.** `delivery.governance.quarantine.reconcile` takes the intake, the records so far and a date, and returns the records as they should be. Services load, apply and save.
 
 ## What was not done
 

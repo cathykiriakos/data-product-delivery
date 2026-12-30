@@ -1,4 +1,4 @@
-"""Set up the platform schema. The work is in ``nidata.persistence.setup``.
+"""Set up the platform schema. The work is in ``delivery.persistence.setup``.
 
     python schema_setup.py              # create what is missing, seed empty pick lists
     python schema_setup.py --recreate   # drop the platform schema first
@@ -6,9 +6,9 @@
 
 import sys
 
-import _bootstrap  # noqa: F401  (makes nidata importable from a checkout)
+import _bootstrap  # noqa: F401  (makes delivery importable from a checkout)
 
-from nidata.persistence.setup import main
+from delivery.persistence.setup import main
 
 if __name__ == "__main__":
     sys.exit(main())

@@ -1,0 +1,148 @@
+# The tables the platform stores its own state in.
+#
+# This file is the single definition. `python -m delivery.persistence.render`
+# writes the schema for each dialect from it, and a test fails if a rendered
+# file is stale. Only tables the code reads or writes belong here.
+#
+# Column types are the logical types in delivery/logical_types.py. The renderer
+# picks the physical type for PostgreSQL or Databricks.
+#
+# Raise `version` whenever a table or column changes. Schema setup refuses to
+# run against a database at a different version unless told to recreate it.
+
+version: 4
+schema: delivery
+
+tables:
+  - name: use_case
+    description: >-
+      One row per use case. The intake is stored whole, as the JSON document
+      the intake contract validates. The other columns are projections of it,
+      kept for listing and for date-based checks.
+    primary_key: [use_case_id]
+    columns:
+      - {name: use_case_id, type: STRING, nullable: false}
+      - {name: use_case_name, type: STRING, nullable: false}
+      - {name: tier, type: STRING, nullable: false}
+      - {name: owner_name, type: STRING}
+      - {name: classification, type: STRING}
+      - {name: submitted_on, type: DATE}
+      - {name: irb_expiry, type: DATE}
+      - {name: contract_version, type: STRING, nullable: false}
+      - {name: intake_json, type: STRING, nullable: false}
+      - {name: created_at, type: TIMESTAMP, nullable: false}
+      - {name: updated_at, type: TIMESTAMP, nullable: false}
+
+  - name: run
+    description: One row per pipeline run, with its run record when artifacts were written.
+    primary_key: [run_id]
+    columns:
+      - {name: run_id, type: STRING, nullable: false}
+      - {name: use_case_id, type: STRING, nullable: false}
+      - {name: platform, type: STRING, nullable: false}
+      - {name: status, type: STRING, nullable: false}
+      - {name: started_at, type: STRING}
+      - {name: completed_at, type: STRING}
+      - {name: error_count, type: INT, nullable: false}
+      - {name: errors_json, type: STRING, nullable: false}
+      - {name: run_record_json, type: STRING}
+
+  - name: artifact
+    description: The files a run wrote.
+    primary_key: [run_id, name]
+    columns:
+      - {name: run_id, type: STRING, nullable: false}
+      - {name: use_case_id, type: STRING, nullable: false}
+      - {name: name, type: STRING, nullable: false}
+      - {name: path, type: STRING, nullable: false}
+      - {name: size_bytes, type: BIGINT, nullable: false}
+
+  - name: sensitive_column
+    description: Columns a run flagged as sensitive, and the masking applied.
+    primary_key: [run_id, table_name, column_name]
+    columns:
+      - {name: run_id, type: STRING, nullable: false}
+      - {name: use_case_id, type: STRING, nullable: false}
+      - {name: table_name, type: STRING, nullable: false}
+      - {name: column_name, type: STRING, nullable: false}
+      - {name: sensitivity_type, type: STRING, nullable: false}
+      - {name: sensitivity, type: STRING, nullable: false}
+      - {name: strategy, type: STRING, nullable: false}
+      - {name: source, type: STRING, nullable: false}
+      - {name: decided, type: STRING, nullable: false}
+      - {name: decided_by, type: STRING, nullable: false}
+      - {name: reason, type: STRING, nullable: false}
+
+  - name: lineage_node
+    description: Tables in a run's lineage graph.
+    primary_key: [run_id, node_id]
+    columns:
+      - {name: run_id, type: STRING, nullable: false}
+      - {name: use_case_id, type: STRING, nullable: false}
+      - {name: node_id, type: STRING, nullable: false}
+      - {name: layer, type: STRING, nullable: false}
+      - {name: table_name, type: STRING, nullable: false}
+
+  - name: lineage_edge
+    description: Flows between tables in a run's lineage graph.
+    primary_key: [run_id, source_node_id, target_node_id]
+    columns:
+      - {name: run_id, type: STRING, nullable: false}
+      - {name: use_case_id, type: STRING, nullable: false}
+      - {name: source_node_id, type: STRING, nullable: false}
+      - {name: target_node_id, type: STRING, nullable: false}
+
+  - name: feedback
+    description: Misses recorded by the pipeline and feedback given by people.
+    primary_key: [miss_id]
+    columns:
+      - {name: miss_id, type: STRING, nullable: false}
+      - {name: workflow_id, type: STRING, nullable: false}
+      - {name: use_case_id, type: STRING, nullable: false}
+      - {name: agent_name, type: STRING, nullable: false}
+      - {name: category, type: STRING, nullable: false}
+      - {name: severity, type: STRING, nullable: false}
+      - {name: description, type: STRING}
+      - {name: expected_outcome, type: STRING}
+      - {name: actual_outcome, type: STRING}
+      - {name: root_cause, type: STRING}
+      - {name: remediation, type: STRING}
+      - {name: user_feedback, type: STRING}
+      - {name: created_at, type: STRING}
+      - {name: resolved, type: BOOLEAN, nullable: false}
+      - {name: resolved_at, type: STRING}
+      - {name: resolution_notes, type: STRING}
+
+  - name: quarantine_item
+    description: >-
+      One row per restricted column left out of the design until somebody
+      decides on it. The record is stored whole, as the JSON document the
+      quarantine contract validates. The other columns are projections of it.
+    primary_key: [item_id]
+    columns:
+      - {name: item_id, type: STRING, nullable: false}
+      - {name: use_case_id, type: STRING, nullable: false}
+      - {name: table_name, type: STRING, nullable: false}
+      - {name: column_name, type: STRING, nullable: false}
+      - {name: status, type: STRING, nullable: false}
+      - {name: opened_on, type: DATE, nullable: false}
+      - {name: acknowledge_by, type: DATE, nullable: false}
+      - {name: resolve_by, type: DATE, nullable: false}
+      - {name: item_json, type: STRING, nullable: false}
+
+  - name: reference_value
+    description: Pick lists the wizard reads, such as units and roles.
+    primary_key: [list_name, code]
+    columns:
+      - {name: list_name, type: STRING, nullable: false}
+      - {name: code, type: STRING, nullable: false}
+      - {name: label, type: STRING, nullable: false}
+      - {name: sort_order, type: INT, nullable: false}
+      - {name: is_active, type: BOOLEAN, nullable: false}
+
+  - name: schema_version
+    description: The manifest version this database was set up with.
+    primary_key: [version]
+    columns:
+      - {name: version, type: INT, nullable: false}
+      - {name: applied_at, type: TIMESTAMP, nullable: false}

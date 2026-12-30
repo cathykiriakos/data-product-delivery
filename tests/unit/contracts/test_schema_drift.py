@@ -8,11 +8,11 @@ import subprocess
 
 import pytest
 
-from nidata.contracts import PUBLISHED, export
+from delivery.contracts import PUBLISHED, export
 
 
 def test_committed_schemas_are_current():
-    assert export.stale() == [], "Run: python -m nidata.contracts.export"
+    assert export.stale() == [], "Run: python -m delivery.contracts.export"
 
 
 def test_no_schema_file_is_gitignored():

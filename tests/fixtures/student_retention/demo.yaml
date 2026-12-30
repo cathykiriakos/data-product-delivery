@@ -7,7 +7,7 @@
 #
 # Build the intake and the golden artifacts from it with:
 #
-#   python -m nidata.demo --write
+#   python -m delivery.demo --write
 #
 # Every person, protocol number, agreement and value here is made up.
 
