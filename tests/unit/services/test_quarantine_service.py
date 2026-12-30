@@ -6,10 +6,10 @@ from datetime import date, datetime, timedelta
 
 import pytest
 
-from nidata.contracts.quarantine import NoticeKind, QuarantineStatus, Resolution
-from nidata.persistence import InMemoryRepository, UseCaseNotFound
-from nidata.services import intake as service
-from nidata.services import quarantine, runs
+from delivery.contracts.quarantine import NoticeKind, QuarantineStatus, Resolution
+from delivery.persistence import InMemoryRepository, UseCaseNotFound
+from delivery.services import intake as service
+from delivery.services import quarantine, runs
 
 TODAY = date(2026, 12, 16)
 

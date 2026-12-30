@@ -27,10 +27,16 @@ def test_the_bundle_holds_the_wizard_the_package_and_the_config(build_module, tm
 
     entries = build_module.build(out)
 
-    expected = {"streamlit_app.py", "streamlit_artifact_viewer.py", "nidata", "config", "app.yaml"}
+    expected = {
+        "streamlit_app.py",
+        "streamlit_artifact_viewer.py",
+        "delivery",
+        "config",
+        "app.yaml",
+    }
     assert expected <= set(entries)
     assert (out / "config" / "config.yaml").is_file()
-    assert (out / "nidata" / "domains" / "education" / "policy.yaml").is_file()
+    assert (out / "delivery" / "domains" / "education" / "policy.yaml").is_file()
     assert (out / "requirements.txt").is_file()
     assert not list(out.rglob("__pycache__"))
 

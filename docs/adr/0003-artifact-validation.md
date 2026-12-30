@@ -18,14 +18,14 @@ Agents wrote SQL as strings, and the formatter pasted those strings into a scrip
 ## Decisions
 
 1. **Agents emit structure, never SQL.** Columns carry a logical type (`STRING`, `INT`, `BIGINT`, `DOUBLE`, `DATE`, `TIMESTAMP`, `BOOLEAN`, `DECIMAL(p,s)`). Sensitive columns are a column, a table and a masking strategy. Views are a fact table and a list of joins. The `Column` contract rejects anything that is not a logical type.
-2. **`nidata/artifacts/dialect.py` owns everything that differs between PostgreSQL and Databricks:** quoting, qualified names, physical types and masking expressions. Identifiers are always quoted, so a reserved word or an odd name from a messy extract is safe.
+2. **`delivery/artifacts/dialect.py` owns everything that differs between PostgreSQL and Databricks:** quoting, qualified names, physical types and masking expressions. Identifiers are always quoted, so a reserved word or an odd name from a messy extract is safe.
 3. **Render, check, then write.** `write_artifacts` renders every artifact in memory and runs seven checks. Only if all pass are files written. A failed check writes the validation report alone, fails the run, and records the failure in the feedback log. A use case folder never holds SQL that did not pass.
 4. **The checks are:** DDL parses in the target dialect; PostgreSQL DDL holds no Databricks-only type or clause; every flagged column is masked in its table's view; generated assertions parse; `graph.json` and the diagram in the spec describe the same graph; the spec carries the sensitivity disclaimer; the run record satisfies its contract.
 5. **PostgreSQL output is proven on PostgreSQL.** `tests/integration/test_postgres_artifacts.py` applies the DDL to a real database, checks column types, inserts a row and reads it back through a masked view, and runs the assertions on clean and bad data. CI runs it against a service container and fails if any of those tests skip.
 6. **Data quality rules become SQL assertions, not Spark tests.** An assertion is a SELECT that returns the rows breaking a rule. Only a rule that can be tied to a table and column in the generated schema becomes one, so the assertion file always runs against the schema it ships with. Every other rule is listed in `dq_assertions.json` with the reason. `NOT_NULL` and `UNIQUE` rule types have generated forms today.
 7. **The lineage graph is written twice from one object:** `graph.json` in the format the graph explorer loads, and a Mermaid diagram in the spec.
 8. **Only the run record may differ between runs.** No other artifact carries a timestamp or an identifier. `run_record.json` holds the code commit, contract versions, the SHA-256 of the canonical intake, and null model fields until U10.
-9. **Sensitivity types live in `nidata/governance/classification.py`.** Matching is by whole name tokens. Education-record, student-identifier and demographic types replace the banking ones. Every match is a suggestion, and the spec says so with a fixed disclaimer.
+9. **Sensitivity types live in `delivery/governance/classification.py`.** Matching is by whole name tokens. Education-record, student-identifier and demographic types replace the banking ones. Every match is a suggestion, and the spec says so with a fixed disclaimer.
 10. **Markdown is rendered with Jinja2 templates** in strict mode: a field a template names that the contract does not provide is an error.
 
 ## Contract changes
@@ -58,5 +58,5 @@ Agents wrote SQL as strings, and the formatter pasted those strings into a scrip
 - A semantic view joins a dimension only when the key column exists on both tables. With today's modeling that is rare, so most views select from the fact alone.
 - Databricks SQL is checked by the parser only. Nothing has run it on a workspace.
 - Reconciliation tests from BI metadata are still in the quality agent's output and are not rendered anywhere. BI work is deferred.
-- The prompts in `nidata/pipeline/prompts/` still name the old output fields (`pii_strategy`, `pii_columns`, "Agent Audit"). Nothing sends them to a model. U5 rewrites their governance wording, and U10 must bring them in line with the contracts before enabling enrichment.
+- The prompts in `delivery/pipeline/prompts/` still name the old output fields (`pii_strategy`, `pii_columns`, "Agent Audit"). Nothing sends them to a model. U5 rewrites their governance wording, and U10 must bring them in line with the contracts before enabling enrichment.
 - `README.md` and the user guides still describe `test_suite.py`. The README rewrite is in U8.

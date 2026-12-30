@@ -15,9 +15,9 @@ Most modeling at a university is research: exploratory, small, and run by a PI's
 
 | Concern | Location |
 |---|---|
-| Run record pattern to follow | `nidata/contracts/run_record.py`, `nidata/artifacts/run_record.py` |
-| Intake facts a training dataset carries | `nidata/contracts/governance.py` |
-| Sensitivity flags on input columns | `nidata/governance/classification.py` |
+| Run record pattern to follow | `delivery/contracts/run_record.py`, `delivery/artifacts/run_record.py` |
+| Intake facts a training dataset carries | `delivery/contracts/governance.py` |
+| Sensitivity flags on input columns | `delivery/governance/classification.py` |
 | Experiment tracking | MLflow, standalone or Databricks-managed |
 
 ## Trigger Conditions

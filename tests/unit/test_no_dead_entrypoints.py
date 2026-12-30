@@ -59,10 +59,11 @@ def test_every_app_module_has_an_importer_or_is_an_entrypoint():
 def test_no_legacy_prompts_remain_and_every_package_prompt_is_used():
     assert not (REPO_ROOT / "docker" / "prompts").exists()
 
-    prompts = sorted(p.stem for p in (REPO_ROOT / "nidata" / "pipeline" / "prompts").glob("*.txt"))
+    prompt_dir = REPO_ROOT / "delivery" / "pipeline" / "prompts"
+    prompts = sorted(p.stem for p in prompt_dir.glob("*.txt"))
     agents_text = "".join(
         p.read_text(encoding="utf-8")
-        for p in (REPO_ROOT / "nidata" / "pipeline").rglob("*.py")
+        for p in (REPO_ROOT / "delivery" / "pipeline").rglob("*.py")
     )
     unused = [name for name in prompts if name not in agents_text]
 

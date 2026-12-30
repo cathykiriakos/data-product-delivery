@@ -1,5 +1,5 @@
 """
-NiData Graph Explorer
+Graph Explorer
 =====================
 Three-tab interactive visualisation of the agent knowledge graph.
 
@@ -21,10 +21,10 @@ import math
 import os
 from typing import Dict, List, Optional, Tuple
 
-import _bootstrap  # noqa: F401  (makes nidata importable from a checkout)
+import _bootstrap  # noqa: F401  (makes delivery importable from a checkout)
 import streamlit as st
 
-from nidata.persistence import open_repository, stored_use_case
+from delivery.persistence import open_repository, stored_use_case
 
 # ── Optional rendering libraries ─────────────────────────────────────────────
 try:

@@ -20,7 +20,7 @@ Cathy asked on 2026-12-30 for a sanitized version with the dead code removed.
 
 ## Consequences
 
-- `docker/app` holds the wizard, the viewer, the graph explorer with its two graph modules, the error manager and four thin entry scripts. Everything else is in `nidata/`.
+- `docker/app` holds the wizard, the viewer, the graph explorer with its two graph modules, the error manager and four thin entry scripts. Everything else is in `delivery/`.
 - The Compose file has no Tableau service and mounts no prompts folder. `DEPLOYMENT_MODE=postgres` replaces the two legacy variable names.
 - The error manager no longer knows a Databricks notice. The adapter raises a plain error when a variable is missing.
 - Documentation is the root `README.md`, `CLAUDE.md`, `databricks/README.md`, the decision records and the ledger.

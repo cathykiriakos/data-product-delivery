@@ -12,9 +12,9 @@
 
 # COMMAND ----------
 
-dbutils.widgets.text("catalog", "nidata_dev", "Unity Catalog")
+dbutils.widgets.text("catalog", "delivery_dev", "Unity Catalog")
 dbutils.widgets.text("use_case_id", "UC-STU-2026-001", "Use case id")
-dbutils.widgets.text("output_dir", "", "Output folder (blank: /Volumes/<catalog>/nidata/artifacts)")
+dbutils.widgets.text("output_dir", "", "Output folder (blank: /Volumes/<catalog>/delivery/artifacts)")
 dbutils.widgets.text("repo_root", "", "Repo root (blank: derive from this notebook's path)")
 
 # COMMAND ----------
@@ -49,14 +49,14 @@ if ROOT not in sys.path:
 from datetime import date
 from pathlib import Path
 
-from nidata.governance.evaluate import evaluate
-from nidata.persistence.unity_catalog import UnityCatalogRepository, spark_connection
-from nidata.pipeline.events import AgentFinished, AgentStarted, ArtifactsWritten, PipelineFinished
-from nidata.services.runs import run_stored
+from delivery.governance.evaluate import evaluate
+from delivery.persistence.unity_catalog import UnityCatalogRepository, spark_connection
+from delivery.pipeline.events import AgentFinished, AgentStarted, ArtifactsWritten, PipelineFinished
+from delivery.services.runs import run_stored
 
 CATALOG = dbutils.widgets.get("catalog").strip()
 USE_CASE_ID = dbutils.widgets.get("use_case_id").strip()
-OUTPUT_DIR = dbutils.widgets.get("output_dir").strip() or f"/Volumes/{CATALOG}/nidata/artifacts"
+OUTPUT_DIR = dbutils.widgets.get("output_dir").strip() or f"/Volumes/{CATALOG}/delivery/artifacts"
 
 repository = UnityCatalogRepository(spark_connection(spark), CATALOG)
 

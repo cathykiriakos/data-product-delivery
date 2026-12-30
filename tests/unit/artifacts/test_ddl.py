@@ -6,11 +6,11 @@ import re
 
 import pytest
 
-from nidata.artifacts import ddl
-from nidata.artifacts.dialect import Dialect, Target, dialect_for
-from nidata.artifacts.validate import check_ddl_dialect, check_ddl_parses, parse_error
-from nidata.governance import MaskStrategy
-from nidata.pipeline import run_pipeline
+from delivery.artifacts import ddl
+from delivery.artifacts.dialect import Dialect, Target, dialect_for
+from delivery.artifacts.validate import check_ddl_dialect, check_ddl_parses, parse_error
+from delivery.governance import MaskStrategy
+from delivery.pipeline import run_pipeline
 
 POSTGRES = Target(Dialect.POSTGRES)
 DATABRICKS = Target(Dialect.DATABRICKS, "lab")

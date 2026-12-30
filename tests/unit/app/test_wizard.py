@@ -27,7 +27,7 @@ def _app():
     import streamlit as st
     import streamlit_app
 
-    from nidata.persistence import InMemoryRepository
+    from delivery.persistence import InMemoryRepository
 
     repository = st.session_state.setdefault("repository", InMemoryRepository())
     streamlit_app.main(repository=repository, today=date(2026, 12, 14))
@@ -146,7 +146,7 @@ def test_complete_intake_is_stored_as_a_sandbox_use_case_expiring_in_ninety_days
 
 def test_submitting_writes_no_file(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setenv("NIDATA_CONFIG", str(REPO_ROOT / "docker" / "config" / "config.yaml"))
+    monkeypatch.setenv("DELIVERY_CONFIG", str(REPO_ROOT / "docker" / "config" / "config.yaml"))
     at = _complete(_start())
     _to_review(at)
     _key(at, "submit")
@@ -290,7 +290,7 @@ def _upload_app():
     import streamlit as st
     import streamlit_app
 
-    from nidata.persistence import InMemoryRepository
+    from delivery.persistence import InMemoryRepository
 
     # AppTest cannot put a file in an upload box, so the box is read through this.
     folder = Path(st.session_state["fixture_dir"])

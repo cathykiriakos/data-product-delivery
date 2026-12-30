@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from nidata.pipeline import cli
+from delivery.pipeline import cli
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 APP_DIR = REPO_ROOT / "docker" / "app"
@@ -140,8 +140,8 @@ def viewer(monkeypatch):
 
 def _stored(use_case: dict):
     """A repository that holds the use case, as the viewer's launcher expects."""
-    from nidata.contracts import UseCaseIntake
-    from nidata.persistence import InMemoryRepository
+    from delivery.contracts import UseCaseIntake
+    from delivery.persistence import InMemoryRepository
 
     repository = InMemoryRepository()
     repository.save_use_case(UseCaseIntake.model_validate(use_case))
@@ -164,9 +164,9 @@ def test_viewer_renders_one_completed_status_per_agent(viewer, minimal_use_case)
 
 def test_viewer_shows_a_failed_agent_and_the_error(viewer, minimal_use_case, monkeypatch):
     module, fake = viewer
-    from nidata.pipeline import DELIVERY_AGENTS
-    from nidata.pipeline import runner as runner_module
-    from nidata.pipeline.agents import AgentSpec
+    from delivery.pipeline import DELIVERY_AGENTS
+    from delivery.pipeline import runner as runner_module
+    from delivery.pipeline.agents import AgentSpec
 
     class Broken:
         def execute(self, context, config):
@@ -191,7 +191,7 @@ def test_viewer_shows_a_failed_agent_and_the_error(viewer, minimal_use_case, mon
 
 def test_viewer_reports_a_use_case_that_is_not_stored_and_runs_nothing(viewer):
     module, fake = viewer
-    from nidata.persistence import InMemoryRepository
+    from delivery.persistence import InMemoryRepository
 
     module.run_pipeline_with_progress(InMemoryRepository(), "UC-NOPE", "postgresql", "out", None)
 
@@ -229,7 +229,7 @@ def test_dockerfile_copies_the_shared_package_from_root_relative_paths(dockerfil
     lines = (REPO_ROOT / "docker/docker" / dockerfile).read_text(encoding="utf-8").splitlines()
     copies = [line.split() for line in lines if line.startswith("COPY ")]
 
-    assert ["COPY", "nidata/", "/app/nidata/"] in copies
+    assert ["COPY", "delivery/", "/app/delivery/"] in copies
     for _, source, _ in copies:
         assert not source.startswith(".."), f"{source} reaches above the build context"
         assert (REPO_ROOT / source).exists(), f"{source} does not exist in the build context"
@@ -242,7 +242,7 @@ def test_dockerignore_keeps_the_package_and_app_in_the_context():
         if line.strip() and not line.startswith("#")
     }
 
-    for needed in ("nidata", "docker", "docker/app", "docker/config", "docker/requirements.txt"):
+    for needed in ("delivery", "docker", "docker/app", "docker/config", "docker/requirements.txt"):
         assert needed not in ignored
     for unwanted in ("tests", "output", "docker/output", ".git"):
         assert unwanted in ignored

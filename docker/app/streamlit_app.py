@@ -1,6 +1,6 @@
-"""The NiData intake wizard.
+"""The Data Product Delivery intake wizard.
 
-Screens only. Every action is a call into ``nidata.services``: this file holds
+Screens only. Every action is a call into ``delivery.services``: this file holds
 no SQL, no storage code and no pipeline logic. The draft being edited is the
 intake as a dictionary in ``st.session_state.draft``, in the shape of the
 intake contract, so saving and reloading it restores every step.
@@ -20,14 +20,14 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Any
 
-import _bootstrap  # noqa: F401  (makes nidata importable from a checkout)
+import _bootstrap  # noqa: F401  (makes delivery importable from a checkout)
 import streamlit as st
 import yaml
 from streamlit_artifact_viewer import render_artifact_viewer
 from utils.error_manager import get_error_manager
 
-from nidata.contracts import OutstandingIssue, QuarantineItem
-from nidata.contracts.governance import (
+from delivery.contracts import OutstandingIssue, QuarantineItem
+from delivery.contracts.governance import (
     Answer,
     Classification,
     DeidentificationLevel,
@@ -38,13 +38,13 @@ from nidata.contracts.governance import (
     IrbDetermination,
     RequestorRole,
 )
-from nidata.governance import DISCLAIMER, NOT_SENSITIVE, MaskStrategy
-from nidata.governance.quarantine import overdue
-from nidata.persistence import Repository, UseCaseNotFound, open_repository
-from nidata.profiling import ProfileError, join_hints
-from nidata.services import intake as intake_service
-from nidata.services import quarantine as quarantine_service
-from nidata.services import reference as reference_service
+from delivery.governance import DISCLAIMER, NOT_SENSITIVE, MaskStrategy
+from delivery.governance.quarantine import overdue
+from delivery.persistence import Repository, UseCaseNotFound, open_repository
+from delivery.profiling import ProfileError, join_hints
+from delivery.services import intake as intake_service
+from delivery.services import quarantine as quarantine_service
+from delivery.services import reference as reference_service
 
 APP_DIR = Path(__file__).resolve().parent
 WIDGET = "w_"  # every wizard widget key starts with this, so a loaded draft can reset them
@@ -107,7 +107,7 @@ RULE_TYPES = ("NOT_NULL", "UNIQUE", "RANGE_CHECK", "OTHER")
 SEVERITIES = ("CRITICAL", "HIGH", "MEDIUM", "LOW")
 REFRESH = ("On demand", "Each term", "Monthly", "Weekly", "Daily")
 
-st.set_page_config(page_title="NiData - Project Intake", page_icon="🎯", layout="wide")
+st.set_page_config(page_title="Data Product Delivery - Intake", page_icon="🎯", layout="wide")
 
 
 # --- setup -------------------------------------------------------------------------------
@@ -116,7 +116,7 @@ st.set_page_config(page_title="NiData - Project Intake", page_icon="🎯", layou
 def load_config() -> dict[str, Any]:
     """The base configuration file, or an empty configuration when there is none."""
     candidates = (
-        os.environ.get("NIDATA_CONFIG", ""),
+        os.environ.get("DELIVERY_CONFIG", ""),
         "config/config.yaml",
         "/app/config/config.yaml",
         str(APP_DIR.parent / "config" / "config.yaml"),
@@ -1277,7 +1277,7 @@ def open_saved(app: App) -> None:
 
 def sidebar(app: App) -> None:
     with st.sidebar:
-        st.title("NiData")
+        st.title("Data Product Delivery")
         for view, label in VIEWS.items():
             st.button(
                 label,
@@ -1335,7 +1335,7 @@ def render(app: App) -> None:
         _new_project()
     css = (APP_DIR / "assets" / "app.css").read_text(encoding="utf-8")
     st.markdown(f"<style>{css}</style>", unsafe_allow_html=True)
-    st.markdown('<div class="main-header">NiData</div>', unsafe_allow_html=True)
+    st.markdown('<div class="main-header">Data Product Delivery</div>', unsafe_allow_html=True)
     st.markdown(
         '<div class="sub-header">Data product intake for research and administrative units</div>',
         unsafe_allow_html=True,

@@ -6,7 +6,7 @@ from pathlib import Path
 
 import yaml
 
-from nidata.persistence.setup import REFERENCE_LISTS
+from delivery.persistence.setup import REFERENCE_LISTS
 
 CONFIG_DIR = Path(__file__).resolve().parent.parent / "docker" / "config"
 

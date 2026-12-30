@@ -8,15 +8,15 @@ from datetime import date, timedelta
 import pytest
 from pydantic import ValidationError
 
-from nidata.contracts import UseCaseIntake
-from nidata.contracts.quarantine import (
+from delivery.contracts import UseCaseIntake
+from delivery.contracts.quarantine import (
     NoticeKind,
     QuarantinePolicy,
     QuarantineStatus,
     Resolution,
 )
-from nidata.governance import quarantine
-from nidata.governance.evaluate import load_policy
+from delivery.governance import quarantine
+from delivery.governance.evaluate import load_policy
 
 OPENED = date(2026, 12, 16)
 RULES = quarantine.quarantine_policy()

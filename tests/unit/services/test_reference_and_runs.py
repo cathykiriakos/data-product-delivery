@@ -4,10 +4,10 @@ from __future__ import annotations
 
 import pytest
 
-from nidata.contracts import UseCaseIntake
-from nidata.persistence import InMemoryRepository, UseCaseNotFound
-from nidata.pipeline.events import PipelineFinished
-from nidata.services import reference, runs
+from delivery.contracts import UseCaseIntake
+from delivery.persistence import InMemoryRepository, UseCaseNotFound
+from delivery.pipeline.events import PipelineFinished
+from delivery.services import reference, runs
 
 CONFIG = {"reference_data": {"units": ["Lab", "Registrar"]}}
 

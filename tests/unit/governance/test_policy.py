@@ -9,10 +9,10 @@ import pytest
 import yaml
 from pydantic import ValidationError
 
-from nidata.contracts import GapReport, UseCaseIntake
-from nidata.contracts.governance import Severity, Tier
-from nidata.governance import evaluate as policy
-from nidata.governance.tiers import sandbox_expiry
+from delivery.contracts import GapReport, UseCaseIntake
+from delivery.contracts.governance import Severity, Tier
+from delivery.governance import evaluate as policy
+from delivery.governance.tiers import sandbox_expiry
 
 TODAY = date(2026, 12, 14)
 

@@ -2,7 +2,7 @@
 
 These pin what the pipeline produces. They were written against the old
 orchestrator before any behavior changed, and the snapshot has not changed
-since, which is the evidence that moving the agents into ``nidata`` kept their
+since, which is the evidence that moving the agents into ``delivery`` kept their
 output the same. When a later slice changes output on purpose, update the
 snapshot in the same commit:
 
@@ -17,7 +17,7 @@ from pathlib import Path
 
 import pytest
 
-from nidata.pipeline import run_pipeline
+from delivery.pipeline import run_pipeline
 
 SNAPSHOT = Path(__file__).parent / "snapshots" / "agent_output_keys.json"
 

@@ -1,10 +1,10 @@
 """Generated PostgreSQL artifacts run on a real database.
 
-Needs a PostgreSQL the tests may write to, named by ``NIDATA_TEST_DATABASE_URL``.
+Needs a PostgreSQL the tests may write to, named by ``DELIVERY_TEST_DATABASE_URL``.
 Without it, or without the driver, every test here skips and says why. CI runs
 them against a service container.
 
-    NIDATA_TEST_DATABASE_URL=postgresql://nidata:nidata@localhost:5432/nidata_test \\
+    DELIVERY_TEST_DATABASE_URL=postgresql://delivery:delivery@localhost:5432/delivery_test \\
         python -m pytest -m postgres
 
 The tests drop and recreate the ``bronze``, ``silver``, ``gold`` and
@@ -19,19 +19,19 @@ from pathlib import Path
 
 import pytest
 
-from nidata.artifacts import assertions as dq
-from nidata.artifacts.ddl import LAYERS
-from nidata.pipeline import run_pipeline
+from delivery.artifacts import assertions as dq
+from delivery.artifacts.ddl import LAYERS
+from delivery.pipeline import run_pipeline
 
 pytestmark = pytest.mark.postgres
 
-DATABASE_URL = os.environ.get("NIDATA_TEST_DATABASE_URL")
+DATABASE_URL = os.environ.get("DELIVERY_TEST_DATABASE_URL")
 
 
 @pytest.fixture
 def connection(in_tmp_cwd):
     if not DATABASE_URL:
-        pytest.skip("NIDATA_TEST_DATABASE_URL is not set")
+        pytest.skip("DELIVERY_TEST_DATABASE_URL is not set")
     psycopg2 = pytest.importorskip("psycopg2")
 
     conn = psycopg2.connect(DATABASE_URL)

@@ -118,7 +118,9 @@ def test_the_shared_package_and_its_config_are_clean(files_with_terms):
     dirty = [
         relative
         for relative in files_with_terms
-        if relative.startswith(("nidata/", "docker/config/", ".claude/skills/", "docker/prompts/"))
+        if relative.startswith(
+            ("delivery/", "docker/config/", ".claude/skills/", "docker/prompts/")
+        )
     ]
 
     assert dirty == []

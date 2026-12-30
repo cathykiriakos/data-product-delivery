@@ -1,5 +1,5 @@
 """
-Error Notification Manager for NiData Platform
+Error notification manager for the Streamlit application
 Provides centralized error tracking and user-friendly notification system
 """
 

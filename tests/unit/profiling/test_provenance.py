@@ -7,15 +7,15 @@ from pathlib import Path
 
 import pytest
 
-from nidata.artifacts import lineage
-from nidata.contracts import UseCaseIntake
-from nidata.governance import flag_column
-from nidata.governance.evaluate import evaluate
-from nidata.persistence import InMemoryRepository
-from nidata.pipeline import run_pipeline
-from nidata.profiling import ProfileError
-from nidata.services import intake as service
-from nidata.services import runs
+from delivery.artifacts import lineage
+from delivery.contracts import UseCaseIntake
+from delivery.governance import flag_column
+from delivery.governance.evaluate import evaluate
+from delivery.persistence import InMemoryRepository
+from delivery.pipeline import run_pipeline
+from delivery.profiling import ProfileError
+from delivery.services import intake as service
+from delivery.services import runs
 
 MESSY = Path(__file__).resolve().parents[2] / "fixtures" / "messy"
 TODAY = date(2026, 12, 16)

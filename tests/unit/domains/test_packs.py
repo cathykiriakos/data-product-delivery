@@ -9,8 +9,8 @@ from pathlib import Path
 
 import pytest
 
-from nidata import domains
-from nidata.domains import (
+from delivery import domains
+from delivery.domains import (
     DEFAULT_PACK,
     PACK_VARIABLE,
     PackError,
@@ -19,8 +19,8 @@ from nidata.domains import (
     parse_pack,
     read_pack_yaml,
 )
-from nidata.governance import classification, evaluate
-from nidata.governance.classification import (
+from delivery.governance import classification, evaluate
+from delivery.governance.classification import (
     SENSITIVITY_TYPES,
     MaskStrategy,
     Sensitivity,
@@ -29,7 +29,7 @@ from nidata.governance.classification import (
 )
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
-DOMAINS_DIR = REPO_ROOT / "nidata" / "domains"
+DOMAINS_DIR = REPO_ROOT / "delivery" / "domains"
 
 
 @pytest.fixture
@@ -89,16 +89,16 @@ def test_the_policy_comes_from_the_active_pack(monkeypatch):
 
 def test_each_fact_has_one_home():
     """The policy moved into the pack. A second copy would drift."""
-    assert not (REPO_ROOT / "nidata" / "governance" / "policy.yaml").exists()
+    assert not (REPO_ROOT / "delivery" / "governance" / "policy.yaml").exists()
 
 
 def test_every_pack_file_ships_in_the_wheel():
     config = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8"))
-    patterns = config["tool"]["setuptools"]["package-data"]["nidata"]
+    patterns = config["tool"]["setuptools"]["package-data"]["delivery"]
     for pack_id in available_packs():
         for path in (DOMAINS_DIR / pack_id).rglob("*"):
             if path.is_file() and "__pycache__" not in path.parts:
-                relative = path.relative_to(REPO_ROOT / "nidata").as_posix()
+                relative = path.relative_to(REPO_ROOT / "delivery").as_posix()
                 assert any(fnmatch(relative, pattern) for pattern in patterns), relative
 
 

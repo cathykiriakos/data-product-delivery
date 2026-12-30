@@ -7,11 +7,11 @@ from pathlib import Path
 
 import pytest
 
-from nidata.contracts import DeliveryState
-from nidata.pipeline import DELIVERY_AGENTS, iter_pipeline, run_pipeline
-from nidata.pipeline import runner as runner_module
-from nidata.pipeline.agents import AgentSpec
-from nidata.pipeline.events import (
+from delivery.contracts import DeliveryState
+from delivery.pipeline import DELIVERY_AGENTS, iter_pipeline, run_pipeline
+from delivery.pipeline import runner as runner_module
+from delivery.pipeline.agents import AgentSpec
+from delivery.pipeline.events import (
     AgentFailed,
     AgentFinished,
     AgentStarted,
@@ -19,7 +19,7 @@ from nidata.pipeline.events import (
     PipelineFinished,
     PipelineStarted,
 )
-from nidata.pipeline.prompts import load_prompt, prompt_files
+from delivery.pipeline.prompts import load_prompt, prompt_files
 
 AGENT_NAMES = [spec.name for spec in DELIVERY_AGENTS]
 

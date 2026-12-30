@@ -7,7 +7,7 @@ import copy
 import pytest
 from pydantic import ValidationError
 
-from nidata.contracts import (
+from delivery.contracts import (
     AGENT_CONTRACTS,
     PUBLISHED,
     DeliveryContext,
@@ -15,8 +15,8 @@ from nidata.contracts import (
     RunRecord,
     UseCaseIntake,
 )
-from nidata.pipeline import DELIVERY_AGENTS
-from nidata.pipeline.state import PipelineState
+from delivery.pipeline import DELIVERY_AGENTS
+from delivery.pipeline.state import PipelineState
 
 AGENT_NAMES = list(AGENT_CONTRACTS)
 

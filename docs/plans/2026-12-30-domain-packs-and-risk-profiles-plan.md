@@ -41,9 +41,9 @@ The stack needs to be merged bottom up, #1 first, before new work is stacked muc
 
 Education is wired into the code in five places:
 
-1. **Sensitivity types** are a Python tuple in `nidata/governance/classification.py` (`STUDENT_ID`, `EDUCATION_RECORD`, and so on).
+1. **Sensitivity types** are a Python tuple in `delivery/governance/classification.py` (`STUDENT_ID`, `EDUCATION_RECORD`, and so on).
 2. **The intake contract** has education fields typed into it: `contains_education_records`, `education_records_basis`, `ethics.irb_protocol`, `RequestorRole` with student fellows.
-3. **Checks** are one Python function per policy id in `nidata/governance/evaluate.py`, and several only make sense for a university (`irb_current`, `education_records_answered`, `fellow_access_end_date`).
+3. **Checks** are one Python function per policy id in `delivery/governance/evaluate.py`, and several only make sense for a university (`irb_current`, `education_records_answered`, `fellow_access_end_date`).
 4. **Wizard copy** names the registrar, the IRB and FERPA.
 5. **The term scan** in `tests/governance/test_no_banking_terms.py` fails on `sox`, `glba`, `pci`, `aml`, `kyc`, `credit card` and `bank account`, which a finance pack has to name.
 
@@ -94,7 +94,7 @@ A risk profile is one object with these settings:
 Each pack ships one or more trees. A node asks one question. Each option either goes to another node or ends at an outcome. An outcome is a profile overlay plus a short label shown to the user. Trees are small on purpose: five to eight questions, no loops.
 
 ```yaml
-# nidata/domains/finance/trees/project_risk.yaml  (illustrative)
+# delivery/domains/finance/trees/project_risk.yaml  (illustrative)
 id: finance_project_risk
 version: 1
 start: customer_data
@@ -151,7 +151,7 @@ Organization appetite is a top-level tree with one question per pack ("How shoul
 ## Pack layout
 
 ```text
-nidata/domains/
+delivery/domains/
   core/                 checks and types every pack inherits (owner, agreements, email, phone, government id)
     pack.yaml
     sensitivity.yaml
@@ -196,21 +196,21 @@ Build order: D1, D2, D3, D4, D5, D6, D7. D1 to D3 touch no domain content and ca
 
 | ID | Title | Key paths | Depends on |
 |---|---|---|---|
-| D1 | Education pack extraction, no behavior change | `nidata/domains/`, `classification.py`, `evaluate.py` | U8 merged |
-| D2 | Check primitives | `nidata/governance/checks/`, pack `policy.yaml` | D1 |
-| D3 | Risk profile and decision tree engine | `nidata/governance/profile.py`, `nidata/governance/tree.py`, contracts | D2 |
-| D4 | Domain facts in the intake contract | `nidata/contracts/intake.py`, `nidata/contracts/governance.py` | D3 |
-| D5 | Wizard: domain and risk step | `docker/app/streamlit_app.py`, `nidata/services/` | D4 |
-| D6 | Legal pack, with a synthetic demo | `nidata/domains/legal/`, `tests/fixtures/` | D5 |
-| D7 | Finance pack, with a synthetic demo | `nidata/domains/finance/`, `tests/fixtures/` | D5, term scan decision |
+| D1 | Education pack extraction, no behavior change | `delivery/domains/`, `classification.py`, `evaluate.py` | U8 merged |
+| D2 | Check primitives | `delivery/governance/checks/`, pack `policy.yaml` | D1 |
+| D3 | Risk profile and decision tree engine | `delivery/governance/profile.py`, `delivery/governance/tree.py`, contracts | D2 |
+| D4 | Domain facts in the intake contract | `delivery/contracts/intake.py`, `delivery/contracts/governance.py` | D3 |
+| D5 | Wizard: domain and risk step | `docker/app/streamlit_app.py`, `delivery/services/` | D4 |
+| D6 | Legal pack, with a synthetic demo | `delivery/domains/legal/`, `tests/fixtures/` | D5 |
+| D7 | Finance pack, with a synthetic demo | `delivery/domains/finance/`, `tests/fixtures/` | D5, term scan decision |
 
 ### D1. Education pack extraction
 
-- **Goal:** Every education fact lives in `nidata/domains/education/`, and the platform loads it as the active pack. Output is unchanged.
+- **Goal:** Every education fact lives in `delivery/domains/education/`, and the platform loads it as the active pack. Output is unchanged.
 - **As built:** Education is the only pack. The `core` pack and `extends` are left to D6, when a second pack shows which types are truly shared (ADR 0012). Floors are enforced in code at load.
-- **Approach:** Move `SENSITIVITY_TYPES` to `sensitivity.yaml` and `policy.yaml` into the pack folder. Load both through a `Pack` model validated with Pydantic at start-up. `classify_column` and `evaluate` read the active pack. `NIDATA_POLICY_FILE` keeps working. Add `NIDATA_DOMAIN_PACK`, default `education`.
+- **Approach:** Move `SENSITIVITY_TYPES` to `sensitivity.yaml` and `policy.yaml` into the pack folder. Load both through a `Pack` model validated with Pydantic at start-up. `classify_column` and `evaluate` read the active pack. `DELIVERY_POLICY_FILE` keeps working. Add `DELIVERY_DOMAIN_PACK`, default `education`.
 - **Test scenarios:**
-  - `python -m nidata.demo --check` passes with no change to any golden file.
+  - `python -m delivery.demo --check` passes with no change to any golden file.
   - Every current classification and governance test passes unchanged.
   - A pack file with an unknown key fails at load with the file and key named.
   - A pack type that sets `GOVERNMENT_ID` to `HASH` fails at load (floor).
@@ -263,7 +263,7 @@ Build order: D1, D2, D3, D4, D5, D6, D7. D1 to D3 touch no domain content and ca
 
 These change the plan. The default each one gets if nobody answers is shown in brackets.
 
-1. **The term scan and the finance pack.** The scan bans `sox`, `glba`, `pci`, `aml`, `kyc`, `credit card` and `bank account` everywhere. A finance pack has to use those words. Options: limit the scan so a pack may use the terms only inside its own folder, or keep finance out of this repo. [Scope the scan: banned everywhere except `nidata/domains/finance/`, and still banned in core code and in other packs.]
+1. **The term scan and the finance pack.** The scan bans `sox`, `glba`, `pci`, `aml`, `kyc`, `credit card` and `bank account` everywhere. A finance pack has to use those words. Options: limit the scan so a pack may use the terms only inside its own folder, or keep finance out of this repo. [Scope the scan: banned everywhere except `delivery/domains/finance/`, and still banned in core code and in other packs.]
 2. **Where this goes in the order.** Merge the U1 to U8 stack first and then do D1 to D3 before U9, or finish U9 to U13 first. [Merge the stack, then D1 to D3, then U11, since promotion is where the risk profile matters most, then the rest.]
 3. **Appetite levels.** Three named levels, or a numeric score. [Three named levels. A score invites false precision.]
 4. **Who answers the project tree.** The requester in the wizard, or the responsible person only. [The requester answers, and the responsible person's name is recorded against the answers, the same way column decisions work today.]

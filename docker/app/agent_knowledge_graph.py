@@ -1,5 +1,5 @@
 """
-NiData Agent Knowledge Graph Context
+Agent knowledge graph context
 Provides shared graph context for all agents with:
 - READ/WRITE/CROSS-REFERENCE capabilities
 - Constraint Satisfaction checking (PK/FK, governance, M:M)
@@ -164,7 +164,7 @@ class AgentContext:
 
 class AgentKnowledgeGraph:
     """
-    Shared Knowledge Graph for NiData Agents.
+    Shared knowledge graph for the delivery agents.
 
     Provides:
     - READ: Query nodes, edges, and context

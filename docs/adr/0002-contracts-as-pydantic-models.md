@@ -10,10 +10,10 @@ Agents passed plain dictionaries to each other. Nothing checked their shape, so 
 
 ## Decisions
 
-1. **Every handoff has a Pydantic v2 model in `nidata/contracts/`.** There is one model per agent output, plus the use-case intake, the delivery context and the run record. `AGENT_CONTRACTS` maps each agent name, in chain order, to its model.
+1. **Every handoff has a Pydantic v2 model in `delivery/contracts/`.** There is one model per agent output, plus the use-case intake, the delivery context and the run record. `AGENT_CONTRACTS` maps each agent name, in chain order, to its model.
 2. **Contracts are strict.** Unknown fields are rejected (`extra="forbid"`). A producer cannot add a field without changing the model, its version and its schema file. The one exception is the intake's master record, which passes extra columns through until U5 tightens it.
 3. **No field is optional in an agent output.** The models were derived from the full fixture and from a minimal one with a single source table. Both produce the same keys. A sparse intake yields empty lists, not missing fields, so a prototype does not hit a validation stop.
-4. **Each contract is published as JSON Schema in `docs/contracts/`.** `python -m nidata.contracts.export` writes the files and `--check` fails when any file is stale, missing or orphaned. CI runs the check. The schema carries the version as `x-contract-version`.
+4. **Each contract is published as JSON Schema in `docs/contracts/`.** `python -m delivery.contracts.export` writes the files and `--check` fails when any file is stale, missing or orphaned. CI runs the check. The schema carries the version as `x-contract-version`.
 5. **Pydantic is pinned to one exact version** in `docker/requirements.txt` and `requirements-test.txt`. Schema output can differ between Pydantic releases, and the drift check compares text.
 6. **Nothing is wired into the pipeline in this slice.** U3 validates at each handoff. This slice proves the models fit today's output.
 

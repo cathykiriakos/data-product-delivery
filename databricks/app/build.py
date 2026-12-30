@@ -1,7 +1,7 @@
 """Assemble the folder Databricks Apps deploys for the intake wizard.
 
 Databricks Apps uploads one folder. The wizard's code lives in ``docker/app``
-and the shared package in ``nidata``, so this script copies both, with the base
+and the shared package in ``delivery``, so this script copies both, with the base
 configuration, into ``databricks/app/bundle`` (ignored by git), and adds
 ``app.yaml`` and ``requirements.txt`` from this folder.
 
@@ -25,7 +25,7 @@ REPO_ROOT = HERE.parent.parent
 COPIES = {
     "docker/app": ".",
     "docker/config/config.yaml": "config/config.yaml",
-    "nidata": "nidata",
+    "delivery": "delivery",
     "databricks/app/app.yaml": "app.yaml",
     "databricks/app/requirements.txt": "requirements.txt",
 }

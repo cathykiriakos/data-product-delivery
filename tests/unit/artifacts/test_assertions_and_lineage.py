@@ -8,11 +8,11 @@ import sqlite3
 import pytest
 from agent_knowledge_graph import AgentKnowledgeGraph
 
-from nidata.artifacts import assertions as dq
-from nidata.artifacts import lineage
-from nidata.artifacts.dialect import Dialect, Target
-from nidata.artifacts.validate import check_assertions_parse, check_lineage
-from nidata.pipeline import run_pipeline
+from delivery.artifacts import assertions as dq
+from delivery.artifacts import lineage
+from delivery.artifacts.dialect import Dialect, Target
+from delivery.artifacts.validate import check_assertions_parse, check_lineage
+from delivery.pipeline import run_pipeline
 
 POSTGRES = Target(Dialect.POSTGRES)
 DATABRICKS = Target(Dialect.DATABRICKS, "lab")

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from nidata.governance import (
+from delivery.governance import (
     DISCLAIMER,
     SENSITIVITY_TYPES,
     MaskStrategy,

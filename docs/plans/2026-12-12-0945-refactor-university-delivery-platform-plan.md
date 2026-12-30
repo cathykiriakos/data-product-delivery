@@ -12,7 +12,7 @@ execution: code
 ## Goal Capsule
 
 - **Objective:** A faculty PI, institutional researcher, administrative unit or student fellow can describe a data product in NiData and receive artifacts that are checked before they are shown (specs, DDL, quality assertions, lineage, a run record), on either backend, with FERPA, IRB, provenance and reproducibility recorded and no banking-era approval queue in the way.
-- **Means:** One shared `nidata` package with typed contracts, a single pipeline loop, a persistence port with two adapters, and a rules-as-data governance policy, delivered as fourteen vertical slices (KTD1, KTD3, KTD4, KTD9).
+- **Means:** One shared `delivery` package with typed contracts, a single pipeline loop, a persistence port with two adapters, and a rules-as-data governance policy, delivered as fourteen vertical slices (KTD1, KTD3, KTD4, KTD9).
 - **Authority:** This plan, then `CLAUDE.md`, then the existing code. Where the plan and the code disagree about what exists today, the code wins and the plan is corrected.
 - **Execution profile:** One slice at a time. Each slice ends with the Review and Compound steps in the Definition of Done. Work stops for approval before Slice 1 and before any slice that deletes tracked files (U5, U8, U9, U12).
 - **Stop conditions:** A slice cannot keep the Docker build runnable; a contract change would break a later slice already merged; a governance rule would require a legal determination the code cannot make.
@@ -137,16 +137,16 @@ None block Slice 1. Each has a default recorded under Assumptions and is put to 
 
 ### Key Technical Decisions
 
-- KTD1. **A top-level `nidata` package holds all shared logic.** `docker/app` and `databricks/app` become thin entrypoints. New code is written in the package first, old modules are repointed to it, and old copies are deleted in the slice that makes them unreachable. The alternative, refactoring in place, keeps bare-name imports and the cross-target coupling that already breaks Databricks.
+- KTD1. **A top-level `delivery` package holds all shared logic.** `docker/app` and `databricks/app` become thin entrypoints. New code is written in the package first, old modules are repointed to it, and old copies are deleted in the slice that makes them unreachable. The alternative, refactoring in place, keeps bare-name imports and the cross-target coupling that already breaks Databricks.
 - KTD2. **Contracts are Pydantic v2 models, with JSON Schema exported to `docs/contracts/`.** The existing dataclasses with `to_dict()` (`DeliveryContext`, `MissRecord`, `GraphNode`, `GraphEdge`) are the seams. A drift test compares the exported files to the models.
-- KTD3. **One loop, driven by events.** `nidata.pipeline` exposes a single run function that yields progress events. The Streamlit viewer, the CLI and the demo runner consume it. Clock and identifier sources are injected so runs are repeatable.
+- KTD3. **One loop, driven by events.** `delivery.pipeline` exposes a single run function that yields progress events. The Streamlit viewer, the CLI and the demo runner consume it. Clock and identifier sources are injected so runs are repeatable.
 - KTD4. **A persistence port with two adapters and one table manifest.** The manifest declares only the tables the code uses, and a renderer writes `schema.sql` for PostgreSQL and Unity Catalog. Both rendered files are checked in. The 70-table PostgreSQL schema and the 44-table Unity Catalog schema shrink to the manifest set.
 - KTD5. **Artifacts are checked with a SQL parser and a real database.** `sqlglot` parses DDL and assertions per dialect. An integration test applies PostgreSQL DDL to a throwaway database. Markdown is rendered from contracts with templates, not string concatenation.
 - KTD6. **The run record is the reproducibility unit.** It carries the fields in R19. With the feedback log, it is the only output allowed to differ between two identical runs (R3).
 - KTD7. **One model client interface, Anthropic first, off by default.** Output is parsed into the agent's contract. One retry on failure, then quarantine (R5). The model identifier comes from config, replacing the hardcoded value in `multi_agent_delivery.py`.
-- KTD8. **Python 3.11, `ruff`, `pytest`, GitHub Actions.** 3.11 matches the Docker image. `ruff` checks `nidata/` and `tests/` from U1. Legacy modules under `docker/app` and `databricks/app` are excluded until they move or are deleted, and are never auto-fixed. Type checking is not added in this program.
-- KTD11. **The Docker build context is the repo root.** The images copy `nidata/` beside the app code, and a root `.dockerignore` keeps output and media out. Prompts ship inside the package as package data, so both targets load them the same way.
-- KTD9. **Governance rules are data.** `nidata/governance/policy.yaml` lists checks with a severity of `advisory` or `blocks_promotion`. A pure function evaluates an intake and returns the pre-flight gap report shape from the certification framework: a ready flag and a list of gaps with severity, check and issue.
+- KTD8. **Python 3.11, `ruff`, `pytest`, GitHub Actions.** 3.11 matches the Docker image. `ruff` checks `delivery/` and `tests/` from U1. Legacy modules under `docker/app` and `databricks/app` are excluded until they move or are deleted, and are never auto-fixed. Type checking is not added in this program.
+- KTD11. **The Docker build context is the repo root.** The images copy `delivery/` beside the app code, and a root `.dockerignore` keeps output and media out. Prompts ship inside the package as package data, so both targets load them the same way.
+- KTD9. **Governance rules are data.** `delivery/governance/policy.yaml` lists checks with a severity of `advisory` or `blocks_promotion`. A pure function evaluates an intake and returns the pre-flight gap report shape from the certification framework: a ready flag and a list of gaps with severity, check and issue.
 - KTD10. **A removal ledger tracks every banking assumption.** It follows the refresh-ledger pattern from the program management repository: one row per item with its location and whether it was removed, renamed or replaced.
 
 ### High-Level Technical Design
@@ -155,17 +155,17 @@ Component boundaries after the refactor:
 
 ```mermaid
 flowchart TB
-  UI[Streamlit wizard and viewer] --> SVC[nidata.services]
+  UI[Streamlit wizard and viewer] --> SVC[delivery.services]
   CLI[CLI and demo runner] --> SVC
   NB[Databricks notebooks and MCP server] --> SVC
-  SVC --> PROF[nidata.profiling file profiler]
-  SVC --> GOV[nidata.governance policy check]
-  SVC --> PIPE[nidata.pipeline single loop]
+  SVC --> PROF[delivery.profiling file profiler]
+  SVC --> GOV[delivery.governance policy check]
+  SVC --> PIPE[delivery.pipeline single loop]
   PIPE --> AG[Seven agents]
-  AG --> CON[nidata.contracts]
-  PIPE --> ART[nidata.artifacts render and validate]
-  PIPE -.optional.-> LLM[nidata.llm client]
-  SVC --> PORT[nidata.persistence port]
+  AG --> CON[delivery.contracts]
+  PIPE --> ART[delivery.artifacts render and validate]
+  PIPE -.optional.-> LLM[delivery.llm client]
+  SVC --> PORT[delivery.persistence port]
   PORT --> PG[PostgreSQL adapter]
   PORT --> UC[Unity Catalog adapter]
   ART --> OUT[Artifact folder and run record]
@@ -208,7 +208,7 @@ sequenceDiagram
 ### Output Structure
 
 ```text
-nidata/
+delivery/
   contracts/      intake, agent outputs, context, run record, schema export
   pipeline/       single loop, events, agents, prompts, feedback
   profiling/      file profiler, file provenance
@@ -288,19 +288,19 @@ These are unconfirmed bets. Each is cheap to change before the slice named.
 | U-ID | Title | Key paths | Depends on |
 |---|---|---|---|
 | U1 | Safety net, tooling and truthful docs | `pyproject.toml`, `tests/unit/`, `.github/workflows/`, `CLAUDE.md`, `docs/` | none |
-| U2 | Contracts package | `nidata/contracts/`, `docs/contracts/` | U1 |
-| U3 | Single pipeline loop | `nidata/pipeline/`, `docker/app/streamlit_artifact_viewer.py` | U2 |
-| U4 | Validated artifact generation | `nidata/artifacts/` | U3 |
-| U5 | University governance policy | `nidata/governance/`, `.claude/skills/` | U2, U4 |
-| U6 | Persistence port and PostgreSQL adapter | `nidata/persistence/`, `docker/docker/` | U2, U5 |
-| U7 | Wizard on services, university vocabulary | `docker/app/streamlit_app.py`, `nidata/services/` | U5, U6 |
+| U2 | Contracts package | `delivery/contracts/`, `docs/contracts/` | U1 |
+| U3 | Single pipeline loop | `delivery/pipeline/`, `docker/app/streamlit_artifact_viewer.py` | U2 |
+| U4 | Validated artifact generation | `delivery/artifacts/` | U3 |
+| U5 | University governance policy | `delivery/governance/`, `.claude/skills/` | U2, U4 |
+| U6 | Persistence port and PostgreSQL adapter | `delivery/persistence/`, `docker/docker/` | U2, U5 |
+| U7 | Wizard on services, university vocabulary | `docker/app/streamlit_app.py`, `delivery/services/` | U5, U6 |
 | U8 | University demo corpus | `tests/fixtures/`, `docker/output/`, `README.md` | U4, U7, U14 |
-| U9 | Unity Catalog adapter and shared package on Databricks | `nidata/persistence/`, `databricks/` | U6 |
-| U10 | Model enrichment behind contracts | `nidata/llm/` | U3 |
-| U11 | Promotion, expiry and footprint | `nidata/services/`, viewer | U5, U6, U4 |
+| U9 | Unity Catalog adapter and shared package on Databricks | `delivery/persistence/`, `databricks/` | U6 |
+| U10 | Model enrichment behind contracts | `delivery/llm/` | U3 |
+| U11 | Promotion, expiry and footprint | `delivery/services/`, viewer | U5, U6, U4 |
 | U12 | Retire the legacy pipeline and dead modules | `docker/app/`, `docker/prompts/` | U9 |
-| U13 | dbt scaffold artifact | `nidata/artifacts/` | U4 |
-| U14 | Source file profiling and provenance | `nidata/profiling/`, wizard | U7 |
+| U13 | dbt scaffold artifact | `delivery/artifacts/` | U4 |
+| U14 | Source file profiling and provenance | `delivery/profiling/`, wizard | U7 |
 
 Build order: U1, U2, U3, U4, U5, U6, U7, U14, U8, U9, U10, U11, U12, U13.
 
@@ -333,7 +333,7 @@ Build order: U1, U2, U3, U4, U5, U6, U7, U14, U8, U9, U10, U11, U12, U13.
 - **Goal:** Typed, published contracts for intake, each agent output, the delivery context and the run record.
 - **Requirements:** R2, R4
 - **Dependencies:** U1
-- **Files:** `nidata/__init__.py`, `nidata/contracts/intake.py`, `nidata/contracts/agents.py`, `nidata/contracts/context.py`, `nidata/contracts/run_record.py`, `nidata/contracts/export.py`, `docs/contracts/*.schema.json`, `tests/unit/contracts/test_contracts.py`, `tests/unit/contracts/test_schema_drift.py`, `docker/requirements.txt`, `docs/adr/0002-contracts-as-pydantic-models.md`
+- **Files:** `delivery/__init__.py`, `delivery/contracts/intake.py`, `delivery/contracts/agents.py`, `delivery/contracts/context.py`, `delivery/contracts/run_record.py`, `delivery/contracts/export.py`, `docs/contracts/*.schema.json`, `tests/unit/contracts/test_contracts.py`, `tests/unit/contracts/test_schema_drift.py`, `docker/requirements.txt`, `docs/adr/0002-contracts-as-pydantic-models.md`
 - **Approach:** Derive each model from what the deterministic agents return today for both U1 fixtures, tightening types where the characterization tests show stable shape. A field absent from the minimal run is optional. Give every contract a version string. The export module writes one schema file per contract and has a check mode for CI. Do not wire the models into the pipeline yet.
 - **Patterns to follow:** `DeliveryContext` in `docker/app/multi_agent_delivery.py`.
 - **Test scenarios:**
@@ -347,7 +347,7 @@ Build order: U1, U2, U3, U4, U5, U6, U7, U14, U8, U9, U10, U11, U12, U13.
 - **Goal:** One loop that every entrypoint calls, with contract validation at each handoff and repeatable output.
 - **Requirements:** R1, R2, R3, R23
 - **Dependencies:** U2
-- **Files:** `nidata/pipeline/runner.py`, `nidata/pipeline/events.py`, `nidata/pipeline/agents/`, `nidata/pipeline/prompts/`, `nidata/pipeline/feedback.py`, `docker/app/multi_agent_delivery.py`, `docker/app/streamlit_artifact_viewer.py`, `docker/app/demo_runner.py`, `docker/app/feedback_loop.py`, `docker/docker/docker-compose.yml`, `docker/docker/Dockerfile`, `docker/docker/Dockerfile.streamlit`, `.dockerignore`, `tests/unit/pipeline/test_runner.py`, `tests/unit/pipeline/test_determinism.py`, `docs/adr/0008-single-loop-and-docker-build-context.md`
+- **Files:** `delivery/pipeline/runner.py`, `delivery/pipeline/events.py`, `delivery/pipeline/agents/`, `delivery/pipeline/prompts/`, `delivery/pipeline/feedback.py`, `docker/app/multi_agent_delivery.py`, `docker/app/streamlit_artifact_viewer.py`, `docker/app/demo_runner.py`, `docker/app/feedback_loop.py`, `docker/docker/docker-compose.yml`, `docker/docker/Dockerfile`, `docker/docker/Dockerfile.streamlit`, `.dockerignore`, `tests/unit/pipeline/test_runner.py`, `tests/unit/pipeline/test_determinism.py`, `docs/adr/0008-single-loop-and-docker-build-context.md`
 - **Approach:**
   1. Move the seven agents and their seven prompts into the package unchanged in behavior. Prompts load as package data (KTD11).
   2. Move `FeedbackLoop` into the package with the injected clock and identifier source. The runner records contract failures through it.
@@ -355,12 +355,12 @@ Build order: U1, U2, U3, U4, U5, U6, U7, U14, U8, U9, U10, U11, U12, U13.
   4. Remove the unvalidated Claude call and its merge. U10 brings enrichment back behind contracts.
   5. Replace the inline loop in the viewer and the one in the demo runner with calls to the runner.
   6. Leave `docker/app/multi_agent_delivery.py` as a thin CLI over the runner.
-  7. Move the Compose build context to the repo root and copy `nidata/` into the images per KTD11.
+  7. Move the Compose build context to the repo root and copy `delivery/` into the images per KTD11.
   8. Leave `databricks/app` untouched until U9.
 - **Test scenarios:**
   - Two runs with the same intake, clock and identifier source produce equal results, excluding the feedback summary.
   - The minimal intake runs end to end with no validation stop.
-  - `import nidata` succeeds inside the built Streamlit image.
+  - `import delivery` succeeds inside the built Streamlit image.
   - The built image holds no demo media or output folders.
   - An agent that returns an invalid output stops the run, and the error names that agent and field.
   - The runner emits one start and one finish event per agent, in chain order.
@@ -372,14 +372,14 @@ Build order: U1, U2, U3, U4, U5, U6, U7, U14, U8, U9, U10, U11, U12, U13.
 - **Goal:** Artifacts rendered from contracts and checked before they are written.
 - **Requirements:** R3, R13, R16, R17, R18, R19
 - **Dependencies:** U3
-- **Files:** `nidata/governance/classification.py`, `nidata/artifacts/ddl.py`, `nidata/artifacts/assertions.py`, `nidata/artifacts/lineage.py`, `nidata/artifacts/spec.py`, `nidata/artifacts/run_record.py`, `nidata/artifacts/validate.py`, `nidata/artifacts/templates/`, `docker/app/artifact_formatter.py`, `tests/unit/artifacts/`, `tests/integration/test_ddl_executes_postgres.py`, `docs/adr/0003-artifact-validation.md`
+- **Files:** `delivery/governance/classification.py`, `delivery/artifacts/ddl.py`, `delivery/artifacts/assertions.py`, `delivery/artifacts/lineage.py`, `delivery/artifacts/spec.py`, `delivery/artifacts/run_record.py`, `delivery/artifacts/validate.py`, `delivery/artifacts/templates/`, `docker/app/artifact_formatter.py`, `tests/unit/artifacts/`, `tests/integration/test_ddl_executes_postgres.py`, `docs/adr/0003-artifact-validation.md`
 - **Approach:**
   1. Render DDL per dialect from the data-model contract and parse it per KTD5. A parse failure fails the run.
   2. Emit each quality rule as a SQL assertion that returns failing rows, replacing the Spark-only generated test suite.
   3. Build the lineage graph once and write it as `graph.json` and as a diagram block in the Markdown spec.
   4. Write the run record per KTD6.
   5. Write a validation report beside the artifacts listing each check and its result.
-  6. Define column sensitivity types once in `nidata/governance/classification.py`: education-record and direct-identifier types replace the banking ones, each with a masking strategy. Artifacts and, from U5, intake both read this file.
+  6. Define column sensitivity types once in `delivery/governance/classification.py`: education-record and direct-identifier types replace the banking ones, each with a masking strategy. Artifacts and, from U5, intake both read this file.
   7. State in every generated spec that sensitivity flags are suggestions from column names and profiles, not a clearance.
 - **Execution note:** Turn the U1 expected failures into passing tests one at a time.
 - **Test scenarios:**
@@ -399,7 +399,7 @@ Build order: U1, U2, U3, U4, U5, U6, U7, U14, U8, U9, U10, U11, U12, U13.
 - **Goal:** Replace the banking governance model with a policy that advises in Sandbox and blocks only promotion.
 - **Requirements:** R9, R10, R11, R12, R13, R14, R15, R24
 - **Dependencies:** U2, U4
-- **Files:** `nidata/governance/policy.yaml`, `nidata/governance/evaluate.py`, `nidata/governance/tiers.py`, `nidata/governance/classification.py`, `nidata/contracts/intake.py`, `docker/config/config.yaml`, `docker/docker/bi_metadata_schema.sql`, `docker/prompts/*.txt`, `.claude/skills/*/SKILL.md`, `CLAUDE.md`, `tests/unit/governance/test_policy.py`, `tests/governance/test_no_banking_terms.py`, `docs/adr/0004-flag-and-record-governance.md`, `docs/program-management/banking-removal-ledger.md`
+- **Files:** `delivery/governance/policy.yaml`, `delivery/governance/evaluate.py`, `delivery/governance/tiers.py`, `delivery/governance/classification.py`, `delivery/contracts/intake.py`, `docker/config/config.yaml`, `docker/docker/bi_metadata_schema.sql`, `docker/prompts/*.txt`, `.claude/skills/*/SKILL.md`, `CLAUDE.md`, `tests/unit/governance/test_policy.py`, `tests/governance/test_no_banking_terms.py`, `docs/adr/0004-flag-and-record-governance.md`, `docs/program-management/banking-removal-ledger.md`
 - **Approach:**
   1. Extend the intake contract with the R9 fields.
   2. Write the policy file and evaluator per KTD9, with the R12 checks as `blocks_promotion` and primary key, foreign key and quality-rule presence as `advisory`.
@@ -430,7 +430,7 @@ Build order: U1, U2, U3, U4, U5, U6, U7, U14, U8, U9, U10, U11, U12, U13.
 - **Goal:** The wizard saves, the pipeline loads, and PostgreSQL is reached only through the port.
 - **Requirements:** R6, R7, R8, R23
 - **Dependencies:** U2, U5
-- **Files:** `nidata/persistence/port.py`, `nidata/persistence/postgres.py`, `nidata/persistence/manifest.yaml`, `nidata/persistence/render.py`, `docker/docker/schema.sql`, `docker/docker/docker-compose.yml`, `docker/app/schema_setup.py`, `docker/app/streamlit_artifact_viewer.py`, `docker/app/graph_explorer.py`, `docker/app/demo_runner.py`, `docker/app/csv_bulk_loader.py`, `nidata/pipeline/feedback.py`, `tests/unit/persistence/test_manifest_render.py`, `tests/integration/test_postgres_repository.py`, `docs/adr/0005-persistence-port-and-table-manifest.md`
+- **Files:** `delivery/persistence/port.py`, `delivery/persistence/postgres.py`, `delivery/persistence/manifest.yaml`, `delivery/persistence/render.py`, `docker/docker/schema.sql`, `docker/docker/docker-compose.yml`, `docker/app/schema_setup.py`, `docker/app/streamlit_artifact_viewer.py`, `docker/app/graph_explorer.py`, `docker/app/demo_runner.py`, `docker/app/csv_bulk_loader.py`, `delivery/pipeline/feedback.py`, `tests/unit/persistence/test_manifest_render.py`, `tests/integration/test_postgres_repository.py`, `docs/adr/0005-persistence-port-and-table-manifest.md`
 - **Approach:**
   1. Declare the manifest: use case, sources and columns, requirements, quality rules, stakeholders, governance record, run, artifact, lineage node and edge, PII finding, footprint, feedback, and the reference lists the wizard reads.
   2. Render `schema.sql` for PostgreSQL from the manifest and replace the current file. Approval, audit and override tables drop out because they are not in the manifest.
@@ -456,7 +456,7 @@ Build order: U1, U2, U3, U4, U5, U6, U7, U14, U8, U9, U10, U11, U12, U13.
 - **Goal:** The Streamlit app collects the university intake, calls services, and holds no SQL or pipeline logic.
 - **Requirements:** R6, R9, R10, R11, R14, R23
 - **Dependencies:** U5, U6
-- **Files:** `nidata/services/intake.py`, `nidata/services/runs.py`, `docker/app/streamlit_app.py`, `docker/app/streamlit_artifact_viewer.py`, `nidata/services/reference.py`, `tests/unit/services/test_intake_service.py`, `tests/integration/test_wizard_submit.py`
+- **Files:** `delivery/services/intake.py`, `delivery/services/runs.py`, `docker/app/streamlit_app.py`, `docker/app/streamlit_artifact_viewer.py`, `delivery/services/reference.py`, `tests/unit/services/test_intake_service.py`, `tests/integration/test_wizard_submit.py`
 - **Approach:**
   1. Add services for save draft, submit, run, and reading and editing reference lists. The app calls only these, including the unit admin panel that edits domains with raw SQL today.
   2. Rename fields and steps: owner and technical contact, unit, research or operational question. Replace the Stakeholders and Approvals step with People, without the approver checkbox.
@@ -495,18 +495,18 @@ Build order: U1, U2, U3, U4, U5, U6, U7, U14, U8, U9, U10, U11, U12, U13.
 
 ### U9. Unity Catalog adapter and shared package on Databricks
 
-- **As built (2026-12-30, ADR 0013):** the adapter takes either the Databricks SQL connector or a notebook's Spark session; ten notebooks became three; the wizard is deployed as a Databricks App assembled from `docker/app`; no wheel is built, the notebooks import from the Git folder. Live verification is opt-in through `NIDATA_TEST_CATALOG` and has not been run.
+- **As built (2026-12-30, ADR 0013):** the adapter takes either the Databricks SQL connector or a notebook's Spark session; ten notebooks became three; the wizard is deployed as a Databricks App assembled from `docker/app`; no wheel is built, the notebooks import from the Git folder. Live verification is opt-in through `DELIVERY_TEST_CATALOG` and has not been run.
 
 - **Goal:** Databricks runs the same package and the same pipeline as Docker.
 - **Requirements:** R7, R8, R22
 - **Dependencies:** U6
-- **Files:** `nidata/persistence/unity_catalog.py`, `databricks/sql/`, `databricks/app/`, `databricks/notebooks/05_Run_Agentic_Solution.py`, `databricks/mcp_server/nidata_databricks_mcp.py`, `databricks/prompts/`, `tests/unit/persistence/test_unity_catalog_sql.py`, `tests/e2e_databricks/test_databricks_e2e.py`, `docs/adr/0006-databricks-consumes-shared-package.md`
+- **Files:** `delivery/persistence/unity_catalog.py`, `databricks/sql/`, `databricks/app/`, `databricks/notebooks/05_Run_Agentic_Solution.py`, `databricks/mcp_server/delivery_databricks_mcp.py`, `databricks/prompts/`, `tests/unit/persistence/test_unity_catalog_sql.py`, `tests/e2e_databricks/test_databricks_e2e.py`, `docs/adr/0006-databricks-consumes-shared-package.md`
 - **Approach:**
   1. Render the Unity Catalog schema from the manifest and replace the hand-written files.
   2. Implement the adapter against the same port, with SQL generation separated from execution so it can be tested offline.
-  3. Repoint notebook 05 and the MCP tool to the pipeline runner, giving `nidata_run_delivery_pipeline` one code path.
+  3. Repoint notebook 05 and the MCP tool to the pipeline runner, giving `run_delivery_pipeline` one code path.
   4. Delete the duplicated modules and prompts under `databricks/`.
-  5. Build `nidata` as a wheel. Notebooks install it, and the Databricks App, which uploads only `databricks/app`, lists it with `pydantic` and `sqlglot` in its dependencies. Move the feedback loop's Spark writes behind the adapter.
+  5. Build `delivery` as a wheel. Notebooks install it, and the Databricks App, which uploads only `databricks/app`, lists it with `pydantic` and `sqlglot` in its dependencies. Move the feedback loop's Spark writes behind the adapter.
 - **Test scenarios:**
   - The wheel builds and contains the prompts and the policy file.
   - The term scan passes with `databricks/` removed from the allowlist.
@@ -522,7 +522,7 @@ Build order: U1, U2, U3, U4, U5, U6, U7, U14, U8, U9, U10, U11, U12, U13.
 - **Goal:** Optional model enrichment that cannot corrupt a run.
 - **Requirements:** R5, R19, R20
 - **Dependencies:** U3
-- **Files:** `nidata/llm/client.py`, `nidata/llm/anthropic_provider.py`, `nidata/llm/quarantine.py`, `nidata/pipeline/runner.py`, `docker/requirements.txt`, `docker/config/config.yaml`, `tests/unit/llm/test_enrichment.py`, `docs/adr/0007-model-enrichment-and-quarantine.md`
+- **Files:** `delivery/llm/client.py`, `delivery/llm/anthropic_provider.py`, `delivery/llm/quarantine.py`, `delivery/pipeline/runner.py`, `docker/requirements.txt`, `docker/config/config.yaml`, `tests/unit/llm/test_enrichment.py`, `docs/adr/0007-model-enrichment-and-quarantine.md`
 - **Approach:** Implement KTD7. Record token usage and cost on the run record. Write accepted model output to the run folder and reference it by hash in the run record, and add a replay mode that renders artifacts from that stored output with no model call. Enrichment is off unless config enables it and a key is present. Read the current Anthropic SDK documentation before writing the provider.
 - **Test scenarios:**
   - A replayed enriched run is byte-identical to the original.
@@ -538,7 +538,7 @@ Build order: U1, U2, U3, U4, U5, U6, U7, U14, U8, U9, U10, U11, U12, U13.
 - **Goal:** Owners can promote a use case, see what expires, and see what it costs.
 - **Requirements:** R10, R11, R12, R20
 - **Dependencies:** U4, U5, U6
-- **Files:** `nidata/services/promote.py`, `nidata/services/footprint.py`, `nidata/governance/tiers.py`, `docker/app/streamlit_artifact_viewer.py`, `tests/unit/services/test_promote.py`, `tests/unit/services/test_footprint.py`, `tests/integration/test_lifecycle_postgres.py`
+- **Files:** `delivery/services/promote.py`, `delivery/services/footprint.py`, `delivery/governance/tiers.py`, `docker/app/streamlit_artifact_viewer.py`, `tests/unit/services/test_promote.py`, `tests/unit/services/test_footprint.py`, `tests/integration/test_lifecycle_postgres.py`
 - **Approach:** The promote service runs the policy check and moves the tier only when no blocking gap exists, recording who attested and when. The effective tier is computed from current dates whenever a use case is loaded, so a lapse takes effect with no scheduler. A CLI sweep persists those changes in bulk. The footprint service assembles the R20 figures and labels each as measured or declared.
 - **Test scenarios:**
   - Promoting a use case with no blocking gaps moves it to Managed and records the actor.
@@ -570,7 +570,7 @@ Build order: U1, U2, U3, U4, U5, U6, U7, U14, U8, U9, U10, U11, U12, U13.
 - **Goal:** An optional dbt project scaffold generated from the same contracts.
 - **Requirements:** R16, R17
 - **Dependencies:** U4
-- **Files:** `nidata/artifacts/dbt.py`, `nidata/artifacts/templates/dbt/`, `tests/unit/artifacts/test_dbt_scaffold.py`, `tests/integration/test_dbt_scaffold_runs.py`, `requirements-dev.txt`
+- **Files:** `delivery/artifacts/dbt.py`, `delivery/artifacts/templates/dbt/`, `tests/unit/artifacts/test_dbt_scaffold.py`, `tests/integration/test_dbt_scaffold_runs.py`, `requirements-dev.txt`
 - **Approach:** Emit staging and mart models, a `schema.yml` with tests mapped from the quality rules, and a sources file. Validate model SQL with the parser and the YAML against a small structural check as the fast path. An integration test runs `dbt parse` and `dbt build` on the fixture scaffold against the Compose database, with `dbt-core` and `dbt-postgres` as test dependencies only.
 - **Test scenarios:**
   - `dbt parse` and `dbt build` succeed on the fixture scaffold against PostgreSQL.
@@ -585,7 +585,7 @@ Build order: U1, U2, U3, U4, U5, U6, U7, U14, U8, U9, U10, U11, U12, U13.
 - **Goal:** A user starts from the files they have, not from an empty form.
 - **Requirements:** R13, R25, R26
 - **Dependencies:** U7
-- **Files:** `nidata/profiling/profile.py`, `nidata/profiling/provenance.py`, `nidata/services/intake.py`, `nidata/contracts/intake.py`, `nidata/persistence/manifest.yaml`, `nidata/artifacts/lineage.py`, `docker/app/streamlit_app.py`, `tests/unit/profiling/test_profile.py`, `tests/unit/profiling/test_provenance.py`, `tests/fixtures/messy/`, `docs/adr/0009-file-profiling-at-intake.md`
+- **Files:** `delivery/profiling/profile.py`, `delivery/profiling/provenance.py`, `delivery/services/intake.py`, `delivery/contracts/intake.py`, `delivery/persistence/manifest.yaml`, `delivery/artifacts/lineage.py`, `docker/app/streamlit_app.py`, `tests/unit/profiling/test_profile.py`, `tests/unit/profiling/test_provenance.py`, `tests/fixtures/messy/`, `docs/adr/0009-file-profiling-at-intake.md`
 - **Approach:**
   1. Profile an uploaded CSV or Excel file with `pandas`: column names, inferred types, null rates, distinct counts, candidate keys, and sensitivity suggestions from the U4 types.
   2. Record each file per R26 and add it to the lineage graph as the origin of its source table.
@@ -612,9 +612,9 @@ Build order: U1, U2, U3, U4, U5, U6, U7, U14, U8, U9, U10, U11, U12, U13.
 |---|---|---|
 | Unit and governance tests | `python -m pytest` from the repo root | U1 |
 | Lint | `ruff check .` | U1 |
-| Contract schema drift | `python -m nidata.contracts.export --check` | U2 |
+| Contract schema drift | `python -m delivery.contracts.export --check` | U2 |
 | PostgreSQL integration | `python -m pytest -m postgres` with the Compose database up | U4 |
-| Table manifest drift | `python -m nidata.persistence.render --check` | U6 |
+| Table manifest drift | `python -m delivery.persistence.render --check` | U6 |
 | Compose validity | `docker compose -f docker/docker/docker-compose.yml config` | U1 |
 | Docker smoke | Compose up, launch the fixture use case from the viewer, artifacts present | U3 |
 | Docker smoke, report | Validation report present beside the artifacts | U4 |

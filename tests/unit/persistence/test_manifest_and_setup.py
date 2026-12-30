@@ -5,9 +5,9 @@ from __future__ import annotations
 import pytest
 import sqlglot
 
-from nidata.artifacts.dialect import Dialect, Target
-from nidata.contracts import UseCaseIntake
-from nidata.persistence import (
+from delivery.artifacts.dialect import Dialect, Target
+from delivery.contracts import UseCaseIntake
+from delivery.persistence import (
     InMemoryRepository,
     ReferenceValue,
     SchemaVersionMismatch,
@@ -16,8 +16,8 @@ from nidata.persistence import (
     seed,
     setup,
 )
-from nidata.persistence.manifest import load_manifest
-from nidata.platform import Platform, parse_platform, resolve_platform
+from delivery.persistence.manifest import load_manifest
+from delivery.platform import Platform, parse_platform, resolve_platform
 
 POSTGRES = Target(Dialect.POSTGRES)
 
@@ -25,7 +25,7 @@ POSTGRES = Target(Dialect.POSTGRES)
 
 
 def test_checked_in_schema_matches_the_manifest():
-    assert render.stale() == [], "Run: python -m nidata.persistence.render"
+    assert render.stale() == [], "Run: python -m delivery.persistence.render"
 
 
 def test_editing_the_manifest_without_rendering_is_detected(tmp_path, monkeypatch):
@@ -96,8 +96,8 @@ def test_schema_has_no_approval_or_override_tables():
 def test_schema_lives_in_its_own_namespace():
     script = render.render_schema(POSTGRES)
 
-    assert 'CREATE SCHEMA IF NOT EXISTS "nidata";' in script
-    assert script.count('CREATE TABLE IF NOT EXISTS "nidata".') == len(load_manifest().tables)
+    assert 'CREATE SCHEMA IF NOT EXISTS "delivery";' in script
+    assert script.count('CREATE TABLE IF NOT EXISTS "delivery".') == len(load_manifest().tables)
 
 
 # --- platform names -------------------------------------------------------------------
@@ -290,7 +290,7 @@ def test_setup_command_applies_the_schema_and_seeds(
 
 def _set_stored_version(repository, version: int) -> None:
     raw = repository.connection.raw()
-    raw.execute('UPDATE nidata."schema_version" SET "version" = ?', (version,))
+    raw.execute('UPDATE delivery."schema_version" SET "version" = ?', (version,))
     raw.commit()
 
 

@@ -1,5 +1,5 @@
 """
-NiData Graph Query Layer
+Graph Query Layer
 Helper functions for agents to read/write state to the shared graph fabric.
 
 This module provides:

@@ -3,9 +3,9 @@
 # MAGIC # 01. Set up the platform schema
 # MAGIC
 # MAGIC Creates the platform's own tables in Unity Catalog from the table manifest in
-# MAGIC `nidata/persistence/manifest.yaml`, the same manifest that renders the PostgreSQL
+# MAGIC `delivery/persistence/manifest.yaml`, the same manifest that renders the PostgreSQL
 # MAGIC schema. It creates what is missing and never alters or drops a table unless you
-# MAGIC choose **recreate**, which drops the `nidata` schema and everything stored in it.
+# MAGIC choose **recreate**, which drops the `delivery` schema and everything stored in it.
 # MAGIC
 # MAGIC Then it seeds the pick lists (units, roles and so on) from `docker/config/config.yaml`,
 # MAGIC and creates a volume for pipeline artifacts.
@@ -16,7 +16,7 @@
 
 # COMMAND ----------
 
-dbutils.widgets.text("catalog", "nidata_dev", "Unity Catalog")
+dbutils.widgets.text("catalog", "delivery_dev", "Unity Catalog")
 dbutils.widgets.text("repo_root", "", "Repo root (blank: derive from this notebook's path)")
 dbutils.widgets.dropdown("recreate", "no", ["no", "yes"], "Drop the schema first (deletes stored data)")
 
@@ -53,8 +53,8 @@ print(f"Using the shared package from {ROOT}")
 
 import yaml
 
-from nidata.persistence.setup import seed_reference_lists
-from nidata.persistence.unity_catalog import UnityCatalogRepository, spark_connection
+from delivery.persistence.setup import seed_reference_lists
+from delivery.persistence.unity_catalog import UnityCatalogRepository, spark_connection
 
 CATALOG = dbutils.widgets.get("catalog").strip()
 repository = UnityCatalogRepository(spark_connection(spark), CATALOG)

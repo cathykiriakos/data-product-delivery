@@ -3,7 +3,7 @@
   "description": "Runs the seven-agent delivery pipeline on a stored use case and records the run in Unity Catalog.",
   "max_concurrent_runs": 1,
   "parameters": [
-    {"name": "catalog", "default": "nidata_dev"},
+    {"name": "catalog", "default": "delivery_dev"},
     {"name": "use_case_id", "default": "UC-STU-2026-001"}
   ],
   "tasks": [
