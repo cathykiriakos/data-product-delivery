@@ -55,7 +55,7 @@ jobs:
         with:
           python-version: "3.11"
           cache: pip
-      - run: pip install -r requirements-test.txt psycopg2-binary==2.9.9
+      - run: pip install -r requirements-test.txt psycopg2-binary==2.9.13
       - name: Integration tests (must run, not skip)
         shell: bash  # explicit bash runs with pipefail, so a pytest failure is not hidden by tee
         run: python -m pytest -m postgres -rs --strict-markers -p no:cacheprovider --ignore=tests/unit/app --ignore=tests/integration/test_wizard_submit.py | tee result.txt

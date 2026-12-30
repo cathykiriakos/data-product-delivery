@@ -1,3 +1,9 @@
+# Dependabot proposes updates; CI decides. The three pip directories are one
+# group so the pins move in step (a test holds the Databricks app and the
+# notebooks to the Docker pins). Major updates of the data and web stack are
+# left to a deliberate upgrade: pandas 3 and NumPy 2 change behaviour, pyarrow
+# majors have conflicted with Streamlit, and Streamlit minors are where its
+# API churn lands. The pyproject floors are not managed here.
 version: 2
 updates:
   - package-ecosystem: pip
@@ -8,9 +14,21 @@ updates:
     schedule:
       interval: weekly
       day: monday
+    versioning-strategy: increase
     groups:
       python-dependencies:
         patterns: ["*"]
+    ignore:
+      - dependency-name: pandas
+        update-types: ["version-update:semver-major"]
+      - dependency-name: numpy
+        update-types: ["version-update:semver-major"]
+      - dependency-name: pyarrow
+        update-types: ["version-update:semver-major"]
+      - dependency-name: plotly
+        update-types: ["version-update:semver-major"]
+      - dependency-name: streamlit
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
     open-pull-requests-limit: 5
 
   - package-ecosystem: github-actions

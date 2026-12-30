@@ -69,6 +69,22 @@ def test_app_requirements_pin_what_docker_pins():
     assert "databricks-sql-connector" in app
 
 
+def test_the_notebooks_and_the_test_requirements_pin_what_docker_pins():
+    """Dependabot does not read a `%pip install` line, so a test holds it in step."""
+    docker = dict(_pins(REPO_ROOT / "docker" / "requirements.txt"))
+    tests = dict(_pins(REPO_ROOT / "requirements-test.txt"))
+    shared = ("pydantic", "sqlglot", "Jinja2", "PyYAML", "openpyxl")
+
+    for name in shared:
+        assert tests[name] == docker[name], name
+    for notebook in sorted((REPO_ROOT / "databricks" / "notebooks").glob("*.py")):
+        (line,) = [
+            ln for ln in notebook.read_text(encoding="utf-8").splitlines() if "%pip install" in ln
+        ]
+        pinned = dict(part.split("==") for part in line.split() if "==" in part)
+        assert pinned == {name: docker[name] for name in shared}, notebook.name
+
+
 def _pins(path: Path) -> list[tuple[str, str]]:
     pins = []
     for line in path.read_text(encoding="utf-8").splitlines():
