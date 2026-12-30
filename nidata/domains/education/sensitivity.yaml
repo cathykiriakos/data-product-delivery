@@ -1,0 +1,78 @@
+# Column sensitivity types for the education pack.
+#
+# A match is a suggestion made from a column name. It is not a finding that a
+# column holds an education record or personal data, and no match is not a
+# clearance.
+#
+# Each phrase is a run of name tokens that must appear together, in order:
+# "date_of_birth" matches the tokens date, of, birth. Matching is on whole
+# tokens, never substrings.
+#
+# Order matters. The first type with a matching phrase wins, so the more
+# specific types come first ("email_address" is an email, not an address).
+#
+# `strategy` is the fail-closed default for a column nobody has decided on.
+# The loader in nidata/governance/classification.py enforces the floors:
+# GOVERNMENT_ID must be present, RESTRICTED and REMOVE, and no default may be
+# KEEP. A file that breaks one fails at start-up.
+
+types:
+  - code: GOVERNMENT_ID
+    label: Government identifier
+    sensitivity: RESTRICTED
+    strategy: REMOVE
+    phrases: [ssn, social_security, tax_id, tin, itin, passport, visa_number]
+
+  - code: STUDENT_ID
+    label: Student or campus identifier
+    sensitivity: CONFIDENTIAL
+    strategy: HASH
+    phrases: [student_id, student_number, netid, net_id, campus_id, emplid, banner_id, ucid, applicant_id]
+
+  - code: EDUCATION_RECORD
+    label: Likely education record
+    sensitivity: RESTRICTED
+    strategy: REDACT
+    phrases: [grade, gpa, transcript, academic_standing, academic_status, probation, disciplinary, conduct, financial_aid, fafsa, efc, tuition_balance, account_balance, test_score, sat, act_score, gre]
+
+  - code: HEALTH
+    label: Health or disability information
+    sensitivity: RESTRICTED
+    strategy: REDACT
+    phrases: [diagnosis, medical, health, prescription, disability, accommodation]
+
+  - code: DATE_OF_BIRTH
+    label: Date of birth
+    sensitivity: CONFIDENTIAL
+    strategy: YEAR_ONLY
+    phrases: [dob, date_of_birth, birth_date, birthdate]
+
+  - code: EMAIL
+    label: Email address
+    sensitivity: CONFIDENTIAL
+    strategy: HASH
+    phrases: [email, e_mail]
+
+  - code: PHONE
+    label: Phone number
+    sensitivity: CONFIDENTIAL
+    strategy: LAST4
+    phrases: [phone, telephone, mobile, cell]
+
+  - code: NAME
+    label: Personal name
+    sensitivity: CONFIDENTIAL
+    strategy: HASH
+    phrases: [first_name, last_name, middle_name, full_name, preferred_name, student_name, fname, lname, surname]
+
+  - code: ADDRESS
+    label: Postal address
+    sensitivity: CONFIDENTIAL
+    strategy: REDACT
+    phrases: [address, addr, street, zip, zipcode, postal]
+
+  - code: DEMOGRAPHIC
+    label: Demographic attribute
+    sensitivity: CONFIDENTIAL
+    strategy: REDACT
+    phrases: [race, ethnicity, gender, sex, citizenship, visa_status, first_generation, pell, veteran]

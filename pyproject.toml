@@ -13,7 +13,7 @@ dependencies = ["pydantic>=2.9,<3", "PyYAML>=6.0", "sqlglot>=30,<31", "Jinja2>=3
 include = ["nidata*"]
 
 [tool.setuptools.package-data]
-nidata = ["pipeline/prompts/*.txt", "artifacts/templates/*.j2", "governance/*.yaml"]
+nidata = ["pipeline/prompts/*.txt", "artifacts/templates/*.j2", "domains/*/*.yaml"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests", "docker/tests"]

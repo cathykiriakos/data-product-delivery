@@ -4,7 +4,7 @@ type: feature
 date: 2026-12-30
 artifact_contract: ce-unified-plan/v1
 execution: code
-status: draft, awaiting Cathy's decisions (see Decisions Needed)
+status: accepted with the default decisions, 2026-12-30
 ---
 
 # Domain Packs and Risk Profiles - Plan
@@ -207,6 +207,7 @@ Build order: D1, D2, D3, D4, D5, D6, D7. D1 to D3 touch no domain content and ca
 ### D1. Education pack extraction
 
 - **Goal:** Every education fact lives in `nidata/domains/education/`, and the platform loads it as the active pack. Output is unchanged.
+- **As built:** Education is the only pack. The `core` pack and `extends` are left to D6, when a second pack shows which types are truly shared (ADR 0012). Floors are enforced in code at load.
 - **Approach:** Move `SENSITIVITY_TYPES` to `sensitivity.yaml` and `policy.yaml` into the pack folder. Load both through a `Pack` model validated with Pydantic at start-up. `classify_column` and `evaluate` read the active pack. `NIDATA_POLICY_FILE` keeps working. Add `NIDATA_DOMAIN_PACK`, default `education`.
 - **Test scenarios:**
   - `python -m nidata.demo --check` passes with no change to any golden file.

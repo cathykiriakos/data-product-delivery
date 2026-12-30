@@ -1,0 +1,25 @@
+# The education pack: the university operating model built in slices U1 to U14.
+#
+# A pack is chosen by whoever installs the platform, with NIDATA_DOMAIN_PACK.
+# The platform never infers a domain from column names or from what a project
+# says about itself.
+#
+# Files in this folder:
+#   pack.yaml          this file: identity and the disclaimer
+#   sensitivity.yaml   column sensitivity types, read by nidata/governance/classification.py
+#   policy.yaml        promotion checks, the Sandbox expiry and the quarantine contract,
+#                      read by nidata/governance/evaluate.py
+
+id: education
+label: Education
+version: 1
+
+# Every generated document carries this text, and a check fails the run if it
+# is missing. It must say that flags are suggestions, that they are not a
+# determination, and that an unflagged column has not been cleared.
+disclaimer: >-
+  Sensitivity flags are suggestions based on column names. They are not a
+  determination under FERPA or any other rule, and a column without a flag has
+  not been cleared. Masking a column lowers risk and does not make the data
+  de-identified. Confirm the classification of each source with the office that
+  manages it and the privacy office.

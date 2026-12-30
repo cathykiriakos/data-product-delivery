@@ -1,8 +1,12 @@
 """Column sensitivity types: the one definition artifacts and intake both read.
 
+The types themselves come from the active domain pack's ``sensitivity.yaml``
+(see ``nidata.domains``). This module validates that file, enforces the floors
+no pack may loosen, and holds the matching and decision rules.
+
 A match here is a suggestion made from a column name. It is not a finding that
-a column holds an education record or personal data, and the absence of a match
-is not a clearance. Generated documents say so in the same words.
+a column holds sensitive data, and the absence of a match is not a clearance.
+Generated documents say so in the pack's disclaimer.
 """
 
 from __future__ import annotations
@@ -12,13 +16,11 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import Any
 
-DISCLAIMER = (
-    "Sensitivity flags are suggestions based on column names. They are not a determination "
-    "under FERPA or any other rule, and a column without a flag has not been cleared. "
-    "Masking a column lowers risk and does not make the data de-identified. "
-    "Confirm the classification of each source with the office that manages it and the "
-    "privacy office."
-)
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
+
+from nidata.domains import PackError, active_pack, active_pack_id, read_pack_yaml
+
+DISCLAIMER = active_pack().disclaimer
 
 
 class Sensitivity(StrEnum):
@@ -57,130 +59,88 @@ def _phrases(*names: str) -> tuple[tuple[str, ...], ...]:
     return tuple(tuple(name.split("_")) for name in names)
 
 
+# --- loading a pack's types, and the floors no pack may loosen -------------------
+
+GOVERNMENT_ID = "GOVERNMENT_ID"
+OWNER_MARKED = "OWNER_MARKED"
+
+
+class _TypeSpec(BaseModel):
+    """One entry in a pack's ``sensitivity.yaml``."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    code: str = Field(pattern=r"^[A-Z][A-Z0-9_]*$")
+    label: str = Field(min_length=1)
+    sensitivity: Sensitivity
+    strategy: MaskStrategy
+    phrases: list[str] = Field(min_length=1)
+
+    @field_validator("phrases")
+    @classmethod
+    def _phrases_are_lower_snake(cls, phrases: list[str]) -> list[str]:
+        for phrase in phrases:
+            if not re.fullmatch(r"[a-z0-9]+(_[a-z0-9]+)*", str(phrase)):
+                raise ValueError(f"phrase {phrase!r} must be lower-case tokens joined by _")
+        return phrases
+
+
+class _SensitivityFile(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    types: list[_TypeSpec] = Field(min_length=1)
+
+
+def _check_floors(specs: list[_TypeSpec], where: str) -> None:
+    """Raise when a pack loosens a protection that holds in every domain."""
+    codes = [spec.code for spec in specs]
+    duplicates = sorted({code for code in codes if codes.count(code) > 1})
+    if duplicates:
+        raise PackError(f"{where}: type codes listed twice: {', '.join(duplicates)}.")
+    if OWNER_MARKED in codes:
+        raise PackError(f"{where}: {OWNER_MARKED} is reserved for columns the owner marks.")
+    by_code = {spec.code: spec for spec in specs}
+    government_id = by_code.get(GOVERNMENT_ID)
+    if government_id is None:
+        raise PackError(f"{where}: every pack must define {GOVERNMENT_ID}.")
+    if (
+        government_id.sensitivity is not Sensitivity.RESTRICTED
+        or government_id.strategy is not MaskStrategy.REMOVE
+    ):
+        raise PackError(f"{where}: {GOVERNMENT_ID} must be RESTRICTED with strategy REMOVE.")
+    kept = [spec.code for spec in specs if spec.strategy is MaskStrategy.KEEP]
+    if kept:
+        raise PackError(
+            f"{where}: KEEP needs a named decision and cannot be a default ({', '.join(kept)})."
+        )
+
+
+def load_sensitivity_types(pack_id: str | None = None) -> tuple[SensitivityType, ...]:
+    """The validated sensitivity types of a pack, the active pack by default, in order."""
+    pack_id = pack_id or active_pack_id()
+    return parse_sensitivity_types(
+        read_pack_yaml("sensitivity.yaml", pack_id), f"{pack_id}/sensitivity.yaml"
+    )
+
+
+def parse_sensitivity_types(data: Any, where: str) -> tuple[SensitivityType, ...]:
+    """Validate the contents of a ``sensitivity.yaml`` and apply the floors."""
+    try:
+        parsed = _SensitivityFile.model_validate(data)
+    except ValidationError as error:
+        raise PackError(f"{where} is not valid:\n{error}") from error
+    _check_floors(parsed.types, where)
+    return tuple(
+        SensitivityType(
+            spec.code, spec.label, spec.sensitivity, spec.strategy, _phrases(*spec.phrases)
+        )
+        for spec in parsed.types
+    )
+
+
 # Order matters: the first type with a matching phrase wins, so the more
 # specific types come first ("email_address" is an email, not an address).
-SENSITIVITY_TYPES: tuple[SensitivityType, ...] = (
-    SensitivityType(
-        "GOVERNMENT_ID",
-        "Government identifier",
-        Sensitivity.RESTRICTED,
-        MaskStrategy.REMOVE,
-        _phrases("ssn", "social_security", "tax_id", "tin", "itin", "passport", "visa_number"),
-    ),
-    SensitivityType(
-        "STUDENT_ID",
-        "Student or campus identifier",
-        Sensitivity.CONFIDENTIAL,
-        MaskStrategy.HASH,
-        _phrases(
-            "student_id",
-            "student_number",
-            "netid",
-            "net_id",
-            "campus_id",
-            "emplid",
-            "banner_id",
-            "ucid",
-            "applicant_id",
-        ),
-    ),
-    SensitivityType(
-        "EDUCATION_RECORD",
-        "Likely education record",
-        Sensitivity.RESTRICTED,
-        MaskStrategy.REDACT,
-        _phrases(
-            "grade",
-            "gpa",
-            "transcript",
-            "academic_standing",
-            "academic_status",
-            "probation",
-            "disciplinary",
-            "conduct",
-            "financial_aid",
-            "fafsa",
-            "efc",
-            "tuition_balance",
-            "account_balance",
-            "test_score",
-            "sat",
-            "act_score",
-            "gre",
-        ),
-    ),
-    SensitivityType(
-        "HEALTH",
-        "Health or disability information",
-        Sensitivity.RESTRICTED,
-        MaskStrategy.REDACT,
-        _phrases(
-            "diagnosis", "medical", "health", "prescription", "disability", "accommodation"
-        ),
-    ),
-    SensitivityType(
-        "DATE_OF_BIRTH",
-        "Date of birth",
-        Sensitivity.CONFIDENTIAL,
-        MaskStrategy.YEAR_ONLY,
-        _phrases("dob", "date_of_birth", "birth_date", "birthdate"),
-    ),
-    SensitivityType(
-        "EMAIL",
-        "Email address",
-        Sensitivity.CONFIDENTIAL,
-        MaskStrategy.HASH,
-        _phrases("email", "e_mail"),
-    ),
-    SensitivityType(
-        "PHONE",
-        "Phone number",
-        Sensitivity.CONFIDENTIAL,
-        MaskStrategy.LAST4,
-        _phrases("phone", "telephone", "mobile", "cell"),
-    ),
-    SensitivityType(
-        "NAME",
-        "Personal name",
-        Sensitivity.CONFIDENTIAL,
-        MaskStrategy.HASH,
-        _phrases(
-            "first_name",
-            "last_name",
-            "middle_name",
-            "full_name",
-            "preferred_name",
-            "student_name",
-            "fname",
-            "lname",
-            "surname",
-        ),
-    ),
-    SensitivityType(
-        "ADDRESS",
-        "Postal address",
-        Sensitivity.CONFIDENTIAL,
-        MaskStrategy.REDACT,
-        _phrases("address", "addr", "street", "zip", "zipcode", "postal"),
-    ),
-    SensitivityType(
-        "DEMOGRAPHIC",
-        "Demographic attribute",
-        Sensitivity.CONFIDENTIAL,
-        MaskStrategy.REDACT,
-        _phrases(
-            "race",
-            "ethnicity",
-            "gender",
-            "sex",
-            "citizenship",
-            "visa_status",
-            "first_generation",
-            "pell",
-            "veteran",
-        ),
-    ),
-)
+SENSITIVITY_TYPES: tuple[SensitivityType, ...] = load_sensitivity_types()
 
 _BY_CODE = {entry.code: entry for entry in SENSITIVITY_TYPES}
 
@@ -225,7 +185,6 @@ def sensitivity_type(code: str) -> SensitivityType:
 
 # --- one column, with the decision recorded for it ------------------------------
 
-OWNER_MARKED = "OWNER_MARKED"
 NOT_SENSITIVE = "NOT_SENSITIVE"
 
 SUGGESTED = "suggested"
@@ -308,7 +267,7 @@ def flag_column(column: dict[str, Any]) -> ColumnFlag | None:
     chosen = _enum_or_none(MaskStrategy, column.get("masking_strategy"))
     if chosen is MaskStrategy.KEEP and not named:
         problem = "Keeping this column in clear needs a name and a reason."
-    elif code == "GOVERNMENT_ID" and chosen in _UNSAFE_FOR_GOVERNMENT_ID:
+    elif code == GOVERNMENT_ID and chosen in _UNSAFE_FOR_GOVERNMENT_ID:
         problem = (
             "A government identifier cannot be hashed or shortened. "
             "Remove it, redact it, or keep it with a named decision."
