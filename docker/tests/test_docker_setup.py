@@ -87,7 +87,6 @@ class TestDockerSetup:
             'prompts',
             'tests',
             'uploads',
-            'artifacts',
             'logs'
         ]
 

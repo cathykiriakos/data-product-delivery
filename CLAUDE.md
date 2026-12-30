@@ -61,14 +61,16 @@ UPDATE_SNAPSHOTS=1 python -m pytest tests/unit
 # Docker target, from docker/docker
 docker compose up -d
 docker compose up -d --build
-docker compose --profile seed run --rm csv-loader                         # store the seed use case
+docker compose --profile seed run --rm demo-seed                          # build and submit the demo
 docker compose run --rm schema-setup python schema_setup.py --recreate    # drops stored data
 
 # Seven-agent pipeline from the CLI, from the repo root
 python -m nidata.pipeline.cli --use-case-id UC-2026-001 --use-case-file data.json --platform postgresql
 
-# Terminal demo on the seed data, from the repo root
-python docker/app/demo_runner.py --use-case-id UC-CR-2026-001 --platform postgresql
+# The student retention demo, from the repo root
+python -m nidata.demo             # build the intake from the extracts and write artifacts to ./output
+python -m nidata.demo --check     # fail if the committed intake or golden files are out of date
+python -m nidata.demo --write     # rewrite them after a deliberate change
 ```
 
 There are two platforms, `postgres` and `databricks`. The older names `postgresql`, `standalone` and `generic` are accepted and mean `postgres`. Without `--use-case-file`, the CLI loads the intake from the database when `DATABASE_URL` is set, and records the run.
@@ -90,6 +92,8 @@ This section is the audited state as of 2026-12-12. Earlier documentation claime
 **Intake can start from files.** The Sources step takes CSV and Excel uploads. `nidata/profiling/` reads each file once in memory and returns its tables, cleaned column names, inferred types, null rates, distinct counts, candidate keys and sensitivity suggestions, and the wizard pre-fills the draft from that. The file is not kept. Its record (`source_files` on the intake: name, SHA-256, supplier, date received, agreement) is, and the file appears in the lineage graph upstream of its source table. Join hints across files are advisory.
 
 **An omitted restricted column is quarantined.** A restricted column with no recorded decision is left out of the design and the run continues. `nidata/governance/quarantine.py` keeps a record for it with an acknowledge-by and a decide-by date, notices from an escalation tree, an acknowledgement, and a resolution. The `quarantine` section of `policy.yaml` is the contract for the periods, the roles and the tree (`QuarantinePolicy`, ADR 0010). The Quarantine page is the aging view (`OutstandingIssue` rows, CSV download) and takes the acknowledgement, the nudge and the decision. A decision is written to the stored intake, and the first completed run after it is noted on the record. No email is sent: notices are records.
+
+**The demo is generated, not written.** `tests/fixtures/student_retention/` holds four synthetic extracts and `demo.yaml`. `python -m nidata.demo` profiles the extracts, adds the facts in `demo.yaml`, and runs the pipeline. The committed `intake.json` and the three files under `golden/` are what that produces, and `tests/integration/test_demo_regenerates.py` fails when they drift. The `full_use_case` test fixture is this intake. The enrollment extract has a Social Security number column with no decision, so the demo always has one quarantined column. The credit-risk demo corpus under `databricks/volumes/` is still there for U9.
 
 **PostgreSQL plumbing works.** `schema_setup.py` applies the platform schema and seeds pick lists. `csv_bulk_loader.py` stores use cases from a folder of CSV files. Both are thin entry scripts over `nidata.persistence`. The unit list is edited on the wizard's Units screen through `nidata/services/reference.py`. Graph persistence in `docker/app/graph_query_layer.py` is still `pass`, and is dealt with in U12.
 
@@ -187,6 +191,10 @@ The operating model and its source frameworks are in `docs/program-management/un
 - A Pydantic model whose name starts with `Test` needs `__test__ = False`, or pytest tries to collect it.
 - Multi-line shell heredocs that contain apostrophes fail in Git Bash on Windows. Write files with the editor tools.
 - `AppTest` cannot put a file in `st.file_uploader`. The wizard reads the upload box through one small function, `_uploaded`, and the tests replace it (see `_upload_app` in `tests/unit/app/test_wizard.py`).
+- Never edit `tests/fixtures/student_retention/intake.json` or `golden/` by hand. Change the extracts, `demo.yaml` or the code, run `python -m nidata.demo --write`, and read the diff.
+- The demo folder is marked `-text` in `.gitattributes`, because a file's checksum is in the intake and a changed line ending would change it. Keep that rule if the folder moves.
+- A reader that swallows its own errors needs a test that calls the parser directly. The graph explorer could not read `graph.json` after file nodes were added, and fell back without a word, until the demo test loaded the file with `AgentKnowledgeGraph.from_json`.
+- Do not commit generated output. `output/`, `docker/output/` and `docker/artifacts/` are ignored.
 - Do not commit Excel fixtures. Build a workbook in the test with `openpyxl`. CSV fixtures for the profiler are in `tests/fixtures/messy/`.
 - When a contract gains a field, the key snapshot changes. Regenerate it with `UPDATE_SNAPSHOTS=1` and read the diff: it should show only the new key.
 - A strict expected failure that starts passing fails the suite. Convert it to a normal test in the slice that fixes the defect.
@@ -200,7 +208,7 @@ The operating model and its source frameworks are in `docs/program-management/un
 | `streamlit-app` | 8501 | Main web UI |
 | `agent-orchestrator` | none | Long-running container for manual agent execution |
 | `schema-setup` | none | One-shot. Creates the platform schema if missing and seeds empty pick lists. Safe on every start. The web app waits for it. |
-| `csv-loader` | none | One-shot seed loader (profile: `seed`) |
+| `demo-seed` | none | One-shot. Builds the student retention demo from its extracts and submits it (profile: `seed`) |
 | `adminer` | 8080 | Database management UI |
 | `nginx` | 80/443 | Reverse proxy (profile: `production`) |
 | `tableau-integration` | none | Optional Tableau connector (profile: `tableau`) |

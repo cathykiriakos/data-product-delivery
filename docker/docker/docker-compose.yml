@@ -47,21 +47,22 @@ services:
       - nidata-network
     restart: "no"
 
-  # Seed loader: stores the use cases in a folder of CSV files. One shot, on request:
-  #   docker compose --profile seed run --rm csv-loader
-  csv-loader:
+  # Seed loader: builds the student retention demo from its extracts and submits it,
+  # the way the wizard would. One shot, on request:
+  #   docker compose --profile seed run --rm demo-seed
+  demo-seed:
     build:
       context: ../..
       dockerfile: docker/docker/Dockerfile
-    container_name: nidata-csv-loader
-    command: python csv_bulk_loader.py --dir /app/seed
+    container_name: nidata-demo-seed
+    command: python -m nidata.demo --dir /app/seed --store
     environment:
       - PLATFORM_TYPE=standalone
       - DEPLOYMENT_MODE=standalone
       - DATABASE_URL=postgresql://nidata:${POSTGRES_PASSWORD:-secure_password_change_me}@postgres:5432/nidata
       - PYTHONUNBUFFERED=1
     volumes:
-      - ../../databricks/volumes/app_data/test_data:/app/seed:ro
+      - ../../tests/fixtures/student_retention:/app/seed:ro
     depends_on:
       schema-setup:
         condition: service_completed_successfully

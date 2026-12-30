@@ -151,29 +151,54 @@ def test_postgres_repository_is_chosen_from_the_environment():
 # --- seeding from CSV -------------------------------------------------------------------
 
 
+_CSV_FILES = {
+    "use_case_master": "use_case_id,use_case_name\nUC-CSV-1,Course demand\nUC-CSV-2,Other\n",
+    "source_tables": (
+        "use_case_id,source_table_id,table_name\n"
+        "UC-CSV-1,T1,sections\nUC-CSV-1,T2,rooms\nUC-CSV-2,T9,elsewhere\n"
+    ),
+    # Column files have no use_case_id. They belong through their table.
+    "source_columns": (
+        "source_table_id,column_name,data_type\n"
+        "T1,section_id,VARCHAR\nT1,capacity,INTEGER\nT2,room_id,VARCHAR\nT9,other,VARCHAR\n"
+    ),
+    "data_quality_rules": "use_case_id,rule_name\nUC-CSV-1,Section ID present\n",
+}
+
+
+@pytest.fixture
+def seed_data_dir(tmp_path):
+    """A folder of CSV files in the seed format, holding two use cases."""
+    folder = tmp_path / "seed"
+    folder.mkdir()
+    for name, text in _CSV_FILES.items():
+        (folder / f"{name}.csv").write_text(text, encoding="utf-8")
+    return folder
+
+
 def test_csv_folder_loads_as_a_valid_intake(seed_data_dir):
-    data = seed.load_use_case_from_csv(seed_data_dir, "UC-CR-2026-001")
+    data = seed.load_use_case_from_csv(seed_data_dir, "UC-CSV-1")
 
     intake = UseCaseIntake.model_validate(data)
 
-    assert len(intake.source_tables) == 15
-    assert len(intake.data_quality_rules) == 12
+    assert [table["table_name"] for table in intake.source_tables] == ["sections", "rooms"]
+    assert len(intake.data_quality_rules) == 1
 
 
 def test_column_rows_follow_their_tables(seed_data_dir):
-    # Column files have no use_case_id. They belong through their table.
-    data = seed.load_use_case_from_csv(seed_data_dir, "UC-CR-2026-001")
+    data = seed.load_use_case_from_csv(seed_data_dir, "UC-CSV-1")
 
-    table_ids = {table["source_table_id"] for table in data["source_tables"]}
-    assert len(data["source_columns"]) == 90
-    assert {column["source_table_id"] for column in data["source_columns"]} <= table_ids
-    assert len(data["target_columns"]) == 49
+    assert [column["column_name"] for column in data["source_columns"]] == [
+        "section_id",
+        "capacity",
+        "room_id",
+    ]
 
 
 def test_unknown_use_case_in_csv_folder_is_none(seed_data_dir, tmp_path):
     assert seed.load_use_case_from_csv(seed_data_dir, "UC-NOPE") is None
-    assert seed.load_use_case_from_csv(tmp_path, "UC-CR-2026-001") is None
-    assert seed.use_case_ids(seed_data_dir) == ["UC-CR-2026-001"]
+    assert seed.load_use_case_from_csv(tmp_path, "UC-CSV-1") is None
+    assert seed.use_case_ids(seed_data_dir) == ["UC-CSV-1", "UC-CSV-2"]
 
 
 def test_seed_command_stores_every_use_case(seed_data_dir, monkeypatch, capsys):
@@ -182,8 +207,8 @@ def test_seed_command_stores_every_use_case(seed_data_dir, monkeypatch, capsys):
 
     assert seed.main(["--dir", str(seed_data_dir)]) == 0
 
-    assert [s.use_case_id for s in repository.list_use_cases()] == ["UC-CR-2026-001"]
-    assert "Stored UC-CR-2026-001" in capsys.readouterr().out
+    assert sorted(s.use_case_id for s in repository.list_use_cases()) == ["UC-CSV-1", "UC-CSV-2"]
+    assert "Stored UC-CSV-1" in capsys.readouterr().out
 
 
 def test_seed_command_fails_without_a_database_or_a_use_case(seed_data_dir, monkeypatch, tmp_path):

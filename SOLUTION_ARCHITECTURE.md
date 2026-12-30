@@ -231,7 +231,6 @@ The Quality Validator agent includes automated PII detection:
 | SSN | `ssn`, `social_security`, `\d{3}-\d{2}-\d{4}` | REDACT |
 | Email | `email`, `e_mail`, `.*@.*\\..*` | HASH |
 | Phone | `phone`, `mobile`, `\d{10}` | TRUNCATE |
-| Credit Card | `card_number`, `cc_num`, `\d{16}` | TOKENIZE |
 
 ---
 

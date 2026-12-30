@@ -25,6 +25,7 @@ class NodeType(str, Enum):
     """Types of nodes in the knowledge graph."""
     USE_CASE = "USE_CASE"
     SOURCE_SYSTEM = "SOURCE_SYSTEM"
+    SOURCE_FILE = "SOURCE_FILE"
     SOURCE_TABLE = "SOURCE_TABLE"
     SOURCE_COLUMN = "SOURCE_COLUMN"
     TARGET_TABLE = "TARGET_TABLE"

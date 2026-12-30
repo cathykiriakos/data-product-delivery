@@ -322,8 +322,6 @@ The enhanced Quality Validator agent includes automated PII detection.
 | SSN | `ssn`, `social_security`, `\d{3}-\d{2}-\d{4}` |
 | Email | `email`, `e_mail`, `.*@.*\..*` |
 | Phone | `phone`, `mobile`, `cell`, `\d{10}` |
-| Credit Card | `card_number`, `cc_num`, `\d{16}` |
-| Bank Account | `bank_account`, `account_num`, `routing` |
 | IP Address | `ip_address`, `\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}` |
 | Date of Birth | `dob`, `birth_date`, `birthdate` |
 
@@ -348,7 +346,6 @@ pii_detection:
   field_overrides:
     email: TOKENIZE
     ssn: REDACT
-    credit_card: TOKENIZE
   custom_patterns:
     employee_id: ['emp_id', 'employee_number']
 ```
@@ -450,7 +447,6 @@ bi_metadata:
     field_overrides:
       email: "TOKENIZE"
       ssn: "REDACT"
-      credit_card: "TOKENIZE"
     custom_patterns:
       employee_id: ['emp_id', 'employee_number', 'staff_id']
 

@@ -221,7 +221,7 @@ def test_cli_platform_defaults_to_the_environment(monkeypatch):
 
 @pytest.mark.parametrize(
     "module",
-    ["streamlit_artifact_viewer.py", "graph_explorer.py", "demo_runner.py", "schema_setup.py",
+    ["streamlit_artifact_viewer.py", "graph_explorer.py", "schema_setup.py",
      "csv_bulk_loader.py", "multi_agent_delivery.py"],
 )
 def test_entrypoint_does_not_talk_to_the_database_directly(module):

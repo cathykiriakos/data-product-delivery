@@ -463,7 +463,6 @@ bi_metadata:
     field_overrides:
       email: "TOKENIZE"
       ssn: "REDACT"
-      credit_card: "TOKENIZE"
 ```
 
 ### Step 3: Deploy BI Metadata Schema
