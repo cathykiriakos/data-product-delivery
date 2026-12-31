@@ -310,6 +310,31 @@ def _reconcile(
     return sorted(result, key=lambda item: item.item_id)
 
 
+def applied_in(
+    intake: UseCaseIntake, items: list[QuarantineItem], profile: RiskProfile | None = None
+) -> list[QuarantineItem]:
+    """The resolved records not yet applied whose decision ``intake`` already holds.
+
+    ``intake`` is the snapshot a run built its design from. A record resolved
+    after that snapshot was taken still finds its column quarantined there, so
+    the run did not apply it and it is not returned.
+    """
+    profile = profile if profile is not None else active_profile()
+    with use_profile(profile):
+        columns = _columns(intake)
+        return [
+            item
+            for item in items
+            if item.status is QuarantineStatus.RESOLVED
+            and not item.applied_in_run
+            and not is_quarantined(
+                flag_column(row)
+                if (row := columns.get((item.table_name, item.column_name)))
+                else None
+            )
+        ]
+
+
 def acknowledge(item: QuarantineItem, acknowledged_by: str, today: date) -> QuarantineItem:
     """Record that a named person has seen an open item. Raises ``ValueError`` otherwise."""
     name = acknowledged_by.strip()

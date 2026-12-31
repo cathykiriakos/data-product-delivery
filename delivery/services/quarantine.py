@@ -16,7 +16,6 @@ import io
 from datetime import date
 
 from delivery.contracts import OutstandingIssue, QuarantineItem, UseCaseIntake
-from delivery.contracts.quarantine import QuarantineStatus
 from delivery.governance import quarantine as rules
 from delivery.governance.profile import profile_for
 from delivery.persistence.port import Repository, UseCaseNotFound
@@ -80,16 +79,22 @@ def acknowledge(
     return item
 
 
-def mark_applied(repository: Repository, use_case_id: str, run_id: str) -> list[QuarantineItem]:
-    """Note the run on each resolved record that no completed run has used yet.
+def mark_applied(
+    repository: Repository, intake: UseCaseIntake, run_id: str, appetite: str | None = None
+) -> list[QuarantineItem]:
+    """Note the run on each resolved record whose decision the run's intake held.
 
-    This closes the loop: the decision was recorded, and a run has now built
-    the design with it.
+    ``intake`` is the snapshot the completed run used. A decision recorded while
+    the run was going is left for the next run to claim. This closes the loop:
+    the decision was recorded, and a run has now built the design with it.
     """
     applied = [
         QuarantineItem.model_validate({**item.model_dump(), "applied_in_run": run_id})
-        for item in repository.list_quarantine(use_case_id)
-        if item.status is QuarantineStatus.RESOLVED and not item.applied_in_run
+        for item in rules.applied_in(
+            intake,
+            repository.list_quarantine(intake.use_case_id),
+            profile_for(intake, appetite),
+        )
     ]
     if applied:
         repository.save_quarantine(applied)

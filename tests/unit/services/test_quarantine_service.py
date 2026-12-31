@@ -6,6 +6,7 @@ from datetime import date, datetime, timedelta
 
 import pytest
 
+from delivery.contracts import UseCaseIntake
 from delivery.contracts.quarantine import NoticeKind, QuarantineStatus, Resolution
 from delivery.persistence import InMemoryRepository, UseCaseNotFound
 from delivery.services import intake as service
@@ -256,6 +257,91 @@ def test_the_next_run_applies_the_decision_and_the_record_names_that_run(
     assert "ssn" in _ddl(tmp_path, item.use_case_id)  # back in the design, masked
     (stored,) = repository.list_quarantine(item.use_case_id)
     assert stored.applied_in_run == second.state.workflow_id != third.state.workflow_id
+
+
+def test_a_decision_recorded_while_a_run_goes_is_claimed_by_the_next_run(
+    repository, draft, tmp_path
+):
+    (item,) = service.submit(repository, draft, TODAY).quarantine
+    events = runs.run_stored(repository, item.use_case_id, "postgresql", str(tmp_path), today=TODAY)
+    next(events)  # the run has read the intake
+    service.resolve_quarantined(
+        repository, item.use_case_id, item.item_id, "REDACT", "A. Novak", "Checked", TODAY
+    )
+    during = list(events)[-1].result
+    assert during.completed, during.state.errors
+
+    (stored,) = repository.list_quarantine(item.use_case_id)
+    assert stored.status is QuarantineStatus.RESOLVED and stored.applied_in_run == ""
+    assert "ssn" not in _ddl(tmp_path, item.use_case_id)  # built from the older intake
+
+    after = _run(repository, item.use_case_id, tmp_path, TODAY + timedelta(days=1))
+
+    (stored,) = repository.list_quarantine(item.use_case_id)
+    assert stored.applied_in_run == after.state.workflow_id
+
+
+def test_the_cli_runs_a_stored_use_case_through_quarantine(repository, draft, monkeypatch):
+    from delivery.pipeline import cli
+
+    (item,) = service.submit(repository, draft, TODAY).quarantine
+    service.resolve_quarantined(
+        repository, item.use_case_id, item.item_id, "REDACT", "A. Novak", "Checked", TODAY
+    )
+    monkeypatch.setattr(cli, "open_repository", lambda config, env: repository)
+
+    assert cli.main(["--use-case-id", item.use_case_id, "--platform", "postgres"]) == 0
+
+    (run,) = repository.list_runs(item.use_case_id)
+    (stored,) = repository.list_quarantine(item.use_case_id)
+    assert stored.applied_in_run == run.run_id
+
+
+def test_the_cli_opens_the_record_for_a_column_saved_after_submission(
+    repository, draft, monkeypatch
+):
+    from delivery.pipeline import cli
+
+    del draft["source_columns"][1]  # no ssn at submission
+    service.submit(repository, draft, TODAY)
+    edited = service.load_draft(repository, draft["use_case_id"])
+    service.update_source_columns(edited, "students", "student_id, varchar, key\npassport_number")
+    repository.save_use_case(UseCaseIntake.model_validate(edited))  # no sync on the way
+    monkeypatch.setattr(cli, "open_repository", lambda config, env: repository)
+
+    assert cli.main(["--use-case-id", draft["use_case_id"], "--platform", "postgres"]) == 0
+
+    (item,) = repository.list_quarantine(draft["use_case_id"])
+    assert item.label == "students.passport_number" and item.is_open
+
+
+class _CatalogRepository(InMemoryRepository):
+    catalog = "production"
+
+
+def test_generated_sql_names_the_catalog_the_use_case_was_read_from(draft, tmp_path):
+    repository = _CatalogRepository()
+    service.submit(repository, draft, TODAY)
+    config = {"database": {"catalog": "delivery_dev"}}
+
+    events = runs.run_stored(
+        repository, draft["use_case_id"], "databricks", str(tmp_path), config, today=TODAY
+    )
+
+    assert list(events)[-1].result.completed
+    ddl = _ddl(tmp_path, draft["use_case_id"])
+    assert "`production`.`bronze`" in ddl and "delivery_dev" not in ddl
+    assert config == {"database": {"catalog": "delivery_dev"}}  # the caller's config is kept
+
+
+def test_a_repository_with_no_catalog_leaves_the_configured_one():
+    config = {"database": {"catalog": "lab", "url": "x"}}
+
+    assert runs.with_repository_catalog(config, InMemoryRepository()) == config
+    assert runs.with_repository_catalog(config, _CatalogRepository())["database"] == {
+        "catalog": "production",
+        "url": "x",
+    }
 
 
 def test_a_decision_to_leave_the_column_out_keeps_it_out_and_closes_the_record(

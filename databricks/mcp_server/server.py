@@ -27,9 +27,8 @@ if str(REPO_ROOT) not in sys.path:
 
 from delivery.governance.evaluate import evaluate  # noqa: E402
 from delivery.persistence import Repository, open_repository  # noqa: E402
-from delivery.pipeline.events import PipelineFinished  # noqa: E402
 from delivery.services import quarantine as quarantine_service  # noqa: E402
-from delivery.services.runs import run_stored, runs_of  # noqa: E402
+from delivery.services.runs import run_stored_to_end, runs_of  # noqa: E402
 
 mcp = FastMCP("data-product-delivery")
 
@@ -83,14 +82,8 @@ def list_quarantine(use_case_id: str | None = None) -> list[dict[str, Any]]:
 @mcp.tool()
 def run_delivery_pipeline(use_case_id: str, output_dir: str = "output") -> dict[str, Any]:
     """Run the seven agents on a stored use case and record the run."""
-    repo = repository()
-    catalog = getattr(repo, "catalog", "")
-    config = {"database": {"catalog": catalog}} if catalog else {}
-    result = None
-    for event in run_stored(repo, use_case_id, "databricks", output_dir, config):
-        if isinstance(event, PipelineFinished):
-            result = event.result
-    assert result is not None
+    # The generated SQL names the repository's catalog: run_stored sees to that.
+    result = run_stored_to_end(repository(), use_case_id, "databricks", output_dir)
     return {
         "status": result.status,
         "run_id": result.state.workflow_id,
