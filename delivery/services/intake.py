@@ -14,11 +14,11 @@ from typing import Any
 
 from pydantic import ValidationError
 
-from delivery.contracts import GapReport, QuarantineItem, RiskProfile, UseCaseIntake
+from delivery.contracts import GapReport, QuarantineItem, UseCaseIntake
 from delivery.governance import ColumnFlag, SensitivityType, flag_column, suggested_type
 from delivery.governance.classification import use_profile
 from delivery.governance.evaluate import evaluate
-from delivery.governance.profile import configured_profile
+from delivery.governance.profile import profile_for
 from delivery.governance.quarantine import is_quarantined
 from delivery.governance.tiers import sandbox_expiry
 from delivery.persistence.port import Repository, UseCaseSummary
@@ -48,10 +48,8 @@ _LABELS = {
     "owner": "Responsible person",
     "backup_owner": "Backup contact",
     "technical_contact": "Technical contact",
-    "sponsoring_faculty": "Sponsoring faculty",
     "access_end_date": "Fellow end date",
-    "irb_expiry": "IRB expiration date",
-    "human_subjects_determined_on": "Date of the human subjects answer",
+    "domain_facts": "Facts",
     "project_end_date": "Project end date",
     "storage_estimate_gb": "Storage estimate",
     "agreements": "Data use agreement",
@@ -104,7 +102,7 @@ def new_draft(now: datetime) -> Draft:
         use_case_id=f"UC-{now:%Y%m%d-%H%M%S}",
         use_case_name="",
         description="",
-        governance={"ethics": {}, "agreements": []},
+        governance={"domain_facts": {}, "agreements": []},
     )
     return draft
 
@@ -150,16 +148,17 @@ def _validated(draft: Draft) -> UseCaseIntake:
         raise IntakeRejected([_problem(e) for e in error.errors()]) from error
 
 
-def review(draft: Draft, today: date, profile: RiskProfile | None = None) -> Review:
-    """What submitting this draft today would find, under ``profile``. Saves nothing.
+def review(draft: Draft, today: date, appetite: str | None = None) -> Review:
+    """What submitting this draft today would find. Saves nothing.
 
-    With no profile the shipped policy under the configured appetite applies.
+    The profile is the organization's ``appetite`` (else the configured one)
+    and the tree answers in the draft's own domain facts.
     """
     try:
         intake = _validated(draft)
     except IntakeRejected as rejected:
         return Review(None, rejected.problems, None)
-    profile = profile or configured_profile()
+    profile = profile_for(intake, appetite)
     with use_profile(profile):
         return Review(intake, [], evaluate(intake, today, profile=profile))
 
@@ -194,7 +193,7 @@ def submit(
     repository: Repository | None,
     draft: Draft,
     today: date,
-    profile: RiskProfile | None = None,
+    appetite: str | None = None,
 ) -> Submission:
     """Save the draft as a submitted use case. A new one starts in Sandbox today.
 
@@ -210,13 +209,13 @@ def submit(
     governance["submitted_on"] = governance.get("submitted_on") or today.isoformat()
     intake = _validated({**draft, "governance": governance})
     repository.save_use_case(intake)
-    profile = profile or configured_profile()
+    profile = profile_for(intake, appetite)
     with use_profile(profile):
         return Submission(
             intake,
             evaluate(intake, today, profile=profile),
             sandbox_expiry(intake.governance.submitted_on, profile),
-            quarantine_service.sync(repository, intake, today),
+            quarantine_service.sync(repository, intake, today, appetite),
         )
 
 
@@ -417,6 +416,7 @@ def resolve_quarantined(
     decided_by: str,
     reason: str,
     today: date,
+    appetite: str | None = None,
 ) -> QuarantineItem:
     """Record a decision on a quarantined column of a stored use case.
 
@@ -440,10 +440,13 @@ def resolve_quarantined(
     )
     if row is not None:
         record_decision(row, decision, decided_by, reason)
-        flag = flag_column(row)
+    intake = _validated(draft)
+    if row is not None:
+        # Checked under the profile the use case runs under, the same one sync and
+        # the next run apply, so a decision the profile refuses is refused here too.
+        flag = flag_column(row, profile_for(intake, appetite))
         if is_quarantined(flag):
             raise DecisionRejected(flag.problem or "That decision leaves the column undecided.")
-    intake = _validated(draft)
     repository.save_use_case(intake)
-    quarantine_service.sync(repository, intake, today)
+    quarantine_service.sync(repository, intake, today, appetite)
     return quarantine_service.find(repository, use_case_id, item_id)

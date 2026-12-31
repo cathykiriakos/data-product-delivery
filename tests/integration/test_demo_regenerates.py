@@ -147,13 +147,13 @@ def test_registrar_columns_are_flagged_as_education_records(intake):
     assert _flag(intake, "registrar_grades", "final_grade").code == "EDUCATION_RECORD"
     assert _flag(intake, "registrar_grades", "term_gpa").code == "EDUCATION_RECORD"
     assert _flag(intake, "registrar_enrollment", "student_id").code == "STUDENT_ID"
-    assert intake.governance.contains_education_records == "yes"
+    assert intake.governance.fact("contains_education_records") == "yes"
 
 
 def test_the_survey_is_covered_by_a_current_irb_protocol(intake):
     report = evaluate(intake, TODAY)
 
-    assert intake.governance.ethics.irb_protocol == "IRB24-0917"
+    assert intake.governance.fact("irb_protocol") == "IRB24-0917"
     assert not {"irb_current", "irb_determination_recorded", "agreements_current"} & {
         gap.check for gap in report.gaps
     }

@@ -1,0 +1,151 @@
+# The domain facts of the education pack: what the wizard asks a requester
+# beyond the core governance block, recorded on the intake as
+# `governance.domain_facts` and read by the checks in policy.yaml.
+#
+# Each fact has an id, a label, a kind and, for a choice, its options. A fact
+# with `was:` names the field it replaced on the intake contract before D4, so
+# a stored intake written then still loads: the value is moved into the facts
+# when the intake is read. A fact may also be a question of the project tree
+# in trees/: then its id is the tree node and its options are the node's
+# answers, and the answer sets the risk profile.
+#
+# The platform records these answers and points to the office that decides.
+# No fact here is a determination under FERPA, HIPAA or the Common Rule.
+
+version: 1
+
+facts:
+  # --- who is asking ------------------------------------------------------------------------
+
+  - id: requestor_role
+    label: Your role
+    kind: choice
+    was: requestor.role
+    options:
+      - {value: pi, label: Faculty PI}
+      - {value: institutional_researcher, label: Institutional researcher}
+      - {value: administrative_unit, label: Administrative unit}
+      - {value: student_fellow, label: Student fellow}
+
+  - id: sponsoring_faculty
+    label: Sponsoring faculty member
+    kind: text
+    was: requestor.sponsoring_faculty
+    help: Required for a student fellow.
+
+  - id: funder
+    label: Funder
+    kind: text
+    was: ethics.funder
+
+  - id: award_number
+    label: Award number
+    kind: text
+    was: ethics.award_number
+
+  # --- student records and health sources ---------------------------------------------------
+
+  - id: contains_education_records
+    label: Does this data include student education records?
+    kind: choice
+    was: contains_education_records
+    default: unsure
+    options: &yes_no_unsure
+      - {value: "yes", label: "Yes"}
+      - {value: "no", label: "No"}
+      - {value: unsure, label: Not sure yet}
+    help: >-
+      Enrollment, grades, aid or conduct records. Ask the registrar or the
+      privacy office if you are not sure.
+
+  - id: education_records_basis
+    label: Why you may use them
+    kind: choice
+    was: education_records_basis
+    options:
+      - {value: school_official, label: School official with a legitimate educational interest}
+      - {value: studies_exception, label: "Studies exception, with a written agreement"}
+      - {value: consent, label: Student consent}
+      - {value: deidentified, label: De-identified by the office that holds the records}
+      - {value: other, label: Another basis}
+
+  - id: education_records_confirmed_by
+    label: Who confirmed that
+    kind: text
+    was: education_records_confirmed_by
+
+  - id: from_covered_component
+    label: Does any data come from a clinic, hospital or health plan unit?
+    kind: choice
+    was: from_covered_component
+    default: unsure
+    options: *yes_no_unsure
+
+  # --- human subjects research ----------------------------------------------------------------
+
+  - id: human_subjects
+    label: Is this work human subjects research?
+    kind: choice
+    was: ethics.human_subjects
+    default: unsure
+    options: *yes_no_unsure
+    help: The IRB office makes that call, not you and not this platform.
+
+  - id: human_subjects_determined_by
+    label: "If no: who told you so"
+    kind: text
+    was: ethics.human_subjects_determined_by
+
+  - id: human_subjects_determined_on
+    label: "If no: when"
+    kind: date
+    was: ethics.human_subjects_determined_on
+
+  - id: irb_determination
+    label: The IRB's decision, as written in its letter
+    kind: choice
+    was: ethics.irb_determination
+    options:
+      - {value: approved_with_expiry, label: "Approved, with an expiration date"}
+      - {value: approved_no_continuing_review, label: "Approved, no continuing review"}
+      - {value: exempt, label: Exempt}
+      - {value: not_human_subjects_research, label: Not human subjects research}
+      - {value: relied_on_external_irb, label: "Reviewed by another institution's IRB"}
+      - {value: pending, label: "Submitted, waiting for a decision"}
+
+  - id: irb_protocol
+    label: Protocol or determination number
+    kind: text
+    was: ethics.irb_protocol
+
+  - id: reviewing_irb
+    label: The other institution's IRB
+    kind: text
+    was: ethics.reviewing_irb
+
+  - id: irb_expiry
+    label: IRB expiration date
+    kind: date
+    was: ethics.irb_expiry
+
+  # --- the project tree (trees/project_risk.yaml) -----------------------------------------------
+  # Each id is a node of the tree and the options are its answers. Answering
+  # them in the intake sets the risk profile of the run.
+
+  - id: identifiable
+    label: Can a person in this data be identified, directly or by combining columns?
+    kind: choice
+    options: &tree_answers
+      - {value: "Yes", label: "Yes"}
+      - {value: "No", label: "No"}
+      - {value: Unsure, label: Not sure yet}
+
+  - id: leaves_university
+    label: Will the data, or results that could identify a person, go outside the university?
+    kind: choice
+    options: *tree_answers
+
+  - id: health_adjacent
+    label: Does any data come from a clinic, counseling, disability services or a health plan?
+    kind: choice
+    options: *tree_answers

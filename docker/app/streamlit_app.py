@@ -26,20 +26,17 @@ import yaml
 from streamlit_artifact_viewer import render_artifact_viewer
 from utils.error_manager import get_error_manager
 
-from delivery.contracts import OutstandingIssue, QuarantineItem, RiskProfile
+from delivery.contracts import OutstandingIssue, QuarantineItem
 from delivery.contracts.governance import (
-    Answer,
     Classification,
     DeidentificationLevel,
-    EducationRecordsBasis,
     Gap,
     GapReport,
     Group,
-    IrbDetermination,
-    RequestorRole,
 )
+from delivery.domains.facts import load_facts
 from delivery.governance import DISCLAIMER, NOT_SENSITIVE, MaskStrategy
-from delivery.governance.profile import configured_profile
+from delivery.governance.profile import configured_appetite
 from delivery.governance.quarantine import overdue
 from delivery.persistence import Repository, UseCaseNotFound, open_repository
 from delivery.profiling import ProfileError, join_hints
@@ -67,28 +64,19 @@ VIEWS = {
 }
 
 NOT_RECORDED = "Not recorded"
-ANSWERS = {Answer.YES: "Yes", Answer.NO: "No", Answer.UNSURE: "Not sure yet"}
-ROLES = {
-    RequestorRole.PI: "Faculty PI",
-    RequestorRole.INSTITUTIONAL_RESEARCHER: "Institutional researcher",
-    RequestorRole.ADMINISTRATIVE_UNIT: "Administrative unit",
-    RequestorRole.STUDENT_FELLOW: "Student fellow",
-}
-IRB_DECISIONS = {
-    IrbDetermination.APPROVED_WITH_EXPIRY: "Approved, with an expiration date",
-    IrbDetermination.APPROVED_NO_CONTINUING_REVIEW: "Approved, no continuing review",
-    IrbDetermination.EXEMPT: "Exempt",
-    IrbDetermination.NOT_HUMAN_SUBJECTS_RESEARCH: "Not human subjects research",
-    IrbDetermination.RELIED_ON_EXTERNAL_IRB: "Reviewed by another institution's IRB",
-    IrbDetermination.PENDING: "Submitted, waiting for a decision",
-}
-BASES = {
-    EducationRecordsBasis.SCHOOL_OFFICIAL: "School official with a legitimate educational interest",
-    EducationRecordsBasis.STUDIES_EXCEPTION: "Studies exception, with a written agreement",
-    EducationRecordsBasis.CONSENT: "Student consent",
-    EducationRecordsBasis.DEIDENTIFIED: "De-identified by the office that holds the records",
-    EducationRecordsBasis.OTHER: "Another basis",
-}
+
+
+def _options(fact_id: str) -> dict[str, str]:
+    """The options of a choice fact of the active pack, value to label."""
+    return {option.value: option.label for option in load_facts().by_id[fact_id].options}
+
+
+# The education copy on these steps is still written out by hand; D5 renders
+# the pack's facts and tree from facts.yaml. The option lists already come from it.
+ANSWERS = _options("human_subjects")  # yes, no, unsure
+ROLES = _options("requestor_role")
+IRB_DECISIONS = _options("irb_determination")
+BASES = _options("education_records_basis")
 LEVELS = {level: level.value.title() for level in Classification}
 DEIDENTIFICATION = {
     item: item.value.replace("_", " ").capitalize() for item in DeidentificationLevel
@@ -153,9 +141,9 @@ class App:
         return self._today or date.today()
 
     @property
-    def profile(self) -> RiskProfile:
-        """The risk profile this installation runs under, from its config."""
-        return configured_profile(self.config)
+    def appetite(self) -> str:
+        """The organization's risk appetite, from the environment or the config."""
+        return configured_appetite(self.config)
 
     def pick_list(self, list_name: str) -> list[Any]:
         return reference_service.pick_list(self.repository, self.config, list_name)
@@ -191,6 +179,11 @@ def _section(name: str) -> dict[str, Any]:
     if not isinstance(block, dict):
         block = _governance()[name] = {}
     return block
+
+
+def _facts() -> dict[str, Any]:
+    """The domain facts of the draft: the pack's questions, by fact id."""
+    return _section("domain_facts")
 
 
 def _value(key: str) -> Any:
@@ -262,7 +255,7 @@ def _choice(label: str, key: str, labels: dict[Any, str], value: Any, **options:
 
 
 def _answer(label: str, key: str, value: Any, help: str | None = None) -> None:
-    current = Answer(value) if value in [a.value for a in Answer] else Answer.UNSURE
+    current = value if value in ANSWERS else "unsure"
     st.radio(
         label,
         options=list(ANSWERS.values()),
@@ -305,16 +298,14 @@ def save_project() -> None:
     _governance().update(
         project_end_date=_value("project_end"), fund_account=_value("project_fund")
     )
-    _section("ethics").update(
-        funder=_value("project_funder"), award_number=_value("project_award")
-    )
+    _facts().update(funder=_value("project_funder"), award_number=_value("project_award"))
     _advance()
 
 
 def step_project(app: App) -> None:
     st.header("Project")
     st.write("Say what you want to build and the question it answers. Rough is fine.")
-    draft, governance, ethics = _draft(), _governance(), _section("ethics")
+    draft, governance, facts = _draft(), _governance(), _facts()
     units = [value.label for value in app.pick_list("units")]
 
     with st.form("project"):
@@ -336,14 +327,14 @@ def step_project(app: App) -> None:
         left, right = st.columns(2)
         with left:
             _date("Project end date", "project_end", governance.get("project_end_date"))
-            _text("Funder", "project_funder", ethics.get("funder"))
+            _text("Funder", "project_funder", facts.get("funder"))
         with right:
             _text(
                 "Fund or account for compute and storage",
                 "project_fund",
                 governance.get("fund_account"),
             )
-            _text("Award number", "project_award", ethics.get("award_number"))
+            _text("Award number", "project_award", facts.get("award_number"))
         st.form_submit_button("Save and continue", on_click=save_project)
 
 
@@ -353,10 +344,12 @@ def step_project(app: App) -> None:
 def save_people() -> None:
     _section("requestor").update(
         name=_value("requestor_name"),
-        role=_picked("requestor_role", ROLES),
         unit=_draft().get("unit") or "",
-        sponsoring_faculty=_value("requestor_sponsor"),
         access_end_date=_value("requestor_end"),
+    )
+    _facts().update(
+        requestor_role=_picked("requestor_role", ROLES),
+        sponsoring_faculty=_value("requestor_sponsor"),
     )
     _section("owner").update(name=_value("owner_name"), email=_value("owner_email"))
     _section("technical_contact").update(
@@ -382,7 +375,7 @@ def step_people(app: App) -> None:
         "Who is asking, who is responsible for how the data is used, and who to call "
         "about the technical side. Nobody here approves anything."
     )
-    requestor = _section("requestor")
+    requestor, facts = _section("requestor"), _facts()
     owner, technical = _section("owner"), _section("technical_contact")
 
     with st.form("people"):
@@ -390,12 +383,12 @@ def step_people(app: App) -> None:
         left, right = st.columns(2)
         with left:
             _text("Your name", "requestor_name", requestor.get("name"))
-            _choice("Your role", "requestor_role", ROLES, requestor.get("role"))
+            _choice("Your role", "requestor_role", ROLES, facts.get("requestor_role"))
         with right:
             _text(
                 "Sponsoring faculty member",
                 "requestor_sponsor",
-                requestor.get("sponsoring_faculty"),
+                facts.get("sponsoring_faculty"),
                 help="Required for a student fellow.",
             )
             _date(
@@ -626,12 +619,12 @@ def save_ethics() -> None:
         data_subjects=subjects,
         deidentification_level=_picked("deidentification_level", DEIDENTIFICATION),
         deidentification_determined_by=_value("deidentification_by"),
+    )
+    _facts().update(
         contains_education_records=_picked("education_records", ANSWERS),
         education_records_basis=_picked("education_basis", BASES),
         education_records_confirmed_by=_value("education_by"),
         from_covered_component=_picked("covered_component", ANSWERS),
-    )
-    _section("ethics").update(
         human_subjects=_picked("human_subjects", ANSWERS),
         human_subjects_determined_by=_value("human_subjects_by"),
         human_subjects_determined_on=_value("human_subjects_on"),
@@ -672,7 +665,7 @@ def step_sensitivity(app: App) -> None:
         "no determination under FERPA, HIPAA or the Common Rule, and it checks no answer "
         "with the office that gave it. 'Not sure yet' is a fine answer for a prototype."
     )
-    governance, ethics = _governance(), _section("ethics")
+    governance, facts = _governance(), _facts()
 
     with st.form("ethics"):
         st.subheader("About the data")
@@ -710,7 +703,7 @@ def step_sensitivity(app: App) -> None:
         _answer(
             "Does this data include student education records?",
             "education_records",
-            governance.get("contains_education_records"),
+            facts.get("contains_education_records"),
             help="Enrollment, grades, aid or conduct records. Ask the registrar or the "
             "privacy office if you are not sure.",
         )
@@ -720,25 +713,25 @@ def step_sensitivity(app: App) -> None:
                 "Why you may use them",
                 "education_basis",
                 BASES,
-                governance.get("education_records_basis"),
+                facts.get("education_records_basis"),
             )
         with right:
             _text(
                 "Who confirmed that",
                 "education_by",
-                governance.get("education_records_confirmed_by"),
+                facts.get("education_records_confirmed_by"),
             )
         _answer(
             "Does any data come from a clinic, hospital or health plan unit?",
             "covered_component",
-            governance.get("from_covered_component"),
+            facts.get("from_covered_component"),
         )
 
         st.subheader("Human subjects research")
         _answer(
             "Is this work human subjects research?",
             "human_subjects",
-            ethics.get("human_subjects"),
+            facts.get("human_subjects"),
             help="The IRB office makes that call, not you and not this platform.",
         )
         left, right = st.columns(2)
@@ -746,19 +739,19 @@ def step_sensitivity(app: App) -> None:
             _text(
                 "If no: who told you so",
                 "human_subjects_by",
-                ethics.get("human_subjects_determined_by"),
+                facts.get("human_subjects_determined_by"),
             )
             _choice(
                 "The IRB's decision, as written in its letter",
                 "irb_determination",
                 IRB_DECISIONS,
-                ethics.get("irb_determination"),
+                facts.get("irb_determination"),
             )
-            _text("The other institution's IRB", "reviewing_irb", ethics.get("reviewing_irb"))
+            _text("The other institution's IRB", "reviewing_irb", facts.get("reviewing_irb"))
         with right:
-            _date("If no: when", "human_subjects_on", ethics.get("human_subjects_determined_on"))
-            _text("Protocol or determination number", "irb_protocol", ethics.get("irb_protocol"))
-            _date("IRB expiration date", "irb_expiry", ethics.get("irb_expiry"))
+            _date("If no: when", "human_subjects_on", facts.get("human_subjects_determined_on"))
+            _text("Protocol or determination number", "irb_protocol", facts.get("irb_protocol"))
+            _date("IRB expiration date", "irb_expiry", facts.get("irb_expiry"))
         st.form_submit_button("Save and continue", on_click=save_ethics)
 
     st.subheader("Data use agreements")
@@ -976,7 +969,7 @@ def show_gap_report(report: GapReport) -> None:
 
 def submit(app: App) -> None:
     try:
-        submission = intake_service.submit(app.repository, _draft(), app.today, app.profile)
+        submission = intake_service.submit(app.repository, _draft(), app.today, app.appetite)
     except (intake_service.NoStorage, intake_service.IntakeRejected) as error:
         _flash("error", str(error))
         return
@@ -995,7 +988,7 @@ def submit(app: App) -> None:
 
 def step_review(app: App) -> None:
     st.header("Review and submit")
-    review = intake_service.review(_draft(), app.today, app.profile)
+    review = intake_service.review(_draft(), app.today, app.appetite)
     if review.problems:
         st.error("Fix these before you submit:")
         for problem in review.problems:
@@ -1080,6 +1073,7 @@ def resolve_item(app: App, item: QuarantineItem) -> None:
             _value(f"q_by_{item.item_id}"),
             _value(f"q_reason_{item.item_id}"),
             app.today,
+            app.appetite,
         )
     except (ValueError, LookupError) as error:
         _flash("error", str(error))
@@ -1204,7 +1198,7 @@ def screen_quarantine(app: App) -> None:
     if app.repository is None:
         st.info("No database is configured, so no quarantine records are kept.")
         return
-    records = quarantine_service.refresh(app.repository, app.today, app.profile)
+    records = quarantine_service.refresh(app.repository, app.today, app.appetite)
     issues = quarantine_service.outstanding(app.repository, app.today, records)
     items = {item.item_id: item for item in records}
     if issues:

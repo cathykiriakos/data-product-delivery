@@ -90,9 +90,7 @@ governance:
   submitted_on: 2026-12-01
   requestor:
     name: Mina Okafor
-    role: student_fellow
     unit: Institutional Research
-    sponsoring_faculty: Prof. Dana Reyes
     access_end_date: 2027-06-15
   owner: {name: Dana Reyes, email: dreyes@example.edu}
   backup_owner: {name: Lee Park, email: lpark@example.edu}
@@ -100,11 +98,15 @@ governance:
   classification: RESTRICTED
   deidentification_level: coded
   data_subjects: [students]
-  contains_education_records: "yes"
-  education_records_basis: studies_exception
-  education_records_confirmed_by: Office of the Registrar
-  from_covered_component: "no"
-  ethics:
+  # The education pack's facts (delivery/domains/education/facts.yaml).
+  domain: education
+  domain_facts:
+    requestor_role: student_fellow
+    sponsoring_faculty: Prof. Dana Reyes
+    contains_education_records: "yes"
+    education_records_basis: studies_exception
+    education_records_confirmed_by: Office of the Registrar
+    from_covered_component: "no"
     human_subjects: "yes"
     irb_protocol: IRB24-0917
     irb_determination: approved_with_expiry

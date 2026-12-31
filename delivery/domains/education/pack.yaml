@@ -10,11 +10,13 @@
 #   policy.yaml        promotion checks, the Sandbox expiry and the quarantine contract,
 #                      read by delivery/governance/policy.py
 #   appetites.yaml     the three organization appetites, read by delivery/governance/profile.py
+#   facts.yaml         the domain's questions, recorded on the intake as governance.domain_facts,
+#                      read by delivery/domains/facts.py
 #   trees/             decision trees a project answers, read by delivery/governance/tree.py
 
 id: education
 label: Education
-version: 2
+version: 3
 
 # The decision tree a project answers, under trees/. Its outcomes adjust the
 # profile on top of the organization appetite in appetites.yaml.

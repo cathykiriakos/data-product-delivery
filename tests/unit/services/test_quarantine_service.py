@@ -310,3 +310,23 @@ def test_refresh_reconciles_under_the_configured_profile(repository, draft, monk
     quarantine.refresh(repository, TODAY)
 
     assert seen == ["conservative"]
+
+
+def test_a_decision_the_project_profile_forbids_is_refused_before_it_is_saved(repository, draft):
+    """Under the health outcome a health column may not be kept in clear, whoever signs."""
+    columns = "student_id, varchar, key\ndiagnosis_code"
+    service.add_source_table(draft, "counseling", "visits", columns)
+    draft["governance"]["domain_facts"] = {
+        "identifiable": "Yes",
+        "leaves_university": "No",
+        "health_adjacent": "Yes",
+    }
+    items = service.submit(repository, draft, TODAY).quarantine
+    (item,) = [i for i in items if i.column_name == "diagnosis_code"]
+
+    with pytest.raises(service.DecisionRejected, match="not allowed under the current risk"):
+        service.resolve_quarantined(
+            repository, item.use_case_id, item.item_id, "KEEP", "A. Novak", "Needed", TODAY
+        )
+
+    assert item in repository.list_quarantine(item.use_case_id)

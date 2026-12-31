@@ -33,6 +33,7 @@ from delivery.contracts.risk_profile import (
     RiskProfile,
 )
 from delivery.domains import PackError, active_pack_id, load_pack, read_pack_yaml
+from delivery.domains.facts import load_facts
 from delivery.governance.classification import (
     GOVERNMENT_ID,
     MaskStrategy,
@@ -301,6 +302,36 @@ def _resolve(
     )
 
 
+def tree_answers(intake: Any, pack_id: str | None = None) -> dict[str, str] | None:
+    """The tree questions the intake answers, from its domain facts.
+
+    Each node of the pack's tree is a fact with the same id. ``None`` when the
+    pack has no tree or no node is answered, so the tree is not consulted.
+    """
+    pack_id = pack_id or active_pack_id()
+    tree = _tree_for(pack_id, None)
+    if tree is None:
+        return None
+    facts = intake.governance.domain_facts
+    answers = {node: str(facts[node]) for node in tree.nodes if facts.get(node) is not None}
+    return answers or None
+
+
+def profile_for(
+    intake: Any, appetite: str | None = None, config: Mapping[str, Any] | None = None
+) -> RiskProfile:
+    """The profile of one intake under the shipped policy.
+
+    The organization layer is ``appetite``, else the configured one. The
+    project layer is the intake's own tree answers, when it has any.
+    """
+    appetite = appetite or configured_appetite(config)
+    answers = tree_answers(intake)
+    if answers is None:
+        return shipped_profile(appetite)
+    return resolve_profile(appetite=appetite, answers=answers)
+
+
 @cache
 def shipped_profile(appetite: str | None = None) -> RiskProfile:
     """The profile of the shipped policy under an appetite, no tree, built once."""
@@ -339,7 +370,30 @@ def validate_pack_profiles(pack_id: str | None = None) -> list[str]:
             for appetite in APPETITES:
                 _resolve(None, appetite=appetite, answers=answers, tree_id=None, pack_id=pack_id)
             tried.append(outcome_id)
+        _check_tree_questions_are_facts(tree, pack_id)
     return tried
+
+
+def _check_tree_questions_are_facts(tree: Tree, pack_id: str) -> None:
+    """Every node of the tree is a choice fact whose options are the node's answers.
+
+    The intake records tree answers as domain facts (ADR 0018), so a node the
+    pack's ``facts.yaml`` does not declare could never be answered.
+    """
+    facts = load_facts(pack_id).by_id
+    for node_id, node in tree.nodes.items():
+        where = f"tree {tree.id}, node {node_id!r}"
+        fact = facts.get(node_id)
+        if fact is None:
+            raise ProfileError(f"{where}: {pack_id}/facts.yaml declares no fact with this id.")
+        if fact.kind != "choice":
+            raise ProfileError(f"{where}: the fact must be a choice, not {fact.kind}.")
+        answers = {option.answer for option in node.options}
+        if set(fact.values) != answers:
+            raise ProfileError(
+                f"{where}: the fact's options ({', '.join(fact.values)}) must be the node's "
+                f"answers ({', '.join(sorted(answers))})."
+            )
 
 
 def _answers_reaching(tree: Tree, outcome_id: str) -> dict[str, str]:

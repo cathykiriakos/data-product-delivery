@@ -1,7 +1,7 @@
 """Dotted paths into the intake contract.
 
 A check in a policy file names the field it reads as a path such as
-``governance.ethics.irb_expiry``. A segment ending in ``[]`` steps into each
+``governance.domain_facts.irb_expiry``. A segment ending in ``[]`` steps into each
 element of a list, so ``governance.agreements[].expiry`` reads every
 agreement's end date.
 
@@ -19,6 +19,8 @@ from enum import Enum
 from typing import Any, get_args, get_origin
 
 from pydantic import BaseModel
+
+from delivery.domains.facts import FactError, load_facts
 
 
 class PathError(ValueError):
@@ -48,6 +50,14 @@ def validate_path(model: type[BaseModel], path: str) -> Any:
         each = segment.endswith("[]")
         name = segment.removesuffix("[]")
         current = strip_optional(current)
+        if get_origin(current) is dict:  # the domain facts: the step is a fact id
+            if each:
+                raise PathError(f"{path!r}: {name!r} is a fact, so '[]' does not apply")
+            try:
+                current = load_facts().get(name, path).annotation()
+            except FactError as error:
+                raise PathError(str(error)) from error
+            continue
         if not _is_model(current):
             raise PathError(f"{path!r}: {name!r} is read from a value with no named fields")
         if name not in current.model_fields:
@@ -79,7 +89,12 @@ def resolve(obj: Any, path: str) -> list[tuple[Any, Any]]:
         name = segment.removesuffix("[]")
         advanced: list[tuple[Any, Any]] = []
         for item, current in pairs:
-            value = None if current is None else getattr(current, name)
+            if current is None:
+                value = None
+            elif isinstance(current, dict):
+                value = current.get(name)
+            else:
+                value = getattr(current, name)
             if each:
                 advanced.extend((element, element) for element in (value or []))
             else:

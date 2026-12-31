@@ -31,7 +31,7 @@
 # This wording was reviewed by model personas of an IRB administrator and a
 # privacy officer, not by those offices. Have them read it before real use.
 
-version: 6
+version: 7
 
 sandbox_expiry_days: 90
 
@@ -131,8 +131,8 @@ checks:
   - id: irb_current
     check:
       kind: date_not_passed
-      path: governance.ethics.irb_expiry
-      when: {path: governance.ethics.irb_determination, equals: approved_with_expiry}
+      path: governance.domain_facts.irb_expiry
+      when: {path: governance.domain_facts.irb_determination, equals: approved_with_expiry}
       missing: The approval is recorded as having an expiration date and none is recorded.
       passed: The IRB expiration date you recorded ({date}) has passed.
     group: ethics_and_privacy
@@ -162,12 +162,12 @@ checks:
   - id: education_records_answered
     check:
       kind: fact_answered_with_basis
-      path: governance.contains_education_records
+      path: governance.domain_facts.contains_education_records
       unsure: Whether this data includes student education records is marked unsure.
       requires:
-        - path: governance.education_records_basis
+        - path: governance.domain_facts.education_records_basis
           missing: The reason you may use these education records is not recorded.
-        - path: governance.education_records_confirmed_by
+        - path: governance.domain_facts.education_records_confirmed_by
           missing: Who confirmed that reason is not recorded.
     group: ethics_and_privacy
     severity: blocks_promotion
@@ -234,7 +234,7 @@ checks:
   - id: education_record_names_checked
     check:
       kind: columns_consistent_with_fact
-      when: {path: governance.contains_education_records, equals: "no"}
+      when: {path: governance.domain_facts.contains_education_records, equals: "no"}
       codes: [EDUCATION_RECORD, STUDENT_ID]
       message: You answered no, but some column names look like student records ({columns}).
     group: ethics_and_privacy
@@ -247,7 +247,7 @@ checks:
   - id: health_source_answered
     check:
       kind: fact_answered
-      path: governance.from_covered_component
+      path: governance.domain_facts.from_covered_component
       unsure: Whether any data comes from a clinic or health plan unit is marked unsure.
     group: ethics_and_privacy
     severity: advisory
@@ -271,12 +271,27 @@ checks:
       sensitive, counts only with a name and a reason. Until then the design
       applies its default for that column.
 
+  - id: fellow_names_sponsor
+    check:
+      kind: fact_answered
+      path: governance.domain_facts.sponsoring_faculty
+      when: {path: governance.domain_facts.requestor_role, equals: student_fellow}
+      missing: The requester is a student fellow and no sponsoring faculty member is recorded.
+    group: ethics_and_privacy
+    severity: blocks_promotion
+    floor: false
+    title: Name the faculty member who sponsors the student fellow
+    guidance: >-
+      A student fellow works with this data under a faculty member's
+      responsibility. Record who that is. Until D4 the intake form refused a
+      fellow without a sponsor; now the prototype proceeds and promotion waits.
+
   - id: fellow_access_end_date
     check:
       kind: fact_answered
       path: governance.requestor.access_end_date
-      when: {path: governance.requestor.role, equals: student_fellow}
-      missing: "{intake.governance.requestor.name} is a student fellow with no end date recorded."
+      when: {path: governance.domain_facts.requestor_role, equals: student_fellow}
+      missing: The requester is a student fellow and no end date for their access is recorded.
     group: ethics_and_privacy
     severity: advisory
     title: Record when the student fellow should stop working with this data

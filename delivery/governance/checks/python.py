@@ -13,7 +13,6 @@ from __future__ import annotations
 from collections.abc import Callable
 from datetime import date
 
-from delivery.contracts.governance import Answer, IrbDetermination
 from delivery.contracts.intake import UseCaseIntake
 from delivery.governance.checks.primitives import flags_of
 from delivery.pipeline.intake_rows import as_bool, columns_of, table_name
@@ -28,8 +27,8 @@ def python_check(check: Check) -> Check:
     return check
 
 
-def _named(value: str | None) -> bool:
-    return bool((value or "").strip())
+def _named(value: object) -> bool:
+    return bool(str(value or "").strip())
 
 
 @python_check
@@ -37,14 +36,14 @@ def human_subjects_answered(intake: UseCaseIntake, today: date) -> list[str]:
     """A ``no`` needs a name only when the data is about people, which is read
     from the data subjects list and from the column flags together."""
     governance = intake.governance
-    ethics = governance.ethics
-    if ethics.human_subjects is Answer.UNSURE:
+    answer = governance.fact("human_subjects") or "unsure"
+    if answer == "unsure":
         return ["Whether this is human subjects research is marked unsure."]
     about_people = bool(governance.data_subjects) or bool(flags_of(intake))
     if (
-        ethics.human_subjects is Answer.NO
+        answer == "no"
         and about_people
-        and not _named(ethics.human_subjects_determined_by)
+        and not _named(governance.fact("human_subjects_determined_by"))
     ):
         return [
             "You answered no for data about people and did not record who told you so."
@@ -56,23 +55,23 @@ def human_subjects_answered(intake: UseCaseIntake, today: date) -> list[str]:
 def irb_determination_recorded(intake: UseCaseIntake, today: date) -> list[str]:
     """Which fields a decision needs depends on which decision it is, and a
     contradiction between two answers is reported as one issue."""
-    ethics = intake.governance.ethics
-    decision = ethics.irb_determination
-    if ethics.human_subjects is not Answer.YES:
+    fact = intake.governance.fact
+    decision = fact("irb_determination")
+    if fact("human_subjects") != "yes":
         return []
     if decision is None:
         return ["You answered yes to human subjects research and no IRB decision is recorded."]
-    if decision is IrbDetermination.PENDING:
+    if decision == "pending":
         return ["The IRB submission is recorded as pending. No decision has been made yet."]
     issues = []
-    if decision is IrbDetermination.NOT_HUMAN_SUBJECTS_RESEARCH:
+    if decision == "not_human_subjects_research":
         issues.append(
             "You answered yes to human subjects research, and the recorded IRB decision "
             "says it is not. Change one of them."
         )
-    if not _named(ethics.irb_protocol):
+    if not _named(fact("irb_protocol")):
         issues.append("An IRB decision is recorded without a protocol or determination number.")
-    if decision is IrbDetermination.RELIED_ON_EXTERNAL_IRB and not _named(ethics.reviewing_irb):
+    if decision == "relied_on_external_irb" and not _named(fact("reviewing_irb")):
         issues.append("Another institution's IRB reviewed this and its name is not recorded.")
     return issues
 

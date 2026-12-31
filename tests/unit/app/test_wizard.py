@@ -167,17 +167,17 @@ def test_unsure_about_human_subjects_still_submits_and_points_to_the_irb_office(
     assert "IRB office" in _text_of(at)
 
 
-def test_fellow_without_a_sponsor_cannot_submit_and_sees_the_field_named():
+def test_fellow_without_a_sponsor_can_submit_and_sees_the_blocking_gap():
+    """Nothing blocks a prototype: the missing sponsor is a gap, not a refusal (ADR 0018)."""
     at = _start()
     _project(at)
     _people(at, requestor_role="Student fellow")
     _to_review(at)
 
     text = _text_of(at)
-    assert "Fix these before you submit" in text
-    assert "Requester: a student fellow must name a sponsoring faculty member" in text
-    assert not [b for b in at.button if b.key == "w_submit"]
-    assert _repository(at).list_use_cases() == []
+    assert "Fix these before you submit" not in text
+    assert "student fellow and no sponsoring faculty member is recorded" in text
+    assert [b for b in at.button if b.key == "w_submit"]
 
 
 def test_review_separates_ethics_and_privacy_from_data_design():
@@ -248,7 +248,7 @@ def test_saved_draft_reloads_with_every_step_restored():
     assert draft["source_tables"] == saved["source_tables"]
     assert draft["source_columns"] == saved["source_columns"]
     assert draft["governance"]["owner"]["email"] == "dreyes@example.edu"
-    assert draft["governance"]["ethics"]["irb_protocol"] == "IRB26-0042"
+    assert draft["governance"]["domain_facts"]["irb_protocol"] == "IRB26-0042"
     assert draft["governance"]["submitted_on"] is None  # still a draft
     assert at.text_input(key="w_project_name").value == "Student retention study"
 

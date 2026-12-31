@@ -1,10 +1,16 @@
 """Governance facts recorded at intake, and the gap report a policy check returns.
 
 Every field here records what the requester said. Nothing in this module
-decides whether a use case is permitted under FERPA, the Common Rule or an
-agreement. Those calls belong to the office that manages the source data, the
-privacy office and the IRB. Where a field names who made a call, the platform
-stores the name and does not check it.
+decides whether a use case is permitted under a privacy law, a research rule
+or an agreement. Those calls belong to the office that manages the source
+data, the privacy office and the ethics board of the domain. Where a field
+names who made a call, the platform stores the name and does not check it.
+
+The block holds what every domain records: who is asking, who is responsible,
+the classification, the agreements, the tier and the dates. What differs by
+domain (education records, an IRB decision, a matter number, a regulator) is a
+domain fact, declared by the active pack in its ``facts.yaml`` and recorded in
+``domain_facts`` (ADR 0018).
 
 Almost everything is optional, because nothing blocks a prototype: a use case
 with an empty governance block is a valid Sandbox use case with advisory gaps.
@@ -14,30 +20,24 @@ from __future__ import annotations
 
 from datetime import date
 from enum import StrEnum
+from typing import Any
 
 from pydantic import Field, model_validator
 
 from delivery.contracts.base import Contract, Part
 from delivery.contracts.risk_profile import RiskProfile
 from delivery.contracts.severity import Severity
+from delivery.domains import active_pack_id
+from delivery.domains.facts import FactError, load_facts
 
 # --- who --------------------------------------------------------------------
 
 
-class RequestorRole(StrEnum):
-    PI = "pi"
-    INSTITUTIONAL_RESEARCHER = "institutional_researcher"
-    ADMINISTRATIVE_UNIT = "administrative_unit"
-    STUDENT_FELLOW = "student_fellow"
-
-
 class Requestor(Part):
+    """Who is asking. Their role in the organization is a domain fact."""
+
     name: str = Field(min_length=1)
-    role: RequestorRole
     unit: str = ""
-    sponsoring_faculty: str | None = Field(
-        default=None, description="Required when the requestor is a student fellow."
-    )
     access_end_date: date | None = Field(
         default=None,
         description=(
@@ -45,13 +45,6 @@ class Requestor(Part):
             "and removes no access."
         ),
     )
-
-    @model_validator(mode="after")
-    def _fellow_needs_a_sponsor(self) -> Requestor:
-        sponsor = (self.sponsoring_faculty or "").strip()
-        if self.role is RequestorRole.STUDENT_FELLOW and not sponsor:
-            raise ValueError("a student fellow must name a sponsoring faculty member")
-        return self
 
 
 class Person(Part):
@@ -80,55 +73,7 @@ class DeidentificationLevel(StrEnum):
     AGGREGATE = "aggregate"
 
 
-class EducationRecordsBasis(StrEnum):
-    """Why the requester may use education records, as the registrar confirmed it."""
-
-    SCHOOL_OFFICIAL = "school_official"
-    STUDIES_EXCEPTION = "studies_exception"
-    CONSENT = "consent"
-    DEIDENTIFIED = "deidentified"
-    OTHER = "other"
-
-
-class Answer(StrEnum):
-    """A yes or no question the requester may not be able to answer yet."""
-
-    YES = "yes"
-    NO = "no"
-    UNSURE = "unsure"
-
-
-# --- ethics and agreements -------------------------------------------------------
-
-
-class IrbDetermination(StrEnum):
-    APPROVED_WITH_EXPIRY = "approved_with_expiry"
-    APPROVED_NO_CONTINUING_REVIEW = "approved_no_continuing_review"
-    EXEMPT = "exempt"
-    NOT_HUMAN_SUBJECTS_RESEARCH = "not_human_subjects_research"
-    RELIED_ON_EXTERNAL_IRB = "relied_on_external_irb"
-    PENDING = "pending"
-
-
-class Ethics(Part):
-    human_subjects: Answer = Answer.UNSURE
-    human_subjects_determined_by: str | None = Field(
-        default=None, description="Who said this is not human subjects research."
-    )
-    human_subjects_determined_on: date | None = None
-    irb_protocol: str | None = Field(
-        default=None, description="The protocol or determination number on the IRB's letter."
-    )
-    irb_determination: IrbDetermination | None = None
-    reviewing_irb: str | None = Field(
-        default=None, description="The IRB that reviewed, when another institution's did."
-    )
-    irb_expiry: date | None = Field(
-        default=None,
-        description="Only an approval with continuing review has one. Exempt studies do not.",
-    )
-    funder: str | None = None
-    award_number: str | None = None
+# --- agreements -------------------------------------------------------------------
 
 
 class DataUseAgreement(Part):
@@ -159,20 +104,56 @@ class Governance(Part):
     deidentification_level: DeidentificationLevel | None = None
     deidentification_determined_by: str | None = None
     data_subjects: list[str] = Field(default_factory=list)
-    contains_education_records: Answer = Answer.UNSURE
-    education_records_basis: EducationRecordsBasis | None = None
-    education_records_confirmed_by: str | None = None
-    from_covered_component: Answer = Field(
-        default=Answer.UNSURE,
-        description="Whether any source is a clinic, hospital or health plan unit.",
-    )
 
-    ethics: Ethics = Field(default_factory=Ethics)
     agreements: list[DataUseAgreement] = Field(default_factory=list)
 
     project_end_date: date | None = None
     fund_account: str | None = None
     storage_estimate_gb: float | None = Field(default=None, ge=0)
+
+    domain: str = Field(
+        default="",
+        description=(
+            "The pack whose facts are recorded below. Set when any fact is, and it must be "
+            "the active pack."
+        ),
+    )
+    domain_facts: dict[str, str | date | None] = Field(
+        default_factory=dict,
+        description=(
+            "Answers to the active pack's facts.yaml, by fact id. A choice holds one of "
+            "its option values, a date holds a date, text holds text."
+        ),
+    )
+
+    @model_validator(mode="before")
+    @classmethod
+    def _move_pre_d4_fields_into_facts(cls, data: Any) -> Any:
+        """A stored intake written before D4 names education fields on the block."""
+        if isinstance(data, dict) and not data.get("domain_facts"):
+            if any(fact.was for fact in load_facts().facts):
+                return load_facts().migrate(data)
+        return data
+
+    @model_validator(mode="after")
+    def _facts_belong_to_the_active_pack(self) -> Governance:
+        pack_id = active_pack_id()
+        if self.domain and self.domain != pack_id:
+            raise ValueError(
+                f"the facts were recorded for the {self.domain!r} pack and the active pack "
+                f"is {pack_id!r}"
+            )
+        try:
+            coerced = load_facts().coerce_all(self.domain_facts, "domain_facts")
+        except FactError as error:
+            raise ValueError(str(error)) from error
+        self.domain_facts = {key: value for key, value in coerced.items() if value is not None}
+        self.domain = pack_id if self.domain_facts else ""
+        return self
+
+    def fact(self, fact_id: str) -> str | date | None:
+        """One recorded fact, or ``None`` when it is not recorded."""
+        return self.domain_facts.get(fact_id)
 
 
 # --- the gap report -----------------------------------------------------------------
