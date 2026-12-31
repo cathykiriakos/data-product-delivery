@@ -1,0 +1,401 @@
+transaction_id,account_id,posted_on,amount,channel,merchant_name,transaction_description
+TX-000001,AC-20016,2024-03-26,345.38,Online,Juniper Pharmacy,Payroll deposit
+TX-000002,AC-20012,2022-04-12,836.89,Mobile,Harbor Grocery,Payroll deposit
+TX-000003,AC-20028,2023-12-24,1253.65,Mobile,Juniper Pharmacy,Cash withdrawal
+TX-000004,AC-20026,2020-12-11,432.25,Online,Granite Hardware,Transfer between own accounts
+TX-000005,AC-20015,2022-10-27,1055.77,Branch,Northwind Fuel,Recurring payment
+TX-000006,AC-20022,2025-12-03,-1189.51,Branch,Granite Hardware,Point of sale purchase
+TX-000007,AC-20070,2025-04-26,1954.61,ATM,Juniper Pharmacy,Cash withdrawal
+TX-000008,AC-20004,2027-06-17,1875.76,ATM,Northwind Fuel,Point of sale purchase
+TX-000009,AC-20038,2025-08-01,-246.24,Mobile,,Transfer between own accounts
+TX-000010,AC-20031,2023-06-01,-586.24,Contact center,Harbor Grocery,Point of sale purchase
+TX-000011,AC-20049,2023-08-22,2460.60,Branch,Juniper Pharmacy,Fee reversal
+TX-000012,AC-20012,2023-09-02,2662.53,Mobile,Harbor Grocery,Recurring payment
+TX-000013,AC-20007,2021-02-14,1683.25,Mobile,Harbor Grocery,Fee reversal
+TX-000014,AC-20002,2023-04-13,2317.39,Mobile,Northwind Fuel,Recurring payment
+TX-000015,AC-20017,2022-08-05,2382.35,Contact center,,Fee reversal
+TX-000016,AC-20072,2025-04-25,-814.23,Mobile,,Cash withdrawal
+TX-000017,AC-20065,2022-08-14,2242.79,Contact center,Northwind Fuel,Transfer between own accounts
+TX-000018,AC-20063,2022-08-20,-671.95,ATM,Granite Hardware,Fee reversal
+TX-000019,AC-20006,2026-08-17,2293.76,Branch,Granite Hardware,Transfer between own accounts
+TX-000020,AC-20035,2022-07-02,2618.78,Online,Harbor Grocery,Point of sale purchase
+TX-000021,AC-20030,2020-06-16,-280.85,Mobile,Granite Hardware,Transfer between own accounts
+TX-000022,AC-20031,2022-11-28,2498.89,Online,Juniper Pharmacy,Transfer between own accounts
+TX-000023,AC-20034,2023-07-21,-305.63,Contact center,Northwind Fuel,Point of sale purchase
+TX-000024,AC-20045,2021-02-14,2302.31,Branch,Granite Hardware,Cash withdrawal
+TX-000025,AC-20039,2021-03-09,2223.41,Branch,Northwind Fuel,Cash withdrawal
+TX-000026,AC-20060,2021-06-16,2994.49,Branch,,Point of sale purchase
+TX-000027,AC-20052,2020-01-01,2102.80,Online,,Payroll deposit
+TX-000028,AC-20041,2026-06-16,779.25,Contact center,Juniper Pharmacy,Transfer between own accounts
+TX-000029,AC-20046,2020-03-07,-821.53,Contact center,,Fee reversal
+TX-000030,AC-20013,2027-05-04,93.05,Contact center,Granite Hardware,Cash withdrawal
+TX-000031,AC-20038,2026-07-06,979.88,Mobile,Granite Hardware,Point of sale purchase
+TX-000032,AC-20071,2022-05-08,-264.64,Contact center,Granite Hardware,Transfer between own accounts
+TX-000033,AC-20056,2024-11-23,1495.62,ATM,Harbor Grocery,Point of sale purchase
+TX-000034,AC-20063,2021-03-15,1593.04,Contact center,,Transfer between own accounts
+TX-000035,AC-20019,2025-04-03,-958.90,Mobile,Northwind Fuel,Payroll deposit
+TX-000036,AC-20018,2020-03-19,421.77,Mobile,,Cash withdrawal
+TX-000037,AC-20043,2024-04-08,-1118.39,Online,Juniper Pharmacy,Cash withdrawal
+TX-000038,AC-20057,2024-01-08,618.32,Branch,Granite Hardware,Payroll deposit
+TX-000039,AC-20038,2027-01-18,-125.59,Mobile,Juniper Pharmacy,Recurring payment
+TX-000040,AC-20044,2025-12-12,-1008.12,ATM,Juniper Pharmacy,Transfer between own accounts
+TX-000041,AC-20026,2020-02-27,-966.91,Mobile,Harbor Grocery,Payroll deposit
+TX-000042,AC-20036,2021-09-01,989.59,Branch,Granite Hardware,Fee reversal
+TX-000043,AC-20006,2025-08-03,-940.70,Online,,Fee reversal
+TX-000044,AC-20037,2020-01-07,2548.44,ATM,,Payroll deposit
+TX-000045,AC-20016,2023-12-03,2628.99,ATM,,Recurring payment
+TX-000046,AC-20031,2023-11-13,637.80,Online,Juniper Pharmacy,Payroll deposit
+TX-000047,AC-20026,2020-02-05,1147.87,Mobile,,Point of sale purchase
+TX-000048,AC-20001,2024-11-17,986.16,Mobile,Harbor Grocery,Payroll deposit
+TX-000049,AC-20006,2026-12-08,1527.25,Contact center,,Transfer between own accounts
+TX-000050,AC-20021,2025-08-12,50.65,Contact center,Granite Hardware,Point of sale purchase
+TX-000051,AC-20025,2027-07-13,-1143.32,Branch,Harbor Grocery,Point of sale purchase
+TX-000052,AC-20015,2022-03-15,1879.07,Contact center,Harbor Grocery,Recurring payment
+TX-000053,AC-20037,2019-11-13,1488.73,Contact center,Granite Hardware,Cash withdrawal
+TX-000054,AC-20067,2026-05-29,2839.25,ATM,Harbor Grocery,Cash withdrawal
+TX-000055,AC-20040,2026-03-28,-886.88,Online,,Transfer between own accounts
+TX-000056,AC-20072,2026-03-21,-597.53,Mobile,Harbor Grocery,Payroll deposit
+TX-000057,AC-20020,2023-05-13,-149.44,Mobile,,Payroll deposit
+TX-000058,AC-20065,2021-04-30,1445.41,Mobile,,Point of sale purchase
+TX-000059,AC-20024,2025-10-03,1548.61,Branch,Juniper Pharmacy,Fee reversal
+TX-000060,AC-20055,2023-04-22,1572.66,ATM,Juniper Pharmacy,Recurring payment
+TX-000061,AC-20021,2024-02-20,2604.51,Mobile,Juniper Pharmacy,Point of sale purchase
+TX-000062,AC-20066,2025-08-26,-1111.43,Branch,Northwind Fuel,Cash withdrawal
+TX-000063,AC-20009,2023-04-25,688.10,Online,Granite Hardware,Fee reversal
+TX-000064,AC-20058,2021-12-22,1813.47,Mobile,Harbor Grocery,Cash withdrawal
+TX-000065,AC-20015,2022-02-15,198.81,Branch,Northwind Fuel,Fee reversal
+TX-000066,AC-20028,2022-11-29,2615.59,Mobile,Northwind Fuel,Recurring payment
+TX-000067,AC-20067,2026-07-28,2894.52,ATM,Northwind Fuel,Fee reversal
+TX-000068,AC-20038,2026-07-17,-440.61,Mobile,Juniper Pharmacy,Point of sale purchase
+TX-000069,AC-20003,2025-09-08,331.15,Contact center,Northwind Fuel,Transfer between own accounts
+TX-000070,AC-20036,2021-04-14,1231.75,Contact center,Juniper Pharmacy,Fee reversal
+TX-000071,AC-20013,2027-07-01,2705.24,Contact center,,Recurring payment
+TX-000072,AC-20072,2026-01-09,-891.65,ATM,Northwind Fuel,Fee reversal
+TX-000073,AC-20022,2026-05-01,1351.81,Contact center,Harbor Grocery,Point of sale purchase
+TX-000074,AC-20018,2019-08-11,2341.28,Branch,Granite Hardware,Fee reversal
+TX-000075,AC-20069,2024-08-28,1521.64,Online,Granite Hardware,Cash withdrawal
+TX-000076,AC-20023,2022-06-09,1176.49,Contact center,Granite Hardware,Point of sale purchase
+TX-000077,AC-20028,2022-04-01,1221.93,ATM,Harbor Grocery,Fee reversal
+TX-000078,AC-20031,2023-03-25,2222.91,ATM,Juniper Pharmacy,Transfer between own accounts
+TX-000079,AC-20022,2026-01-23,-1085.66,Branch,Granite Hardware,Point of sale purchase
+TX-000080,AC-20076,2026-05-29,-962.00,Online,Northwind Fuel,Transfer between own accounts
+TX-000081,AC-20008,2019-10-22,363.97,Contact center,Northwind Fuel,Transfer between own accounts
+TX-000082,AC-20028,2022-05-27,393.57,ATM,Northwind Fuel,Cash withdrawal
+TX-000083,AC-20036,2021-03-08,-1055.65,ATM,Harbor Grocery,Fee reversal
+TX-000084,AC-20046,2020-12-29,2274.91,Contact center,Juniper Pharmacy,Point of sale purchase
+TX-000085,AC-20069,2024-12-28,2850.08,ATM,Harbor Grocery,Recurring payment
+TX-000086,AC-20040,2025-10-24,1460.26,Branch,Granite Hardware,Cash withdrawal
+TX-000087,AC-20060,2021-05-16,1990.78,Online,Juniper Pharmacy,Recurring payment
+TX-000088,AC-20069,2024-01-17,1390.35,Contact center,Granite Hardware,Recurring payment
+TX-000089,AC-20021,2023-11-17,33.51,Mobile,Juniper Pharmacy,Payroll deposit
+TX-000090,AC-20015,2022-12-09,136.45,ATM,Granite Hardware,Payroll deposit
+TX-000091,AC-20039,2020-05-10,-1153.88,Contact center,Harbor Grocery,Transfer between own accounts
+TX-000092,AC-20054,2019-08-19,2984.67,Branch,Harbor Grocery,Payroll deposit
+TX-000093,AC-20003,2024-09-19,481.60,Branch,Juniper Pharmacy,Recurring payment
+TX-000094,AC-20012,2022-04-06,2942.17,Contact center,Harbor Grocery,Point of sale purchase
+TX-000095,AC-20062,2027-01-07,909.58,Branch,,Cash withdrawal
+TX-000096,AC-20041,2027-03-26,2786.95,Contact center,Juniper Pharmacy,Recurring payment
+TX-000097,AC-20072,2025-05-28,1847.38,ATM,,Fee reversal
+TX-000098,AC-20008,2019-09-06,1988.04,Branch,Northwind Fuel,Transfer between own accounts
+TX-000099,AC-20080,2024-01-22,2477.41,Mobile,Juniper Pharmacy,Transfer between own accounts
+TX-000100,AC-20069,2023-06-02,1676.18,ATM,Harbor Grocery,Point of sale purchase
+TX-000101,AC-20026,2021-11-04,2636.38,Online,Juniper Pharmacy,Fee reversal
+TX-000102,AC-20004,2027-02-01,1604.39,Branch,Granite Hardware,Recurring payment
+TX-000103,AC-20021,2024-11-16,39.77,Mobile,,Transfer between own accounts
+TX-000104,AC-20053,2020-08-22,2885.10,Branch,,Point of sale purchase
+TX-000105,AC-20042,2022-12-18,2709.13,Online,Harbor Grocery,Payroll deposit
+TX-000106,AC-20062,2026-10-05,1356.32,Online,Northwind Fuel,Payroll deposit
+TX-000107,AC-20072,2025-07-03,1537.99,ATM,,Recurring payment
+TX-000108,AC-20044,2026-12-31,507.64,Mobile,Granite Hardware,Fee reversal
+TX-000109,AC-20008,2018-12-07,-516.13,ATM,Juniper Pharmacy,Cash withdrawal
+TX-000110,AC-20053,2020-02-03,99.47,Online,Juniper Pharmacy,Fee reversal
+TX-000111,AC-20055,2021-10-30,2673.69,ATM,Granite Hardware,Fee reversal
+TX-000112,AC-20055,2022-02-06,2364.52,Online,Northwind Fuel,Point of sale purchase
+TX-000113,AC-20021,2024-05-25,1397.57,Contact center,Granite Hardware,Point of sale purchase
+TX-000114,AC-20038,2026-07-20,451.87,ATM,Juniper Pharmacy,Fee reversal
+TX-000115,AC-20077,2026-11-12,1505.81,ATM,Northwind Fuel,Transfer between own accounts
+TX-000116,AC-20005,2022-11-12,1101.18,ATM,Juniper Pharmacy,Payroll deposit
+TX-000117,AC-20018,2019-08-07,1347.69,Branch,Juniper Pharmacy,Transfer between own accounts
+TX-000118,AC-20040,2026-01-04,-986.31,Online,Juniper Pharmacy,Fee reversal
+TX-000119,AC-20001,2025-07-27,1213.30,Contact center,Northwind Fuel,Cash withdrawal
+TX-000120,AC-20063,2020-12-02,987.72,Branch,Juniper Pharmacy,Payroll deposit
+TX-000121,AC-20052,2020-01-20,2619.86,ATM,Harbor Grocery,Point of sale purchase
+TX-000122,AC-20012,2023-06-12,1580.66,ATM,,Transfer between own accounts
+TX-000123,AC-20034,2024-01-20,311.90,Branch,Juniper Pharmacy,Transfer between own accounts
+TX-000124,AC-20079,2026-12-05,2301.05,Online,Northwind Fuel,Recurring payment
+TX-000125,AC-20014,2024-04-06,1938.57,Contact center,Northwind Fuel,Fee reversal
+TX-000126,AC-20014,2024-07-13,687.37,Contact center,Juniper Pharmacy,Fee reversal
+TX-000127,AC-20004,2026-01-16,562.39,Online,Juniper Pharmacy,Cash withdrawal
+TX-000128,AC-20007,2022-01-04,71.39,Mobile,Northwind Fuel,Transfer between own accounts
+TX-000129,AC-20054,2019-08-01,471.08,ATM,Juniper Pharmacy,Fee reversal
+TX-000130,AC-20051,2026-08-08,26.97,Contact center,Juniper Pharmacy,Transfer between own accounts
+TX-000131,AC-20010,2024-02-05,136.37,Online,Juniper Pharmacy,Point of sale purchase
+TX-000132,AC-20063,2022-08-06,1378.64,Online,Northwind Fuel,Point of sale purchase
+TX-000133,AC-20035,2021-02-23,1684.82,Branch,Granite Hardware,Cash withdrawal
+TX-000134,AC-20058,2022-12-27,498.30,Contact center,Harbor Grocery,Fee reversal
+TX-000135,AC-20055,2022-11-20,61.26,Online,Harbor Grocery,Point of sale purchase
+TX-000136,AC-20015,2022-04-13,-926.04,Online,Northwind Fuel,Recurring payment
+TX-000137,AC-20012,2022-08-08,-1199.23,ATM,Northwind Fuel,Payroll deposit
+TX-000138,AC-20043,2023-05-22,24.20,Branch,Harbor Grocery,Point of sale purchase
+TX-000139,AC-20022,2025-11-09,-287.32,Mobile,Granite Hardware,Point of sale purchase
+TX-000140,AC-20006,2027-06-11,1882.86,Contact center,,Transfer between own accounts
+TX-000141,AC-20025,2027-01-22,1097.40,ATM,Granite Hardware,Fee reversal
+TX-000142,AC-20070,2024-06-13,1534.68,Online,Northwind Fuel,Payroll deposit
+TX-000143,AC-20063,2021-11-20,2354.53,Mobile,Granite Hardware,Transfer between own accounts
+TX-000144,AC-20059,2019-06-12,1639.32,Contact center,Granite Hardware,Transfer between own accounts
+TX-000145,AC-20035,2022-06-18,-827.85,Contact center,Harbor Grocery,Fee reversal
+TX-000146,AC-20066,2025-06-04,-460.51,Branch,Northwind Fuel,Fee reversal
+TX-000147,AC-20029,2022-10-03,-444.33,Mobile,Granite Hardware,Cash withdrawal
+TX-000148,AC-20022,2026-07-07,-520.21,Online,Harbor Grocery,Transfer between own accounts
+TX-000149,AC-20074,2025-03-14,545.02,Online,Harbor Grocery,Point of sale purchase
+TX-000150,AC-20079,2026-04-23,1259.71,Mobile,,Payroll deposit
+TX-000151,AC-20068,2021-09-27,784.43,ATM,Granite Hardware,Fee reversal
+TX-000152,AC-20062,2026-09-03,2568.33,Contact center,Juniper Pharmacy,Transfer between own accounts
+TX-000153,AC-20047,2019-08-26,-939.50,Mobile,Harbor Grocery,Cash withdrawal
+TX-000154,AC-20074,2025-05-11,-46.91,ATM,Harbor Grocery,Payroll deposit
+TX-000155,AC-20047,2021-01-12,313.24,ATM,Juniper Pharmacy,Payroll deposit
+TX-000156,AC-20007,2022-06-02,323.81,ATM,Harbor Grocery,Transfer between own accounts
+TX-000157,AC-20014,2025-09-20,1559.69,ATM,Harbor Grocery,Payroll deposit
+TX-000158,AC-20049,2022-08-11,1998.87,Branch,Harbor Grocery,Fee reversal
+TX-000159,AC-20002,2023-11-16,2692.22,Contact center,Harbor Grocery,Payroll deposit
+TX-000160,AC-20080,2024-06-25,912.37,Mobile,Harbor Grocery,Fee reversal
+TX-000161,AC-20056,2025-12-17,-1120.09,Contact center,,Fee reversal
+TX-000162,AC-20003,2025-10-29,986.30,ATM,Harbor Grocery,Recurring payment
+TX-000163,AC-20038,2026-08-01,1595.44,Mobile,,Recurring payment
+TX-000164,AC-20027,2026-04-07,-598.27,Branch,Juniper Pharmacy,Fee reversal
+TX-000165,AC-20071,2021-03-07,85.09,Mobile,Harbor Grocery,Recurring payment
+TX-000166,AC-20047,2020-12-21,2132.20,Mobile,Harbor Grocery,Recurring payment
+TX-000167,AC-20011,2028-04-17,2849.94,Contact center,,Transfer between own accounts
+TX-000168,AC-20056,2025-04-16,199.97,ATM,Juniper Pharmacy,Fee reversal
+TX-000169,AC-20001,2026-01-01,985.48,Branch,Northwind Fuel,Recurring payment
+TX-000170,AC-20047,2020-12-17,-1014.35,Contact center,Granite Hardware,Transfer between own accounts
+TX-000171,AC-20076,2026-04-25,-179.56,Contact center,Juniper Pharmacy,Payroll deposit
+TX-000172,AC-20065,2021-11-19,604.23,Mobile,Granite Hardware,Cash withdrawal
+TX-000173,AC-20037,2019-09-30,-939.82,Contact center,Granite Hardware,Fee reversal
+TX-000174,AC-20061,2023-01-09,-1107.20,Branch,Granite Hardware,Fee reversal
+TX-000175,AC-20051,2026-11-25,-524.66,Online,Harbor Grocery,Fee reversal
+TX-000176,AC-20015,2021-10-31,-765.27,ATM,Northwind Fuel,Point of sale purchase
+TX-000177,AC-20026,2020-01-30,305.82,Contact center,Granite Hardware,Transfer between own accounts
+TX-000178,AC-20035,2022-05-01,2904.70,Contact center,Northwind Fuel,Transfer between own accounts
+TX-000179,AC-20010,2024-05-14,-134.39,Mobile,Granite Hardware,Point of sale purchase
+TX-000180,AC-20050,2022-07-14,2109.19,ATM,Granite Hardware,Cash withdrawal
+TX-000181,AC-20051,2026-03-21,1158.73,Mobile,,Point of sale purchase
+TX-000182,AC-20008,2020-02-24,-712.27,Online,Granite Hardware,Transfer between own accounts
+TX-000183,AC-20043,2022-12-08,2485.17,ATM,Northwind Fuel,Transfer between own accounts
+TX-000184,AC-20068,2020-08-23,745.05,ATM,,Transfer between own accounts
+TX-000185,AC-20023,2022-03-13,673.67,Contact center,Juniper Pharmacy,Fee reversal
+TX-000186,AC-20001,2024-12-03,-748.81,Mobile,Harbor Grocery,Transfer between own accounts
+TX-000187,AC-20061,2022-11-01,-1063.04,Mobile,Harbor Grocery,Fee reversal
+TX-000188,AC-20010,2023-10-08,116.74,Mobile,Harbor Grocery,Recurring payment
+TX-000189,AC-20038,2025-11-30,1862.04,Branch,Harbor Grocery,Cash withdrawal
+TX-000190,AC-20057,2023-12-04,2046.64,Contact center,,Transfer between own accounts
+TX-000191,AC-20063,2022-08-22,-587.81,Mobile,Harbor Grocery,Transfer between own accounts
+TX-000192,AC-20022,2024-11-04,2960.43,Mobile,Juniper Pharmacy,Transfer between own accounts
+TX-000193,AC-20063,2022-07-13,-679.90,ATM,Juniper Pharmacy,Transfer between own accounts
+TX-000194,AC-20029,2022-07-28,368.56,Contact center,,Transfer between own accounts
+TX-000195,AC-20057,2025-01-29,2202.81,Contact center,Juniper Pharmacy,Cash withdrawal
+TX-000196,AC-20068,2021-10-27,2890.59,Mobile,,Payroll deposit
+TX-000197,AC-20065,2021-06-01,1488.69,Contact center,Granite Hardware,Recurring payment
+TX-000198,AC-20027,2027-04-11,449.04,Branch,,Cash withdrawal
+TX-000199,AC-20028,2022-04-20,2724.00,Mobile,Granite Hardware,Point of sale purchase
+TX-000200,AC-20020,2022-04-12,-97.25,Branch,Granite Hardware,Recurring payment
+TX-000201,AC-20036,2021-07-05,-320.54,Mobile,Harbor Grocery,Payroll deposit
+TX-000202,AC-20052,2018-11-22,1801.46,Mobile,Harbor Grocery,Fee reversal
+TX-000203,AC-20032,2022-06-02,-473.38,Branch,Granite Hardware,Recurring payment
+TX-000204,AC-20059,2020-08-22,2864.57,Branch,Juniper Pharmacy,Cash withdrawal
+TX-000205,AC-20051,2026-01-06,-662.77,Branch,,Cash withdrawal
+TX-000206,AC-20018,2020-11-25,331.84,ATM,,Recurring payment
+TX-000207,AC-20052,2019-08-14,-197.09,Contact center,Harbor Grocery,Payroll deposit
+TX-000208,AC-20058,2022-07-18,-148.44,Branch,,Fee reversal
+TX-000209,AC-20027,2026-11-16,-515.61,Branch,Granite Hardware,Transfer between own accounts
+TX-000210,AC-20020,2023-03-23,1475.57,Branch,Granite Hardware,Transfer between own accounts
+TX-000211,AC-20060,2021-08-09,219.18,Online,Granite Hardware,Transfer between own accounts
+TX-000212,AC-20015,2022-12-24,-193.07,Branch,Northwind Fuel,Cash withdrawal
+TX-000213,AC-20058,2021-12-05,-112.11,Mobile,Harbor Grocery,Cash withdrawal
+TX-000214,AC-20010,2024-01-26,2510.25,Branch,Granite Hardware,Recurring payment
+TX-000215,AC-20003,2025-01-30,964.53,ATM,Harbor Grocery,Transfer between own accounts
+TX-000216,AC-20074,2025-07-17,2514.14,Branch,Northwind Fuel,Transfer between own accounts
+TX-000217,AC-20076,2027-04-18,-1031.90,Online,Juniper Pharmacy,Fee reversal
+TX-000218,AC-20046,2020-08-30,-522.44,Contact center,Granite Hardware,Fee reversal
+TX-000219,AC-20030,2019-12-03,124.36,Branch,Granite Hardware,Cash withdrawal
+TX-000220,AC-20064,2021-04-16,746.58,Branch,Juniper Pharmacy,Cash withdrawal
+TX-000221,AC-20061,2022-09-23,2343.35,Online,Northwind Fuel,Cash withdrawal
+TX-000222,AC-20003,2025-06-25,1023.79,Branch,Northwind Fuel,Transfer between own accounts
+TX-000223,AC-20068,2020-11-05,1810.13,ATM,Harbor Grocery,Recurring payment
+TX-000224,AC-20052,2019-08-12,457.95,Mobile,Granite Hardware,Recurring payment
+TX-000225,AC-20033,2020-07-29,786.19,ATM,Granite Hardware,Fee reversal
+TX-000226,AC-20008,2020-03-07,2496.23,Contact center,Northwind Fuel,Cash withdrawal
+TX-000227,AC-20065,2022-02-02,2560.45,Online,,Cash withdrawal
+TX-000228,AC-20056,2026-05-31,704.08,Online,Juniper Pharmacy,Payroll deposit
+TX-000229,AC-20040,2026-06-21,-529.92,Branch,Granite Hardware,Fee reversal
+TX-000230,AC-20038,2025-07-14,362.38,Branch,Juniper Pharmacy,Cash withdrawal
+TX-000231,AC-20051,2025-10-15,2015.29,Mobile,Juniper Pharmacy,Fee reversal
+TX-000232,AC-20044,2026-01-22,579.04,Online,Granite Hardware,Point of sale purchase
+TX-000233,AC-20070,2024-04-21,565.89,Mobile,,Fee reversal
+TX-000234,AC-20034,2022-09-17,225.60,Contact center,Northwind Fuel,Transfer between own accounts
+TX-000235,AC-20003,2026-03-03,284.42,Branch,Harbor Grocery,Fee reversal
+TX-000236,AC-20059,2020-06-16,2628.23,Branch,Northwind Fuel,Transfer between own accounts
+TX-000237,AC-20068,2021-10-27,1909.54,Mobile,,Cash withdrawal
+TX-000238,AC-20038,2027-02-04,-541.95,Online,Juniper Pharmacy,Transfer between own accounts
+TX-000239,AC-20013,2026-09-11,-1131.25,Branch,Harbor Grocery,Point of sale purchase
+TX-000240,AC-20033,2021-03-31,949.40,ATM,Harbor Grocery,Recurring payment
+TX-000241,AC-20065,2020-11-20,-193.60,Mobile,Granite Hardware,Transfer between own accounts
+TX-000242,AC-20080,2025-07-19,711.35,Mobile,Granite Hardware,Recurring payment
+TX-000243,AC-20078,2021-02-21,1051.08,Mobile,Granite Hardware,Point of sale purchase
+TX-000244,AC-20066,2026-03-04,2879.65,Contact center,,Cash withdrawal
+TX-000245,AC-20079,2025-03-26,1248.77,Branch,Granite Hardware,Cash withdrawal
+TX-000246,AC-20004,2027-04-23,1669.29,Branch,Northwind Fuel,Fee reversal
+TX-000247,AC-20016,2023-09-18,2859.29,Mobile,Harbor Grocery,Recurring payment
+TX-000248,AC-20064,2021-05-21,2865.55,ATM,Juniper Pharmacy,Transfer between own accounts
+TX-000249,AC-20001,2024-12-06,573.61,Online,,Payroll deposit
+TX-000250,AC-20055,2023-02-06,1665.28,Branch,Juniper Pharmacy,Point of sale purchase
+TX-000251,AC-20012,2023-02-25,1497.67,Online,,Cash withdrawal
+TX-000252,AC-20026,2021-03-19,100.78,Branch,,Transfer between own accounts
+TX-000253,AC-20003,2025-12-07,-838.98,Branch,,Payroll deposit
+TX-000254,AC-20004,2027-03-23,2339.39,Contact center,Granite Hardware,Payroll deposit
+TX-000255,AC-20033,2021-03-24,724.57,Branch,Juniper Pharmacy,Cash withdrawal
+TX-000256,AC-20078,2020-02-22,2424.34,ATM,Harbor Grocery,Recurring payment
+TX-000257,AC-20079,2025-09-23,1307.85,Contact center,Juniper Pharmacy,Transfer between own accounts
+TX-000258,AC-20037,2018-10-29,-976.41,Contact center,Northwind Fuel,Point of sale purchase
+TX-000259,AC-20053,2020-07-30,302.05,Online,,Recurring payment
+TX-000260,AC-20022,2024-10-12,1424.03,Contact center,,Point of sale purchase
+TX-000261,AC-20042,2022-08-18,174.41,Contact center,,Transfer between own accounts
+TX-000262,AC-20034,2023-09-05,-193.70,Online,Juniper Pharmacy,Fee reversal
+TX-000263,AC-20078,2021-03-08,1779.91,Mobile,,Transfer between own accounts
+TX-000264,AC-20013,2026-12-16,500.58,ATM,Granite Hardware,Transfer between own accounts
+TX-000265,AC-20049,2023-07-14,1334.38,ATM,Juniper Pharmacy,Fee reversal
+TX-000266,AC-20077,2026-10-29,-394.33,Mobile,Harbor Grocery,Recurring payment
+TX-000267,AC-20065,2021-05-01,-999.56,ATM,Granite Hardware,Transfer between own accounts
+TX-000268,AC-20006,2027-04-27,746.61,Contact center,Juniper Pharmacy,Fee reversal
+TX-000269,AC-20066,2025-08-30,-18.50,Contact center,Granite Hardware,Point of sale purchase
+TX-000270,AC-20005,2022-10-20,1977.95,Online,Granite Hardware,Recurring payment
+TX-000271,AC-20076,2026-10-22,296.42,Mobile,Granite Hardware,Transfer between own accounts
+TX-000272,AC-20042,2024-05-08,62.97,Contact center,Harbor Grocery,Fee reversal
+TX-000273,AC-20061,2022-12-01,-55.37,Branch,Juniper Pharmacy,Recurring payment
+TX-000274,AC-20058,2021-12-12,-151.74,Contact center,Juniper Pharmacy,Point of sale purchase
+TX-000275,AC-20001,2025-01-03,1591.15,Online,,Cash withdrawal
+TX-000276,AC-20055,2022-05-24,1722.72,Branch,Granite Hardware,Fee reversal
+TX-000277,AC-20036,2020-09-04,272.47,Online,Northwind Fuel,Cash withdrawal
+TX-000278,AC-20080,2024-05-07,438.14,Branch,Juniper Pharmacy,Payroll deposit
+TX-000279,AC-20001,2025-05-17,1347.51,ATM,,Recurring payment
+TX-000280,AC-20014,2024-08-29,-373.21,Mobile,Granite Hardware,Cash withdrawal
+TX-000281,AC-20042,2023-04-17,1328.02,Mobile,Northwind Fuel,Point of sale purchase
+TX-000282,AC-20012,2023-05-05,-754.44,Online,Juniper Pharmacy,Recurring payment
+TX-000283,AC-20046,2021-02-03,1713.47,Branch,Northwind Fuel,Transfer between own accounts
+TX-000284,AC-20044,2027-02-20,1801.68,Branch,Granite Hardware,Point of sale purchase
+TX-000285,AC-20058,2021-12-30,1823.44,Contact center,Granite Hardware,Payroll deposit
+TX-000286,AC-20036,2020-06-24,1619.22,Branch,Harbor Grocery,Transfer between own accounts
+TX-000287,AC-20024,2026-08-22,1362.47,Contact center,Northwind Fuel,Fee reversal
+TX-000288,AC-20011,2027-01-12,-416.22,ATM,Juniper Pharmacy,Fee reversal
+TX-000289,AC-20038,2025-10-08,923.59,ATM,Juniper Pharmacy,Cash withdrawal
+TX-000290,AC-20034,2023-12-31,398.07,Branch,Juniper Pharmacy,Payroll deposit
+TX-000291,AC-20030,2021-02-09,-270.85,Branch,Juniper Pharmacy,Transfer between own accounts
+TX-000292,AC-20026,2020-06-01,-1195.03,Mobile,,Cash withdrawal
+TX-000293,AC-20049,2023-09-13,991.37,ATM,,Cash withdrawal
+TX-000294,AC-20032,2022-06-26,730.42,Online,Northwind Fuel,Fee reversal
+TX-000295,AC-20035,2022-04-12,-739.76,Branch,Juniper Pharmacy,Fee reversal
+TX-000296,AC-20066,2026-08-29,625.26,Mobile,,Point of sale purchase
+TX-000297,AC-20025,2026-03-03,580.54,Contact center,Harbor Grocery,Point of sale purchase
+TX-000298,AC-20037,2019-11-12,-585.75,ATM,,Transfer between own accounts
+TX-000299,AC-20002,2022-10-17,863.56,Online,Juniper Pharmacy,Recurring payment
+TX-000300,AC-20019,2024-03-23,1941.34,ATM,Juniper Pharmacy,Point of sale purchase
+TX-000301,AC-20058,2022-05-28,2336.06,Mobile,Granite Hardware,Fee reversal
+TX-000302,AC-20055,2022-03-06,-128.14,Mobile,Harbor Grocery,Point of sale purchase
+TX-000303,AC-20065,2021-01-28,1294.58,Online,,Transfer between own accounts
+TX-000304,AC-20061,2021-12-13,-281.56,Online,Harbor Grocery,Cash withdrawal
+TX-000305,AC-20052,2019-12-31,-829.87,Online,Northwind Fuel,Payroll deposit
+TX-000306,AC-20020,2022-07-11,-92.89,Mobile,Harbor Grocery,Cash withdrawal
+TX-000307,AC-20040,2025-05-26,-913.24,Mobile,Juniper Pharmacy,Point of sale purchase
+TX-000308,AC-20008,2018-12-30,-620.57,Mobile,Granite Hardware,Fee reversal
+TX-000309,AC-20073,2025-05-23,580.04,ATM,Juniper Pharmacy,Cash withdrawal
+TX-000310,AC-20017,2022-03-10,2127.77,Contact center,Harbor Grocery,Cash withdrawal
+TX-000311,AC-20043,2023-03-08,1459.98,Branch,Northwind Fuel,Fee reversal
+TX-000312,AC-20035,2021-07-28,-783.72,Contact center,,Recurring payment
+TX-000313,AC-20041,2027-06-11,2032.59,Contact center,Northwind Fuel,Cash withdrawal
+TX-000314,AC-20007,2022-06-12,1674.71,Mobile,,Transfer between own accounts
+TX-000315,AC-20024,2027-01-14,2455.99,Online,Harbor Grocery,Payroll deposit
+TX-000316,AC-20034,2023-11-29,1844.11,Contact center,,Transfer between own accounts
+TX-000317,AC-20080,2024-11-07,752.10,Online,Granite Hardware,Point of sale purchase
+TX-000318,AC-20053,2020-04-21,2817.46,ATM,,Payroll deposit
+TX-000319,AC-20066,2025-07-18,2295.57,Branch,Northwind Fuel,Transfer between own accounts
+TX-000320,AC-20023,2022-10-24,-119.53,Online,,Cash withdrawal
+TX-000321,AC-20003,2025-01-05,890.56,Branch,Juniper Pharmacy,Fee reversal
+TX-000322,AC-20047,2021-06-28,99.33,Contact center,,Recurring payment
+TX-000323,AC-20021,2024-01-03,1876.83,Online,Juniper Pharmacy,Point of sale purchase
+TX-000324,AC-20069,2025-03-03,2472.27,ATM,Juniper Pharmacy,Transfer between own accounts
+TX-000325,AC-20028,2022-05-16,667.65,Contact center,Harbor Grocery,Payroll deposit
+TX-000326,AC-20017,2022-09-05,2194.37,Contact center,Harbor Grocery,Cash withdrawal
+TX-000327,AC-20046,2020-03-11,-716.83,Contact center,Harbor Grocery,Payroll deposit
+TX-000328,AC-20026,2021-01-19,2476.29,Mobile,,Fee reversal
+TX-000329,AC-20029,2021-03-21,2412.12,Branch,Harbor Grocery,Transfer between own accounts
+TX-000330,AC-20048,2022-10-17,2676.52,ATM,Juniper Pharmacy,Transfer between own accounts
+TX-000331,AC-20022,2026-02-24,1960.79,Online,Juniper Pharmacy,Point of sale purchase
+TX-000332,AC-20052,2020-03-23,1798.85,ATM,Granite Hardware,Recurring payment
+TX-000333,AC-20079,2025-03-29,2324.09,ATM,Harbor Grocery,Transfer between own accounts
+TX-000334,AC-20046,2021-06-05,249.04,ATM,Harbor Grocery,Point of sale purchase
+TX-000335,AC-20037,2019-08-29,1409.18,Mobile,Juniper Pharmacy,Point of sale purchase
+TX-000336,AC-20001,2026-01-25,1986.48,ATM,Juniper Pharmacy,Recurring payment
+TX-000337,AC-20075,2023-06-05,-917.33,ATM,Granite Hardware,Point of sale purchase
+TX-000338,AC-20076,2027-06-11,1832.02,Mobile,Northwind Fuel,Recurring payment
+TX-000339,AC-20049,2023-05-01,1996.63,Online,Northwind Fuel,Payroll deposit
+TX-000340,AC-20042,2023-05-22,483.89,Contact center,Juniper Pharmacy,Cash withdrawal
+TX-000341,AC-20079,2026-10-17,-224.22,Contact center,Granite Hardware,Cash withdrawal
+TX-000342,AC-20028,2022-06-30,-265.40,Mobile,Granite Hardware,Recurring payment
+TX-000343,AC-20053,2021-03-11,1083.06,Online,Harbor Grocery,Point of sale purchase
+TX-000344,AC-20030,2019-10-03,236.23,ATM,,Cash withdrawal
+TX-000345,AC-20069,2025-01-20,1410.07,Mobile,Northwind Fuel,Cash withdrawal
+TX-000346,AC-20015,2021-11-29,-427.48,Mobile,,Transfer between own accounts
+TX-000347,AC-20014,2025-01-19,-350.93,Contact center,Granite Hardware,Payroll deposit
+TX-000348,AC-20037,2020-07-08,2415.76,Branch,Harbor Grocery,Payroll deposit
+TX-000349,AC-20066,2025-01-30,580.61,Contact center,Northwind Fuel,Payroll deposit
+TX-000350,AC-20043,2023-03-08,1959.67,Contact center,Harbor Grocery,Cash withdrawal
+TX-000351,AC-20006,2025-12-22,2392.07,Online,Northwind Fuel,Cash withdrawal
+TX-000352,AC-20037,2020-02-07,133.22,Online,,Payroll deposit
+TX-000353,AC-20053,2020-10-02,-381.78,Contact center,Northwind Fuel,Recurring payment
+TX-000354,AC-20008,2018-12-04,2011.94,Online,Harbor Grocery,Recurring payment
+TX-000355,AC-20046,2021-06-09,2939.14,Online,Harbor Grocery,Fee reversal
+TX-000356,AC-20074,2024-08-25,1213.59,Branch,,Cash withdrawal
+TX-000357,AC-20022,2025-06-04,-758.54,Online,Northwind Fuel,Transfer between own accounts
+TX-000358,AC-20022,2026-01-22,100.69,ATM,Juniper Pharmacy,Recurring payment
+TX-000359,AC-20059,2019-07-12,739.34,Mobile,Northwind Fuel,Fee reversal
+TX-000360,AC-20058,2022-09-18,1153.41,Contact center,Northwind Fuel,Fee reversal
+TX-000361,AC-20072,2026-08-06,241.76,Contact center,Juniper Pharmacy,Fee reversal
+TX-000362,AC-20038,2025-07-30,825.23,Contact center,Harbor Grocery,Recurring payment
+TX-000363,AC-20066,2025-10-04,-99.42,ATM,Granite Hardware,Recurring payment
+TX-000364,AC-20076,2027-08-03,732.42,Contact center,Juniper Pharmacy,Point of sale purchase
+TX-000365,AC-20078,2020-11-01,-697.66,Online,Granite Hardware,Cash withdrawal
+TX-000366,AC-20064,2022-03-12,1100.23,ATM,,Fee reversal
+TX-000367,AC-20008,2019-05-07,1078.67,Mobile,Northwind Fuel,Recurring payment
+TX-000368,AC-20041,2026-03-09,-292.25,Contact center,Harbor Grocery,Point of sale purchase
+TX-000369,AC-20023,2022-07-12,1984.72,Branch,Granite Hardware,Cash withdrawal
+TX-000370,AC-20009,2024-11-22,1836.25,Branch,Northwind Fuel,Transfer between own accounts
+TX-000371,AC-20031,2022-12-04,67.70,Mobile,Harbor Grocery,Point of sale purchase
+TX-000372,AC-20068,2021-02-25,1240.55,Branch,,Recurring payment
+TX-000373,AC-20043,2023-12-19,2866.77,Online,Granite Hardware,Recurring payment
+TX-000374,AC-20015,2022-02-07,1027.09,Online,Juniper Pharmacy,Transfer between own accounts
+TX-000375,AC-20042,2024-02-14,-1110.85,ATM,Harbor Grocery,Payroll deposit
+TX-000376,AC-20055,2022-02-02,920.92,Online,Granite Hardware,Cash withdrawal
+TX-000377,AC-20016,2024-02-28,2160.50,Mobile,,Payroll deposit
+TX-000378,AC-20068,2020-06-18,491.35,Branch,Granite Hardware,Point of sale purchase
+TX-000379,AC-20027,2027-08-16,994.44,Branch,Northwind Fuel,Transfer between own accounts
+TX-000380,AC-20010,2024-04-02,2454.00,Branch,,Point of sale purchase
+TX-000381,AC-20001,2025-10-01,-521.52,Mobile,Northwind Fuel,Recurring payment
+TX-000382,AC-20044,2026-01-18,2021.43,Online,Harbor Grocery,Cash withdrawal
+TX-000383,AC-20060,2022-02-21,2560.43,Online,,Transfer between own accounts
+TX-000384,AC-20052,2018-08-27,2267.52,Online,Northwind Fuel,Recurring payment
+TX-000385,AC-20072,2025-02-15,971.85,Contact center,Granite Hardware,Payroll deposit
+TX-000386,AC-20060,2021-10-19,2873.31,Online,Granite Hardware,Cash withdrawal
+TX-000387,AC-20041,2026-04-12,938.90,Online,,Transfer between own accounts
+TX-000388,AC-20064,2022-06-28,1249.42,Online,Juniper Pharmacy,Transfer between own accounts
+TX-000389,AC-20049,2023-03-11,-669.02,Mobile,,Transfer between own accounts
+TX-000390,AC-20023,2022-01-17,2645.60,Branch,Granite Hardware,Transfer between own accounts
+TX-000391,AC-20028,2022-02-26,2426.79,ATM,Northwind Fuel,Recurring payment
+TX-000392,AC-20032,2022-04-16,2802.23,Mobile,,Fee reversal
+TX-000393,AC-20030,2019-10-08,1906.27,Mobile,Northwind Fuel,Recurring payment
+TX-000394,AC-20075,2023-06-28,1232.88,Online,,Fee reversal
+TX-000395,AC-20013,2027-04-30,861.26,ATM,Juniper Pharmacy,Transfer between own accounts
+TX-000396,AC-20050,2022-03-07,-1023.46,Branch,Harbor Grocery,Cash withdrawal
+TX-000397,AC-20068,2020-03-01,2259.46,ATM,Northwind Fuel,Transfer between own accounts
+TX-000398,AC-20004,2027-02-13,-1122.39,Online,,Cash withdrawal
+TX-000399,AC-20054,2018-11-05,-52.53,Online,Northwind Fuel,Recurring payment
+TX-000400,AC-20061,2021-07-26,1069.00,Mobile,,Recurring payment

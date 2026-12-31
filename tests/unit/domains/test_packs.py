@@ -210,7 +210,7 @@ def test_a_valid_pack_keeps_its_order(education_types):
 
 
 def test_the_shipped_packs_all_load():
-    assert available_packs() == ["education", "legal"]
+    assert available_packs() == ["education", "finance", "legal"]
     for pack_id in available_packs():
         load_pack(pack_id)
         load_sensitivity_types(pack_id)

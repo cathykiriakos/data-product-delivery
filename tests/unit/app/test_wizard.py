@@ -725,3 +725,49 @@ def test_the_shipped_legal_pack_asks_its_own_questions_and_tree(activate_pack):
     stored = _repository(at).load_use_case(summary.use_case_id)
     assert stored.governance.domain == "legal"
     assert stored.governance.fact("privileged_or_sealed") == "Unsure"
+
+
+def test_the_shipped_finance_pack_asks_its_own_questions_and_tree(activate_pack):
+    activate_pack("finance")
+    at = _start()
+    labels = {str(w.label) for w in [*at.text_input, *at.selectbox]}
+    assert "Whose data is in scope" in labels  # a finance fact on the project step
+    _project(at)
+    _fill(at, requestor_name="Priya Natarajan", owner_name="Jordan Avery", owner_email="j@x.com")
+    _fill(at, fact_requestor_role="Business or finance analyst", fact_business_sponsor="J. Avery")
+    _click(at, "Save and continue")
+    _fill(
+        at,
+        table_system="core",
+        table_name="accounts",
+        table_columns="account_id, varchar, key\ncustomer_id\ncard_number\nopened_on",
+    )
+    _click(at, "Add table")
+    _key(at, "data_continue")
+
+    text = _text_of(at)
+    assert "Domain pack: Finance, version 1." in text
+    assert "gives no compliance opinion" in text
+    assert "How this project handles customer data" in [h.value for h in at.subheader]
+    assert "w_fact_market_sensitive" in _radio_keys(at)
+    labels = {str(w.label) for w in [*at.text_input, *at.selectbox, *at.radio]}
+    assert "What the data is used for in this project" in labels
+    assert "Is this work human subjects research?" not in labels
+    assert "accounts.card_number" in text  # flagged by the finance pack's types
+    assert "For now the design applies: Remove it from the design." in text
+
+    _set(at, fact_market_sensitive="No")
+    _set(at, fact_feeds_statements="No")
+    _set(at, fact_customer_identifiable="Yes")
+    _set(at, fact_beyond_servicing="Not sure yet")
+    assert "Outcome: Customer data used beyond servicing." in _text_of(at)
+    _to_review(at)
+    text = _text_of(at)
+    assert "Risk profile: balanced, Customer data used beyond servicing." in text
+    assert "Domain pack Finance, version 1." in text
+    assert "Days a Sandbox project lives: 60 (the pack default is 90)" in text
+    _key(at, "submit")
+    [summary] = _repository(at).list_use_cases()
+    stored = _repository(at).load_use_case(summary.use_case_id)
+    assert stored.governance.domain == "finance"
+    assert stored.governance.fact("beyond_servicing") == "Unsure"

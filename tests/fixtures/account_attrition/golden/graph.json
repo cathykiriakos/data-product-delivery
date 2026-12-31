@@ -1,0 +1,340 @@
+{
+  "use_case_id": "UC-FIN-2026-001",
+  "nodes": [
+    {
+      "node_id": "file.customers.csv",
+      "node_type": "SOURCE_FILE",
+      "node_name": "customers.csv",
+      "attributes": {
+        "layer": "file"
+      },
+      "agent_source": "senior_data_engineering"
+    },
+    {
+      "node_id": "source.customers",
+      "node_type": "SOURCE_TABLE",
+      "node_name": "customers",
+      "attributes": {
+        "layer": "source"
+      },
+      "agent_source": "senior_data_engineering"
+    },
+    {
+      "node_id": "file.accounts.csv",
+      "node_type": "SOURCE_FILE",
+      "node_name": "accounts.csv",
+      "attributes": {
+        "layer": "file"
+      },
+      "agent_source": "senior_data_engineering"
+    },
+    {
+      "node_id": "source.accounts",
+      "node_type": "SOURCE_TABLE",
+      "node_name": "accounts",
+      "attributes": {
+        "layer": "source"
+      },
+      "agent_source": "senior_data_engineering"
+    },
+    {
+      "node_id": "file.transactions.csv",
+      "node_type": "SOURCE_FILE",
+      "node_name": "transactions.csv",
+      "attributes": {
+        "layer": "file"
+      },
+      "agent_source": "senior_data_engineering"
+    },
+    {
+      "node_id": "source.transactions",
+      "node_type": "SOURCE_TABLE",
+      "node_name": "transactions",
+      "attributes": {
+        "layer": "source"
+      },
+      "agent_source": "senior_data_engineering"
+    },
+    {
+      "node_id": "bronze.customers_raw",
+      "node_type": "TARGET_TABLE",
+      "node_name": "customers_raw",
+      "attributes": {
+        "layer": "bronze"
+      },
+      "agent_source": "senior_data_engineering"
+    },
+    {
+      "node_id": "silver.customers_cleaned",
+      "node_type": "TARGET_TABLE",
+      "node_name": "customers_cleaned",
+      "attributes": {
+        "layer": "silver"
+      },
+      "agent_source": "senior_data_engineering"
+    },
+    {
+      "node_id": "gold.dim_customers",
+      "node_type": "TARGET_TABLE",
+      "node_name": "dim_customers",
+      "attributes": {
+        "layer": "gold"
+      },
+      "agent_source": "senior_data_engineering"
+    },
+    {
+      "node_id": "gold.dim_accounts",
+      "node_type": "TARGET_TABLE",
+      "node_name": "dim_accounts",
+      "attributes": {
+        "layer": "gold"
+      },
+      "agent_source": "senior_data_engineering"
+    },
+    {
+      "node_id": "gold.dim_date",
+      "node_type": "TARGET_TABLE",
+      "node_name": "dim_date",
+      "attributes": {
+        "layer": "gold"
+      },
+      "agent_source": "senior_data_engineering"
+    },
+    {
+      "node_id": "gold.fact_transactions",
+      "node_type": "TARGET_TABLE",
+      "node_name": "fact_transactions",
+      "attributes": {
+        "layer": "gold"
+      },
+      "agent_source": "senior_data_engineering"
+    },
+    {
+      "node_id": "bronze.accounts_raw",
+      "node_type": "TARGET_TABLE",
+      "node_name": "accounts_raw",
+      "attributes": {
+        "layer": "bronze"
+      },
+      "agent_source": "senior_data_engineering"
+    },
+    {
+      "node_id": "silver.accounts_cleaned",
+      "node_type": "TARGET_TABLE",
+      "node_name": "accounts_cleaned",
+      "attributes": {
+        "layer": "silver"
+      },
+      "agent_source": "senior_data_engineering"
+    },
+    {
+      "node_id": "bronze.transactions_raw",
+      "node_type": "TARGET_TABLE",
+      "node_name": "transactions_raw",
+      "attributes": {
+        "layer": "bronze"
+      },
+      "agent_source": "senior_data_engineering"
+    },
+    {
+      "node_id": "silver.transactions_cleaned",
+      "node_type": "TARGET_TABLE",
+      "node_name": "transactions_cleaned",
+      "attributes": {
+        "layer": "silver"
+      },
+      "agent_source": "senior_data_engineering"
+    }
+  ],
+  "edges": [
+    {
+      "edge_id": "E-0001",
+      "source_node_id": "file.customers.csv",
+      "target_node_id": "source.customers",
+      "edge_type": "FEEDS_INTO",
+      "weight": 1.0,
+      "attributes": {},
+      "discovered_by": "senior_data_engineering"
+    },
+    {
+      "edge_id": "E-0002",
+      "source_node_id": "file.accounts.csv",
+      "target_node_id": "source.accounts",
+      "edge_type": "FEEDS_INTO",
+      "weight": 1.0,
+      "attributes": {},
+      "discovered_by": "senior_data_engineering"
+    },
+    {
+      "edge_id": "E-0003",
+      "source_node_id": "file.transactions.csv",
+      "target_node_id": "source.transactions",
+      "edge_type": "FEEDS_INTO",
+      "weight": 1.0,
+      "attributes": {},
+      "discovered_by": "senior_data_engineering"
+    },
+    {
+      "edge_id": "E-0004",
+      "source_node_id": "source.customers",
+      "target_node_id": "bronze.customers_raw",
+      "edge_type": "FEEDS_INTO",
+      "weight": 1.0,
+      "attributes": {},
+      "discovered_by": "senior_data_engineering"
+    },
+    {
+      "edge_id": "E-0005",
+      "source_node_id": "bronze.customers_raw",
+      "target_node_id": "silver.customers_cleaned",
+      "edge_type": "FEEDS_INTO",
+      "weight": 1.0,
+      "attributes": {},
+      "discovered_by": "senior_data_engineering"
+    },
+    {
+      "edge_id": "E-0006",
+      "source_node_id": "silver.customers_cleaned",
+      "target_node_id": "gold.dim_customers",
+      "edge_type": "FEEDS_INTO",
+      "weight": 1.0,
+      "attributes": {},
+      "discovered_by": "senior_data_engineering"
+    },
+    {
+      "edge_id": "E-0007",
+      "source_node_id": "silver.customers_cleaned",
+      "target_node_id": "gold.dim_accounts",
+      "edge_type": "FEEDS_INTO",
+      "weight": 1.0,
+      "attributes": {},
+      "discovered_by": "senior_data_engineering"
+    },
+    {
+      "edge_id": "E-0008",
+      "source_node_id": "silver.customers_cleaned",
+      "target_node_id": "gold.dim_date",
+      "edge_type": "FEEDS_INTO",
+      "weight": 1.0,
+      "attributes": {},
+      "discovered_by": "senior_data_engineering"
+    },
+    {
+      "edge_id": "E-0009",
+      "source_node_id": "silver.customers_cleaned",
+      "target_node_id": "gold.fact_transactions",
+      "edge_type": "FEEDS_INTO",
+      "weight": 1.0,
+      "attributes": {},
+      "discovered_by": "senior_data_engineering"
+    },
+    {
+      "edge_id": "E-0010",
+      "source_node_id": "source.accounts",
+      "target_node_id": "bronze.accounts_raw",
+      "edge_type": "FEEDS_INTO",
+      "weight": 1.0,
+      "attributes": {},
+      "discovered_by": "senior_data_engineering"
+    },
+    {
+      "edge_id": "E-0011",
+      "source_node_id": "bronze.accounts_raw",
+      "target_node_id": "silver.accounts_cleaned",
+      "edge_type": "FEEDS_INTO",
+      "weight": 1.0,
+      "attributes": {},
+      "discovered_by": "senior_data_engineering"
+    },
+    {
+      "edge_id": "E-0012",
+      "source_node_id": "silver.accounts_cleaned",
+      "target_node_id": "gold.dim_customers",
+      "edge_type": "FEEDS_INTO",
+      "weight": 1.0,
+      "attributes": {},
+      "discovered_by": "senior_data_engineering"
+    },
+    {
+      "edge_id": "E-0013",
+      "source_node_id": "silver.accounts_cleaned",
+      "target_node_id": "gold.dim_accounts",
+      "edge_type": "FEEDS_INTO",
+      "weight": 1.0,
+      "attributes": {},
+      "discovered_by": "senior_data_engineering"
+    },
+    {
+      "edge_id": "E-0014",
+      "source_node_id": "silver.accounts_cleaned",
+      "target_node_id": "gold.dim_date",
+      "edge_type": "FEEDS_INTO",
+      "weight": 1.0,
+      "attributes": {},
+      "discovered_by": "senior_data_engineering"
+    },
+    {
+      "edge_id": "E-0015",
+      "source_node_id": "silver.accounts_cleaned",
+      "target_node_id": "gold.fact_transactions",
+      "edge_type": "FEEDS_INTO",
+      "weight": 1.0,
+      "attributes": {},
+      "discovered_by": "senior_data_engineering"
+    },
+    {
+      "edge_id": "E-0016",
+      "source_node_id": "source.transactions",
+      "target_node_id": "bronze.transactions_raw",
+      "edge_type": "FEEDS_INTO",
+      "weight": 1.0,
+      "attributes": {},
+      "discovered_by": "senior_data_engineering"
+    },
+    {
+      "edge_id": "E-0017",
+      "source_node_id": "bronze.transactions_raw",
+      "target_node_id": "silver.transactions_cleaned",
+      "edge_type": "FEEDS_INTO",
+      "weight": 1.0,
+      "attributes": {},
+      "discovered_by": "senior_data_engineering"
+    },
+    {
+      "edge_id": "E-0018",
+      "source_node_id": "silver.transactions_cleaned",
+      "target_node_id": "gold.dim_customers",
+      "edge_type": "FEEDS_INTO",
+      "weight": 1.0,
+      "attributes": {},
+      "discovered_by": "senior_data_engineering"
+    },
+    {
+      "edge_id": "E-0019",
+      "source_node_id": "silver.transactions_cleaned",
+      "target_node_id": "gold.dim_accounts",
+      "edge_type": "FEEDS_INTO",
+      "weight": 1.0,
+      "attributes": {},
+      "discovered_by": "senior_data_engineering"
+    },
+    {
+      "edge_id": "E-0020",
+      "source_node_id": "silver.transactions_cleaned",
+      "target_node_id": "gold.dim_date",
+      "edge_type": "FEEDS_INTO",
+      "weight": 1.0,
+      "attributes": {},
+      "discovered_by": "senior_data_engineering"
+    },
+    {
+      "edge_id": "E-0021",
+      "source_node_id": "silver.transactions_cleaned",
+      "target_node_id": "gold.fact_transactions",
+      "edge_type": "FEEDS_INTO",
+      "weight": 1.0,
+      "attributes": {},
+      "discovered_by": "senior_data_engineering"
+    }
+  ]
+}

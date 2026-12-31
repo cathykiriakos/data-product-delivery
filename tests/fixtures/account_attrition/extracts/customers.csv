@@ -1,0 +1,41 @@
+customer_id,customer_name,email,phone,date_of_birth,segment,region,annual_income,credit_score,customer_since
+CU-10001,Sam Hassan,customer1@example.com,555-0201,1950-09-02,Affluent,East,95000,597,2024-01-15
+CU-10002,Riley Hassan,customer2@example.com,555-0202,1970-12-01,Student,Central,72000,667,2020-11-30
+CU-10003,Priya Chen,customer3@example.com,555-0203,1977-05-03,Mass market,West,140000,643,2019-12-16
+CU-10004,Devi Okafor,customer4@example.com,555-0204,1954-11-24,Mass market,Central,95000,704,2022-04-28
+CU-10005,Jordan Hassan,customer5@example.com,555-0205,1991-01-18,Affluent,South,72000,590,2020-05-04
+CU-10006,Taylor Okafor,customer6@example.com,555-0206,1995-09-28,Small business,Central,41000,788,2024-09-30
+CU-10007,Morgan Park,customer7@example.com,555-0207,1981-01-05,Affluent,Central,28000,673,2019-03-24
+CU-10008,Sam Lindqvist,customer8@example.com,555-0208,1968-05-09,Small business,South,56000,798,2020-10-05
+CU-10009,Jordan Reyes,customer9@example.com,555-0209,1992-01-07,Mass market,North,95000,805,2023-09-22
+CU-10010,Sam Okafor,customer10@example.com,555-0210,1971-06-07,Affluent,West,72000,734,2024-05-01
+CU-10011,Devi Chen,customer11@example.com,555-0211,1966-11-13,Small business,North,72000,772,2018-10-09
+CU-10012,Taylor Moreau,customer12@example.com,555-0212,1986-06-03,Small business,North,140000,585,2022-05-30
+CU-10013,Jordan Okafor,customer13@example.com,555-0213,1994-03-26,Mass market,South,95000,760,2018-07-08
+CU-10014,Riley Hassan,customer14@example.com,555-0214,1974-12-06,Mass market,West,140000,688,2024-02-07
+CU-10015,Alex Okafor,customer15@example.com,555-0215,1976-12-04,Affluent,Central,56000,689,2023-07-09
+CU-10016,Sam Lindqvist,customer16@example.com,555-0216,1993-10-04,Mass market,East,140000,555,2019-10-22
+CU-10017,Taylor Okafor,customer17@example.com,555-0217,1988-12-25,Student,West,95000,705,2020-09-03
+CU-10018,Noor Hassan,customer18@example.com,555-0218,1970-11-16,Student,North,28000,789,2018-04-08
+CU-10019,Casey Moreau,customer19@example.com,555-0219,1995-04-13,Small business,Central,28000,599,2019-06-16
+CU-10020,Morgan Okafor,customer20@example.com,555-0220,1992-11-13,Affluent,South,56000,555,2020-10-31
+CU-10021,Morgan Natarajan,customer21@example.com,555-0221,1957-06-30,Mass market,West,72000,739,2020-10-24
+CU-10022,Casey Reyes,customer22@example.com,555-0222,1987-03-31,Affluent,South,72000,549,2019-06-09
+CU-10023,Noor Avery,customer23@example.com,555-0223,1986-12-04,Student,East,140000,761,2020-05-16
+CU-10024,Devi Park,customer24@example.com,555-0224,1985-10-11,Student,North,28000,565,2020-03-03
+CU-10025,Casey Hassan,customer25@example.com,555-0225,1991-04-12,Student,West,56000,652,2023-12-11
+CU-10026,Morgan Park,customer26@example.com,555-0226,1952-10-20,Mass market,Central,72000,717,2023-07-13
+CU-10027,Morgan Avery,customer27@example.com,555-0227,2000-06-02,Mass market,Central,56000,671,2021-07-13
+CU-10028,Noor Reyes,customer28@example.com,555-0228,1974-05-01,Small business,Central,95000,702,2019-04-02
+CU-10029,Casey Moreau,customer29@example.com,555-0229,1981-07-10,Student,East,56000,726,2024-04-29
+CU-10030,Taylor Chen,customer30@example.com,555-0230,1988-12-29,Affluent,Central,140000,590,2022-12-08
+CU-10031,Casey Okafor,customer31@example.com,555-0231,1980-05-15,Student,East,41000,573,2018-06-07
+CU-10032,Priya Avery,customer32@example.com,555-0232,1972-11-05,Mass market,Central,95000,584,2022-09-11
+CU-10033,Devi Park,customer33@example.com,555-0233,1966-04-29,Mass market,South,95000,813,2020-08-18
+CU-10034,Taylor Lindqvist,customer34@example.com,555-0234,1957-08-10,Mass market,Central,95000,559,2024-09-07
+CU-10035,Alex Chen,customer35@example.com,555-0235,1964-01-13,Mass market,West,95000,597,2024-01-06
+CU-10036,Taylor Reyes,customer36@example.com,555-0236,1965-09-03,Affluent,North,41000,815,2023-07-08
+CU-10037,Riley Lindqvist,customer37@example.com,555-0237,1984-09-13,Student,North,56000,557,2019-03-28
+CU-10038,Sam Hassan,customer38@example.com,555-0238,1986-02-14,Mass market,South,28000,566,2022-11-13
+CU-10039,Morgan Natarajan,customer39@example.com,555-0239,1958-10-06,Student,West,41000,739,2022-07-10
+CU-10040,Taylor Natarajan,customer40@example.com,555-0240,1959-05-08,Small business,North,41000,746,2018-05-15
