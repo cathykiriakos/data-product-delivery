@@ -20,6 +20,7 @@ statements. A failure between them leaves the row missing until the next save.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable, Mapping, Sequence
 from datetime import datetime
 from typing import Any
@@ -119,6 +120,11 @@ def spark_connection(spark: Any) -> Connect:
     return lambda: _SparkConnection(spark)
 
 
+# The volume the notebooks write pipeline artifacts to.
+ARTIFACT_VOLUME = "artifacts"
+_VOLUME_NAME = re.compile(r"^[a-z][a-z0-9_]*$")
+
+
 class UnityCatalogRepository(SqlRepository):
     """The repository on Unity Catalog, in the schema the manifest names, in one catalog."""
 
@@ -154,11 +160,29 @@ class UnityCatalogRepository(SqlRepository):
     def catalog(self) -> str:
         return self.target.catalog or ""
 
+    def volume_path(self, name: str = ARTIFACT_VOLUME) -> str:
+        """Where a volume of the platform schema is mounted, as a file path."""
+        return f"/Volumes/{self.catalog}/{self.manifest.schema}/{name}"
+
+    def create_volume(self, name: str = ARTIFACT_VOLUME) -> str:
+        """Create a volume in the platform schema if it is missing, and return its path.
+
+        Artifacts are written there. Like ``apply_schema``, this never drops anything.
+        """
+        if not _VOLUME_NAME.match(name):
+            raise ValueError(f"{name!r} is not a volume name")
+        with self._transaction() as cursor:
+            cursor.execute(
+                f"CREATE VOLUME IF NOT EXISTS {self.target.table(self.manifest.schema, name)}"
+            )
+        return self.volume_path(name)
+
     def connect(self) -> Any:
         return self._connect()
 
 
 __all__ = [
+    "ARTIFACT_VOLUME",
     "CATALOG_VARIABLE",
     "HOST_VARIABLE",
     "HTTP_PATH_VARIABLE",
