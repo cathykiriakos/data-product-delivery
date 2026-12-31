@@ -4,6 +4,13 @@ Nothing has been released. Everything below is on stacked branches waiting to be
 
 ## Unreleased
 
+### D6: the legal pack and the shared person identifiers (ADR 0020)
+
+- A second domain pack, `legal`: matter, time and client data for a law firm or legal department. Six YAML files, no Python: privileged content, matter narratives, client, matter and party identifiers as types; privilege, client confidentiality, protective orders, legal holds and the supervising attorney as facts and checks; a three-question tree. Every file says no attorney has reviewed it.
+- `delivery/domains/core/sensitivity.yaml` holds the six person identifier types every pack shares. A pack takes them with `- include: core` and may add its own phrases to one. `core` is not a pack. Nothing else is shared: checks and the quarantine contract are copied per pack because they are wording.
+- The sensitivity types, the disclaimer and the policy are read per pack when first needed (`sensitivity_types()`, `disclaimer()`, `load_policy(pack_id)`), not at import. The `SENSITIVITY_TYPES` and `DISCLAIMER` constants are gone. Tests switch packs with the `activate_pack` fixture.
+- A second demo, `tests/fixtures/matter_outcomes/`, built with `DELIVERY_DOMAIN_PACK=legal` from three seeded extracts; `demo.yaml` names its pack and the build refuses another. CI checks both demos. The education demo is byte-identical.
+
 ### D5: the wizard renders the pack (ADR 0019)
 
 - `facts.yaml` says how its facts are asked: an `intro` for the domain step and `sections`, each placed on the project, people or domain step. The wizard renders them in order, with a widget per fact kind, and keeps no domain wording of its own.

@@ -1,0 +1,99 @@
+# The project decision tree for the legal pack.
+#
+# Three questions a requester can answer without legal training. Each outcome
+# is an overlay applied on top of the organization appetite; where both set a
+# value, the stricter one wins. An unsure answer follows the option marked
+# `cautious`, so not knowing never takes the lighter branch.
+#
+# The platform records the path and the outcome on the gap report and the run
+# record. It decides nothing: the outcomes change which gaps block promotion,
+# the default masking and the clocks, and they name no clearance and no
+# privilege determination.
+#
+# This tree is a first draft for the general counsel's office and the records
+# manager to correct. It has not been reviewed by any attorney.
+
+id: matter_risk
+version: 1
+title: How this project handles matter data
+start: identifiable
+
+nodes:
+  identifiable:
+    question: Can a client, a party or a person be identified in this data, directly or by combining columns?
+    help: >-
+      Client and matter numbers, names, docket numbers and contact details
+      identify directly. A small practice group in one year can identify by
+      combination.
+    options:
+      - answer: "Yes"
+        next: leaves_firm
+      - answer: "No"
+        outcome: aggregate_only
+      - answer: Unsure
+        next: leaves_firm
+        cautious: true
+
+  leaves_firm:
+    question: Will the data, or results that could identify a client or a party, go outside the firm or department?
+    help: A client report, a vendor, a benchmarking consortium, a publication, outside counsel.
+    options:
+      - answer: "Yes"
+        outcome: external_sharing
+      - answer: "No"
+        next: privileged_or_sealed
+      - answer: Unsure
+        outcome: external_sharing
+        cautious: true
+
+  privileged_or_sealed:
+    question: Does any data come from privileged communications, work product or a sealed matter?
+    options:
+      - answer: "Yes"
+        outcome: privileged_source
+      - answer: "No"
+        outcome: standard
+      - answer: Unsure
+        outcome: privileged_source
+        cautious: true
+
+outcomes:
+  aggregate_only:
+    label: Aggregate or de-identified matter data only
+    overlay: {}
+
+  standard:
+    label: Identifiable matter data, used within the firm
+    overlay:
+      check_severity:
+        classification_recorded: blocks_promotion
+
+  external_sharing:
+    label: Identifiable data or results leaving the firm
+    overlay:
+      check_severity:
+        classification_recorded: blocks_promotion
+        column_decisions_complete: blocks_promotion
+        client_confidentiality_addressed: blocks_promotion
+      mask_default:
+        CLIENT_ID: REDACT
+        MATTER_ID: REDACT
+        PARTY: REDACT
+        NAME: REDACT
+        EMAIL: REDACT
+      sandbox_expiry_days: 60
+
+  privileged_source:
+    label: Data from a privileged or sealed source
+    overlay:
+      check_severity:
+        classification_recorded: blocks_promotion
+        legal_hold_answered: blocks_promotion
+        records_manager_informed: blocks_promotion
+      mask_default:
+        MATTER_NARRATIVE: REMOVE
+      keep_in_clear_allowed:
+        PRIVILEGED_CONTENT: false
+        MATTER_NARRATIVE: false
+      quarantine:
+        resolve_within_days: 7

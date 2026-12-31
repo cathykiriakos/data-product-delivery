@@ -1,0 +1,339 @@
+# The promotion policy of the legal pack, as data.
+#
+# Nothing here stops a run. Every check is advisory while a use case is in the
+# Sandbox tier. A check with severity `blocks_promotion` stops a move from
+# Sandbox to Managed until it is resolved.
+#
+# One protection does not wait for promotion, and it is not in this file: a
+# restricted column with no recorded decision is masked in, or left out of,
+# every generated artifact. See delivery/governance/classification.py. A column
+# that is left out is quarantined: see `quarantine` below.
+#
+# The platform records what the requester said and points to who decides. It
+# makes no determination of privilege or confidentiality, reads no protective
+# order or engagement letter, and checks no answer with the person who gave it.
+#
+# To change what blocks: edit `severity`. To change the wording: edit `title`,
+# `guidance` or the messages under `check`. `group` decides where a gap is
+# shown on the review page.
+#
+# Each rule says what it reads under `check`: a `kind` from
+# delivery/governance/checks/primitives.py, the field `path` it reads, an
+# optional `when` condition, and the wording of each issue it can raise. A rule
+# with no `check` block is a Python check registered under its `id` in
+# delivery/governance/checks/python.py. A kind, key, path or id that does not
+# exist fails when the policy is loaded.
+#
+# A rule marked `floor: true` blocks promotion under every appetite and every
+# tree outcome (appetites.yaml, trees/). The severity written here is what the
+# `balanced` appetite applies; the other two adjust it.
+#
+# This wording was drafted with model personas of a general counsel's office
+# and a records manager, not with any attorney. Have them read it before real
+# use.
+
+version: 1
+
+sandbox_expiry_days: 90
+
+# A restricted column with no recorded decision is left out of the design and
+# gets a quarantine record. The run continues. This section is the contract for
+# what happens next. It is validated against `QuarantinePolicy` in
+# delivery/contracts/quarantine.py, and a bad edit fails at start-up.
+#
+# Periods are calendar days from the day the record opens. `roles` says who
+# each role is: `from_intake` takes the person from the project's own intake,
+# `contacts` names the same people for every project. The two team contacts
+# below are placeholders: put real names and addresses in before real use.
+#
+# `escalation` is the tree. Each step applies `days_past` days after its
+# trigger. A step records one notice to the roles it lists. No step stops a
+# run, changes a tier or puts the column back.
+quarantine:
+  acknowledge_within_days: 3
+  resolve_within_days: 14
+  nudge_wait_days: 1
+  roles:
+    owner:
+      label: Responsible attorney
+      from_intake: owner
+    backup:
+      label: Backup contact
+      from_intake: backup_owner
+    data_steward:
+      label: Records management
+      contacts:
+        - name: Records manager
+    engineering:
+      label: Data engineering
+      contacts:
+        - name: Data engineering team
+  escalation:
+    - name: opened
+      trigger: OPENED
+      notify: [owner, engineering]
+    - name: acknowledgement_overdue
+      trigger: ACKNOWLEDGEMENT_OVERDUE
+      notify: [owner, backup, data_steward]
+    - name: decision_overdue
+      trigger: RESOLUTION_OVERDUE
+      notify: [owner, backup, data_steward, engineering]
+    - name: decision_overdue_one_week
+      trigger: RESOLUTION_OVERDUE
+      days_past: 7
+      notify: [owner, backup, data_steward, engineering]
+
+checks:
+  # --- block promotion ---------------------------------------------------------
+  - id: owner_named
+    check:
+      kind: named_individual_not_group
+      path: governance.owner
+      missing: Nobody is named as the responsible attorney for this project.
+      group: "{value.name!r} is a team or shared mailbox, not one person."
+    group: ethics_and_privacy
+    severity: blocks_promotion
+    title: Name one attorney as responsible for this project
+    guidance: >-
+      Name the partner or in-house attorney who is responsible for how this
+      project uses matter data. A practice group or a shared mailbox does not
+      count. This person is not the owner of the source system; that is the
+      records manager or the system's administrator.
+
+  - id: privilege_answered
+    check:
+      kind: fact_answered_with_basis
+      path: governance.domain_facts.contains_privileged_material
+      unsure: Whether this data includes privileged material is marked unsure.
+      requires:
+        - path: governance.domain_facts.privilege_reviewed_by
+          missing: Who reviewed the privileged material for this use is not recorded.
+    group: ethics_and_privacy
+    severity: blocks_promotion
+    title: Say whether this data includes privileged material
+    guidance: >-
+      Time entry narratives, matter notes and memos often carry privileged
+      communications or attorney work product. If any source does, record who
+      in the responsible attorney's team or the general counsel's office
+      reviewed that material for this use. The platform does not decide what
+      is privileged.
+
+  - id: client_confidentiality_addressed
+    check:
+      kind: fact_answered
+      path: governance.domain_facts.client_consent
+      missing: How client confidentiality is addressed for this use is not recorded.
+      unsure: How client confidentiality is addressed for this use is marked unsure.
+    group: ethics_and_privacy
+    severity: blocks_promotion
+    title: Say how client confidentiality is addressed
+    guidance: >-
+      Matter data belongs to the client's engagement. Say whether the
+      engagement terms cover this use, whether each affected client consented,
+      or whether the work stays inside the firm with no client data leaving.
+      The general counsel's office decides what the engagement terms allow.
+
+  - id: client_confidentiality_confirmed
+    check:
+      kind: fact_answered
+      path: governance.domain_facts.client_consent_confirmed_by
+      when:
+        path: governance.domain_facts.client_consent
+        in: [covered_by_engagement_terms, consent_obtained]
+      missing: Who confirmed how client confidentiality is addressed is not recorded.
+    group: ethics_and_privacy
+    severity: blocks_promotion
+    title: Record who confirmed the client confidentiality basis
+    guidance: >-
+      Saying the engagement terms cover this use, or that clients consented,
+      is a claim someone has to stand behind. Record who in the general
+      counsel's office or the responsible attorney's team confirmed it.
+
+  - id: protective_order_answered
+    check:
+      kind: fact_answered_with_basis
+      path: governance.domain_facts.protective_order
+      unsure: >-
+        Whether any data is subject to a protective order, a sealing order or an
+        undertaking to a court is marked unsure.
+      requires:
+        - path: governance.domain_facts.protective_order_reference
+          missing: The order or undertaking that applies is not recorded.
+    group: ethics_and_privacy
+    severity: blocks_promotion
+    title: Say whether a court order limits how this data may be used
+    guidance: >-
+      A protective order, a sealing order or an undertaking to a court can
+      forbid copying matter data into another system at all. Ask the
+      responsible attorney for each matter in scope. If one applies, record it
+      by matter and date so the general counsel's office can read it.
+
+  - id: agreements_current
+    check:
+      kind: date_not_passed
+      path: governance.agreements[].expiry
+      passed: >-
+        The end date you recorded for agreement {item.reference!r} ({date}) has
+        passed.
+    group: ethics_and_privacy
+    severity: blocks_promotion
+    title: Recorded data sharing agreements must be current
+    guidance: >-
+      Ask the general counsel's office to extend it. Until then, stop using
+      the data and follow the agreement's terms for returning or destroying
+      it.
+
+  - id: restricted_columns_decided
+    floor: true  # no appetite or tree outcome may make this advisory
+    check:
+      kind: column_decisions_complete
+      scope: restricted
+      message: >-
+        {table}.{column} looks restricted and has no recorded decision. Until
+        then it is {action}.{problem_note}
+      action_labels:
+        REMOVE: left out of the design
+        default: masked by default
+    group: ethics_and_privacy
+    severity: blocks_promotion
+    title: Record a decision for each restricted column
+    guidance: >-
+      For each restricted column, record one decision: remove it, mask it, or
+      keep it with the name of the attorney who approved that and the reason.
+      Until you do, the generated design masks the column or leaves it out.
+      Masking a column lowers risk. It does not make the data de-identified
+      and it does not protect privilege. Do not keep any part of a government
+      identifier unless the general counsel's office has approved it.
+
+  - id: deidentification_confirmed
+    check:
+      kind: person_named
+      path: governance.deidentification_determined_by
+      when: {path: governance.deidentification_level, in: [deidentified, limited_data_set]}
+      missing: >-
+        The data is recorded as {condition_label} and nobody is named as having
+        confirmed it.
+    group: ethics_and_privacy
+    severity: blocks_promotion
+    title: Record who confirmed the de-identification level
+    guidance: >-
+      Calling matter data de-identified is a formal claim. Record who in the
+      general counsel's office or the records team confirmed it.
+
+  - id: supervisor_named
+    check:
+      kind: fact_answered
+      path: governance.domain_facts.supervising_attorney
+      when:
+        path: governance.domain_facts.requestor_role
+        in: [associate, paralegal, legal_operations, knowledge_management, data_analyst]
+      missing: The requester is not the responsible attorney and no supervising attorney is recorded.
+    group: ethics_and_privacy
+    severity: blocks_promotion
+    floor: false
+    title: Name the attorney who supervises this work
+    guidance: >-
+      Someone other than the responsible attorney works with matter data under
+      an attorney's supervision. Record who that is. The prototype proceeds
+      without it; promotion waits.
+
+  # --- advisory ------------------------------------------------------------------
+  - id: legal_hold_answered
+    check:
+      kind: fact_answered
+      path: governance.domain_facts.legal_hold
+      unsure: Whether any source is under a legal hold is marked unsure.
+    group: ethics_and_privacy
+    severity: advisory
+    title: Say whether any source is under a legal hold
+    guidance: >-
+      A legal hold does not stop analysis, but it stops deletion, and a copy
+      made for a data product is another thing that cannot be deleted. Ask
+      the records manager which matters in scope are under a hold.
+
+  - id: records_manager_informed
+    check:
+      kind: fact_answered
+      path: governance.domain_facts.records_manager_informed
+      when: {path: governance.domain_facts.legal_hold, equals: "yes"}
+      missing: A source is under a legal hold and nobody in records management is recorded as told.
+    group: ethics_and_privacy
+    severity: advisory
+    title: Tell records management about this copy of held data
+    guidance: >-
+      Record who in records management knows that held matter data is being
+      copied into this data product, so the copy is covered by the hold too.
+
+  - id: classification_recorded
+    check:
+      kind: fact_answered
+      path: governance.classification
+      missing: No data classification is recorded.
+    group: ethics_and_privacy
+    severity: advisory
+    title: Record the data classification level
+    guidance: >-
+      Record the level from the firm's information classification policy. The
+      records manager or the general counsel's office can confirm it. Column
+      flags on this page are guesses from column names and are not the
+      official level.
+
+  - id: privileged_names_checked
+    check:
+      kind: columns_consistent_with_fact
+      when: {path: governance.domain_facts.contains_privileged_material, equals: "no"}
+      codes: [PRIVILEGED_CONTENT]
+      message: You answered no, but some column names look like privileged content ({columns}).
+    group: ethics_and_privacy
+    severity: advisory
+    title: Check the columns that look like privileged content
+    guidance: >-
+      You answered that this data has no privileged material, but some column
+      names look like notes, advice or work product. Please check with the
+      responsible attorney.
+
+  - id: column_decisions_complete
+    check:
+      kind: column_decisions_complete
+      scope: not_restricted
+      message: "{table}.{column}: {problem}"
+    group: ethics_and_privacy
+    severity: advisory
+    title: Finish the column decisions that are missing a name or reason
+    guidance: >-
+      A decision to keep a column in clear, or to mark a restricted column not
+      sensitive, counts only with a name and a reason. Until then the design
+      applies its default for that column.
+
+  - id: primary_keys_defined
+    group: data_design
+    severity: advisory
+    title: Mark a key on each source table
+    guidance: >-
+      Mark a key column on each source table when you know it. Exports from a
+      time system or a conflicts check often have none, and that is fine for
+      a prototype.
+
+  - id: foreign_keys_documented
+    group: data_design
+    severity: advisory
+    title: Mark the columns that link your source tables
+    guidance: Mark the columns that join your source tables when you know them.
+
+  - id: quality_rule_present
+    check:
+      kind: list_nonempty
+      path: data_quality_rules
+      missing: No data quality rule is defined.
+    group: data_design
+    severity: advisory
+    title: Add at least one data quality rule
+    guidance: Add a rule such as a required column or a unique identifier.
+
+  - id: source_files_documented
+    group: data_design
+    severity: advisory
+    title: Say where each uploaded file came from
+    guidance: >-
+      Record who supplied each file and when you received it. If an agreement
+      covers the file, give its reference.

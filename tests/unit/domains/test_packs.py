@@ -21,7 +21,6 @@ from delivery.domains import (
 )
 from delivery.governance import classification, evaluate
 from delivery.governance.classification import (
-    SENSITIVITY_TYPES,
     MaskStrategy,
     Sensitivity,
     load_sensitivity_types,
@@ -34,7 +33,8 @@ DOMAINS_DIR = REPO_ROOT / "delivery" / "domains"
 
 @pytest.fixture
 def education_types() -> dict:
-    return copy.deepcopy(read_pack_yaml("sensitivity.yaml", "education"))
+    """The education types as plain data, with the shared types spliced in."""
+    return copy.deepcopy(classification.expanded_types("education"))
 
 
 @pytest.fixture
@@ -77,14 +77,16 @@ def test_a_missing_file_in_a_pack_is_named():
 
 
 def test_the_loaded_types_and_disclaimer_come_from_the_active_pack():
-    assert load_sensitivity_types("education") == SENSITIVITY_TYPES
-    assert classification.DISCLAIMER == load_pack("education").disclaimer
+    assert load_sensitivity_types("education") == classification.sensitivity_types()
+    assert classification.disclaimer() == load_pack("education").disclaimer
 
 
 def test_the_policy_comes_from_the_active_pack(monkeypatch):
     monkeypatch.delenv(evaluate.POLICY_FILE_VARIABLE, raising=False)
 
-    assert evaluate.load_policy.__wrapped__() == read_pack_yaml("policy.yaml", "education")
+    from delivery.governance import policy
+
+    assert policy._policy_of.__wrapped__("education") == read_pack_yaml("policy.yaml", "education")
 
 
 def test_each_fact_has_one_home():
@@ -201,14 +203,103 @@ def test_a_valid_pack_keeps_its_order(education_types):
     loaded = parse_sensitivity_types(education_types, "test")
 
     assert [entry.code for entry in loaded] == [
-        entry.code for entry in reversed(SENSITIVITY_TYPES)
+        entry.code for entry in reversed(classification.sensitivity_types())
     ]
     assert loaded[-1].sensitivity is Sensitivity.RESTRICTED
     assert loaded[-1].strategy is MaskStrategy.REMOVE
 
 
 def test_the_shipped_packs_all_load():
+    assert available_packs() == ["education", "legal"]
     for pack_id in available_packs():
         load_pack(pack_id)
         load_sensitivity_types(pack_id)
         assert "checks" in read_pack_yaml("policy.yaml", pack_id)
+
+
+# --- the shared core folder and `include: core` (ADR 0020) ----------------------------------------
+
+
+def test_the_shared_folder_is_not_a_pack():
+    assert domains.SHARED_FOLDER not in available_packs()
+    assert not (DOMAINS_DIR / domains.SHARED_FOLDER / "pack.yaml").exists()
+    with pytest.raises(PackError, match="No domain pack named 'core'"):
+        load_pack("core")
+    assert "types" in domains.read_shared_yaml("sensitivity.yaml")
+
+
+def test_the_shared_folder_ships_in_the_wheel():
+    config = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+    patterns = config["tool"]["setuptools"]["package-data"]["delivery"]
+    for path in (DOMAINS_DIR / domains.SHARED_FOLDER).glob("*.yaml"):
+        relative = path.relative_to(REPO_ROOT / "delivery").as_posix()
+        assert any(fnmatch(relative, pattern) for pattern in patterns), relative
+
+
+def test_every_pack_includes_the_shared_person_identifiers():
+    shared = [spec["code"] for spec in domains.read_shared_yaml("sensitivity.yaml")["types"]]
+    assert shared == ["GOVERNMENT_ID", "DATE_OF_BIRTH", "EMAIL", "PHONE", "NAME", "ADDRESS"]
+    for pack_id in available_packs():
+        raw = read_pack_yaml("sensitivity.yaml", pack_id)["types"]
+        assert raw[0].get("include") == "core", pack_id
+        codes = [entry.code for entry in load_sensitivity_types(pack_id)]
+        assert codes[: len(shared)] == shared, pack_id
+        assert len(codes) == len(set(codes)), pack_id
+
+
+def test_an_include_splices_the_shared_types_in_place_and_adds_phrases():
+    data = {
+        "types": [
+            {
+                "code": "OWN",
+                "label": "Own",
+                "sensitivity": "CONFIDENTIAL",
+                "strategy": "REDACT",
+                "phrases": ["own_thing"],
+            },
+            {"include": "core", "add_phrases": {"NAME": ["student_name"]}},
+        ]
+    }
+
+    loaded = parse_sensitivity_types(data, "test")
+
+    assert [entry.code for entry in loaded][:2] == ["OWN", "GOVERNMENT_ID"]
+    name = next(entry for entry in loaded if entry.code == "NAME")
+    assert ("student", "name") in name.phrases and ("first", "name") in name.phrases
+    assert ("student", "name") not in next(
+        entry for entry in load_sensitivity_types("legal") if entry.code == "NAME"
+    ).phrases
+
+
+def test_an_include_may_only_add_phrases_to_a_shared_type():
+    with pytest.raises(PackError, match="add_phrases names PLANET, which the shared types"):
+        parse_sensitivity_types(
+            {"types": [{"include": "core", "add_phrases": {"PLANET": ["mars"]}}]}, "test"
+        )
+    with pytest.raises(PackError, match="Extra inputs are not permitted"):
+        parse_sensitivity_types(
+            {"types": [{"include": "core", "strategy": "REMOVE"}]}, "test"
+        )
+    with pytest.raises(PackError, match="phrase"):
+        parse_sensitivity_types(
+            {"types": [{"include": "core", "add_phrases": {"NAME": ["Student Name"]}}]}, "test"
+        )
+
+
+def test_a_pack_that_defines_a_shared_code_itself_is_rejected():
+    data = classification.expanded_types("education")
+    data["types"].insert(0, {"include": "core"})
+
+    with pytest.raises(PackError, match="type codes listed twice"):
+        parse_sensitivity_types(data, "test")
+
+
+def test_switching_the_active_pack_changes_the_types_and_the_disclaimer(activate_pack):
+    assert classification.classify_column("work_product_notes") is None
+
+    activate_pack("legal")
+
+    assert classification.classify_column("work_product_notes").code == "PRIVILEGED_CONTENT"
+    assert classification.classify_column("term_gpa") is None
+    assert classification.classify_column("ssn").code == "GOVERNMENT_ID"  # shared
+    assert "privilege" in classification.disclaimer()

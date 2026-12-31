@@ -33,10 +33,10 @@ from delivery.governance.checks.paths import (
     validate_path,
 )
 from delivery.governance.classification import (
-    SENSITIVITY_TYPES,
     ColumnFlag,
     Sensitivity,
     flag_column,
+    sensitivity_types,
 )
 from delivery.pipeline.intake_rows import columns_of, table_name
 
@@ -372,7 +372,7 @@ class ColumnsConsistentWithFact(Primitive):
 
     def check_contract(self, model: type[BaseModel]) -> None:
         super().check_contract(model)
-        known = {entry.code for entry in SENSITIVITY_TYPES}
+        known = {entry.code for entry in sensitivity_types()}
         unknown = [code for code in self.codes if code not in known]
         if unknown:
             raise PathError(

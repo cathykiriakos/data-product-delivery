@@ -26,6 +26,11 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 PACK_VARIABLE = "DELIVERY_DOMAIN_PACK"
 DEFAULT_PACK = "education"
 
+# Not a pack: the folder of definitions every pack may include, such as the
+# person identifier types in core/sensitivity.yaml (ADR 0020). It has no
+# pack.yaml, so it cannot be chosen as the active pack.
+SHARED_FOLDER = "core"
+
 # Every generated document must carry the disclaimer, and it must deny being a
 # clearance in these words. A pack whose disclaimer drops one fails to load.
 DISCLAIMER_MUST_SAY = ("suggestions", "not a determination", "has not been cleared")
@@ -50,7 +55,7 @@ class Pack(BaseModel):
 
 
 def available_packs() -> list[str]:
-    """The ids of the packs shipped in this package, sorted."""
+    """The ids of the packs shipped in this package, sorted. The shared folder is not one."""
     root = resources.files(__name__)
     return sorted(
         entry.name
@@ -91,6 +96,17 @@ def read_pack_yaml(file_name: str, pack_id: str | None = None) -> dict:
     return data
 
 
+def read_shared_yaml(file_name: str) -> dict:
+    """One YAML file in the shared ``core`` folder, parsed."""
+    path = resources.files(__name__).joinpath(SHARED_FOLDER, file_name)
+    if not path.is_file():
+        raise PackError(f"The shared folder {SHARED_FOLDER}/ has no {file_name}.")
+    data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    if not isinstance(data, dict):
+        raise PackError(f"{SHARED_FOLDER}/{file_name} must hold a mapping at the top level.")
+    return data
+
+
 def load_pack(pack_id: str | None = None) -> Pack:
     """The validated ``pack.yaml`` of a pack, the active pack by default."""
     pack_id = pack_id or active_pack_id()
@@ -122,6 +138,7 @@ def active_pack() -> Pack:
 __all__ = [
     "DEFAULT_PACK",
     "PACK_VARIABLE",
+    "SHARED_FOLDER",
     "Pack",
     "PackError",
     "active_pack",
@@ -131,4 +148,5 @@ __all__ = [
     "parse_pack",
     "read_pack_text",
     "read_pack_yaml",
+    "read_shared_yaml",
 ]

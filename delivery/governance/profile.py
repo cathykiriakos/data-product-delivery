@@ -265,7 +265,7 @@ def _resolve(
     tree_id: str | None,
     pack_id: str,
 ) -> RiskProfile:
-    policy = policy or load_policy()
+    policy = policy or load_policy(pack_id)
     appetite = appetite or configured_appetite()
     pack = load_pack(pack_id)
     settings = _Settings(policy, load_sensitivity_types(pack_id))
@@ -504,7 +504,7 @@ def explain_profile(profile: RiskProfile) -> ProfileExplanation:
     whichever layer moved it.
     """
     pack = load_pack(profile.pack)
-    policy = load_policy()
+    policy = load_policy(profile.pack)
     titles = {rule["id"]: rule["title"] for rule in policy["checks"]}
     labels = {entry.code: entry.label for entry in load_sensitivity_types(profile.pack)}
     baseline = pack_defaults(profile.pack)

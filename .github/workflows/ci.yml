@@ -27,6 +27,10 @@ jobs:
       - run: ruff check docker/app/streamlit_app.py
       - run: python -m delivery.contracts.export --check
       - run: python -m delivery.persistence.render --check
+      - run: python -m delivery.demo --check
+      - run: python -m delivery.demo --check --dir tests/fixtures/matter_outcomes
+        env:
+          DELIVERY_DOMAIN_PACK: legal
       - run: python -m pytest
 
   postgres:

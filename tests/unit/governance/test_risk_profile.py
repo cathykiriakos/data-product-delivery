@@ -62,7 +62,7 @@ def test_balanced_with_no_answers_is_the_policy_file_exactly():
         rule["id"]: Severity(rule["severity"]) for rule in policy["checks"]
     }
     assert resolved.mask_default == {
-        entry.code: entry.strategy.value for entry in classification.SENSITIVITY_TYPES
+        entry.code: entry.strategy.value for entry in classification.sensitivity_types()
     }
     clock = policy["quarantine"]
     assert resolved.quarantine.acknowledge_within_days == clock["acknowledge_within_days"]
@@ -103,7 +103,7 @@ def test_conservative_turns_every_check_into_a_blocker():
 
     assert set(resolved.check_severity.values()) == {Severity.BLOCKS_PROMOTION}
     restricted = [
-        e.code for e in classification.SENSITIVITY_TYPES if e.sensitivity.value == "RESTRICTED"
+        e.code for e in classification.sensitivity_types() if e.sensitivity.value == "RESTRICTED"
     ]
     assert all(resolved.mask_default[code] == "REMOVE" for code in restricted)
     balanced = profile.resolve_profile()

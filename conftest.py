@@ -196,3 +196,43 @@ def in_tmp_cwd(tmp_path, monkeypatch):
     """Run in an empty directory. The feedback loop writes relative to the CWD."""
     monkeypatch.chdir(tmp_path)
     return tmp_path
+
+
+# --- switching the active domain pack ----------------------------------------------------------
+
+
+def forget_pack_caches() -> None:
+    """Clear every cache that holds something read from the active pack.
+
+    A process serves one pack, so these are read once. A test that switches
+    packs clears them before and after. Add a new pack-reading cache here.
+    """
+    from delivery import domains
+    from delivery.domains import facts
+    from delivery.governance import classification, policy, profile, quarantine
+
+    for cached in (
+        domains.active_pack,
+        facts.load_facts,
+        classification._types_of,
+        policy._policy_of,
+        policy.shipped_checks,
+        profile.shipped_profile,
+        profile._pack_validated,
+        quarantine._shipped_policy,
+    ):
+        cached.cache_clear()
+
+
+@pytest.fixture
+def activate_pack(monkeypatch):
+    """Make another shipped pack the active one for the test: ``activate_pack("legal")``."""
+    from delivery.domains import PACK_VARIABLE
+
+    def _activate(pack_id: str) -> None:
+        monkeypatch.setenv(PACK_VARIABLE, pack_id)
+        forget_pack_caches()
+
+    yield _activate
+    monkeypatch.delenv(PACK_VARIABLE, raising=False)
+    forget_pack_caches()

@@ -337,27 +337,9 @@ exploratory:
 """
 
 
-def _forget_the_pack() -> None:
-    """Every cache that holds something read from the active pack."""
-    from delivery import domains
-    from delivery.domains import facts
-    from delivery.governance import policy, profile, quarantine
-
-    for cached in (
-        domains.active_pack,
-        facts.load_facts,
-        policy.load_policy,
-        policy.shipped_checks,
-        profile.shipped_profile,
-        profile._pack_validated,
-        quarantine._shipped_policy,
-    ):
-        cached.cache_clear()
-
-
 @pytest.fixture
-def tiny_pack(tmp_path, monkeypatch):
-    """A second pack, written to a folder and made the active one for the test."""
+def tiny_pack(tmp_path, monkeypatch, activate_pack):
+    """A pack of two questions, written to a folder and made the active one for the test."""
     import yaml
 
     from delivery import domains
@@ -378,11 +360,8 @@ def tiny_pack(tmp_path, monkeypatch):
     monkeypatch.setattr(
         domains, "_folder", lambda pack_id: folder if pack_id == "tiny" else original(pack_id)
     )
-    monkeypatch.setenv(domains.PACK_VARIABLE, "tiny")
-    _forget_the_pack()
-    yield folder
-    monkeypatch.delenv(domains.PACK_VARIABLE)
-    _forget_the_pack()
+    activate_pack("tiny")
+    return folder
 
 
 def test_switching_the_pack_changes_the_questions_with_no_code_change(tiny_pack):
@@ -701,3 +680,48 @@ def test_app_module_has_no_storage_code():
     assert "pyspark" not in source and "spark.sql" not in source
     assert not re.search(r"\b(SELECT|INSERT INTO|UPDATE|DELETE FROM|CREATE TABLE)\b", source)
     assert "json.dump" not in source and "open(" not in source
+
+
+def test_the_shipped_legal_pack_asks_its_own_questions_and_tree(activate_pack):
+    activate_pack("legal")
+    at = _start()
+    labels = {str(w.label) for w in [*at.text_input, *at.selectbox]}
+    assert "Internal reference for this work" in labels  # a legal fact on the project step
+    _project(at)
+    _fill(at, requestor_name="Priya Natarajan", owner_name="Jordan Avery", owner_email="j@x.com")
+    _fill(at, fact_requestor_role="Legal operations", fact_supervising_attorney="Jordan Avery")
+    _click(at, "Save and continue")
+    _fill(
+        at,
+        table_system="matters",
+        table_name="matters",
+        table_columns="matter_id, varchar, key\nclient_id\nwork_product_notes\nopened_on",
+    )
+    _click(at, "Add table")
+    _key(at, "data_continue")
+
+    text = _text_of(at)
+    assert "Domain pack: Legal, version 1." in text
+    assert "makes no determination of privilege or confidentiality" in text
+    assert "How this project handles matter data" in [h.value for h in at.subheader]
+    assert "w_fact_identifiable" in _radio_keys(at)
+    labels = {str(w.label) for w in [*at.text_input, *at.selectbox, *at.radio]}
+    assert "Does this data include privileged communications or attorney work product?" in labels
+    assert "Is this work human subjects research?" not in labels
+    assert "matters.work_product_notes" in text  # flagged by the legal pack's types
+    assert "For now the design applies: Remove it from the design." in text
+
+    _set(at, fact_identifiable="Yes")
+    _set(at, fact_leaves_firm="No")
+    _set(at, fact_privileged_or_sealed="Not sure yet")
+    assert "Outcome: Data from a privileged or sealed source." in _text_of(at)
+    _to_review(at)
+    text = _text_of(at)
+    assert "Risk profile: balanced, Data from a privileged or sealed source." in text
+    assert "Domain pack Legal, version 1." in text
+    assert "Days to decide on a quarantined column: 7 (the pack default is 14)" in text
+    _key(at, "submit")
+    [summary] = _repository(at).list_use_cases()
+    stored = _repository(at).load_use_case(summary.use_case_id)
+    assert stored.governance.domain == "legal"
+    assert stored.governance.fact("privileged_or_sealed") == "Unsure"

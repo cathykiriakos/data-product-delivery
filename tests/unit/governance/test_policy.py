@@ -12,6 +12,7 @@ from pydantic import ValidationError
 from delivery.contracts import GapReport, UseCaseIntake
 from delivery.contracts.governance import Severity, Tier
 from delivery.governance import evaluate as policy
+from delivery.governance import policy as policy_module
 from delivery.governance.tiers import sandbox_expiry
 
 TODAY = date(2026, 12, 14)
@@ -587,7 +588,7 @@ def test_a_policy_file_named_in_the_environment_replaces_the_shipped_one(tmp_pat
     path.write_text(yaml.safe_dump(changed), encoding="utf-8")
     monkeypatch.setenv(policy.POLICY_FILE_VARIABLE, str(path))
 
-    loaded = policy.load_policy.__wrapped__()
+    loaded = policy_module._policy_of.__wrapped__("education")
 
     assert loaded["quarantine"]["resolve_within_days"] == 30
     assert loaded["checks"] == policy.load_policy()["checks"]

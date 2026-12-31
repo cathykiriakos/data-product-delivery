@@ -1,14 +1,21 @@
-"""Build and run the student retention demo from its fixture folder.
+"""Build and run a demo from its fixture folder.
 
-The folder holds four source extracts and ``demo.yaml``. The extracts are
+A demo folder holds a few source extracts and ``demo.yaml``. The extracts are
 profiled the way an upload in the wizard is, so no table or column is typed by
 hand. ``demo.yaml`` adds what a person would enter: the project, where each
-file came from, the governance facts, the column decisions and the rules.
+file came from, the governance facts, the column decisions and the rules. It
+also names the domain pack it was written for, and the build refuses to run
+under another one.
 
     python -m delivery.demo                 # build the intake, write artifacts to ./output
     python -m delivery.demo --check         # fail if the committed intake or golden files differ
     python -m delivery.demo --write         # rewrite the committed intake and golden files
     python -m delivery.demo --store         # submit the intake to the configured database
+
+The default folder is the student retention demo of the education pack. The
+legal pack's demo is built the same way with its pack active:
+
+    DELIVERY_DOMAIN_PACK=legal python -m delivery.demo --check --dir tests/fixtures/matter_outcomes
 """
 
 from __future__ import annotations
@@ -25,6 +32,7 @@ from typing import Any
 import yaml
 
 from delivery.contracts import UseCaseIntake
+from delivery.domains import DEFAULT_PACK, PACK_VARIABLE, active_pack_id
 from delivery.persistence import open_repository
 from delivery.pipeline import run_pipeline
 from delivery.pipeline.runner import PipelineResult
@@ -40,9 +48,24 @@ GOLDEN = {
 }
 
 
+class WrongPack(RuntimeError):
+    """The demo was written for a pack that is not the active one."""
+
+
 def _spec(folder: Path) -> dict[str, Any]:
-    """``demo.yaml`` with its dates as text, the way a form supplies them."""
+    """``demo.yaml`` with its dates as text, the way a form supplies them.
+
+    The file names its pack under ``domain_pack`` (the default pack when it
+    does not). A demo built under another pack would be validated against the
+    wrong facts, so that is refused here with the variable to set.
+    """
     loaded = yaml.safe_load((folder / "demo.yaml").read_text(encoding="utf-8"))
+    wanted = str(loaded.get("domain_pack") or DEFAULT_PACK)
+    if wanted != active_pack_id():
+        raise WrongPack(
+            f"{folder / 'demo.yaml'} was written for the {wanted!r} pack and the active pack "
+            f"is {active_pack_id()!r}. Run with {PACK_VARIABLE}={wanted}."
+        )
     return json.loads(json.dumps(loaded, default=str))
 
 
@@ -152,7 +175,7 @@ def write_golden(folder: str | Path = DEFAULT_DIR) -> list[str]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Build and run the student retention demo.")
+    parser = argparse.ArgumentParser(description="Build and run a demo from its fixture folder.")
     parser.add_argument("--dir", default=str(DEFAULT_DIR), help="the demo fixture folder")
     parser.add_argument("--output-dir", default="output")
     parser.add_argument("--platform", default="postgres")

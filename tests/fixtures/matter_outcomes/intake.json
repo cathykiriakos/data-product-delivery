@@ -1,0 +1,418 @@
+{
+  "use_case_id": "UC-LEG-2026-001",
+  "use_case_name": "Matter cycle time and outcomes",
+  "description": "Which matter characteristics predict a long cycle time and an adverse outcome? Matters from the matter management system are joined to time entries from the billing system and to the client intake register, to report cycle time and outcome by practice area and matter type.",
+  "source_files": [
+    {
+      "file_name": "matters.csv",
+      "sha256": "f249f35c8df35e30bceb9368a531ca8a06c0b01ffb48f4cfb8081dd485a7d205",
+      "size_bytes": 11295,
+      "format": "csv",
+      "tables": [
+        "matters"
+      ],
+      "row_count": 60,
+      "profiled_on": "2026-12-15",
+      "supplier": "Matter management system, records team",
+      "received_on": "2026-12-08",
+      "agreement_reference": ""
+    },
+    {
+      "file_name": "time_entries.csv",
+      "sha256": "343d564832ac9f3562258c5acbbff98585df22f8427f54c5528bf25bf90222ba",
+      "size_bytes": 45693,
+      "format": "csv",
+      "tables": [
+        "time_entries"
+      ],
+      "row_count": 300,
+      "profiled_on": "2026-12-15",
+      "supplier": "Billing system, finance team",
+      "received_on": "2026-12-08",
+      "agreement_reference": ""
+    },
+    {
+      "file_name": "client_intake.csv",
+      "sha256": "c1d6fbfe98d8e6048c9928cb14254d995c4b7987f5952d0275814062a503e1f0",
+      "size_bytes": 3483,
+      "format": "csv",
+      "tables": [
+        "client_intake"
+      ],
+      "row_count": 30,
+      "profiled_on": "2026-12-15",
+      "supplier": "New business intake, general counsel's office",
+      "received_on": "2026-12-10",
+      "agreement_reference": "GC-2026-031"
+    }
+  ],
+  "source_systems": [
+    {
+      "system_name": "Matter management system, records team"
+    },
+    {
+      "system_name": "Billing system, finance team"
+    },
+    {
+      "system_name": "New business intake, general counsel's office"
+    }
+  ],
+  "source_tables": [
+    {
+      "table_name": "matters",
+      "schema_name": "Matter management system, records team",
+      "source_file": "matters.csv",
+      "row_count": 60
+    },
+    {
+      "table_name": "time_entries",
+      "schema_name": "Billing system, finance team",
+      "source_file": "time_entries.csv",
+      "row_count": 300
+    },
+    {
+      "table_name": "client_intake",
+      "schema_name": "New business intake, general counsel's office",
+      "source_file": "client_intake.csv",
+      "row_count": 30
+    }
+  ],
+  "source_columns": [
+    {
+      "table_name": "matters",
+      "column_name": "matter_id",
+      "data_type": "VARCHAR",
+      "null_rate": 0.0,
+      "distinct_count": 60,
+      "is_primary_key": "true"
+    },
+    {
+      "table_name": "matters",
+      "column_name": "client_id",
+      "data_type": "VARCHAR",
+      "null_rate": 0.0,
+      "distinct_count": 28,
+      "is_foreign_key": true
+    },
+    {
+      "table_name": "matters",
+      "column_name": "practice_area",
+      "data_type": "VARCHAR",
+      "null_rate": 0.0,
+      "distinct_count": 5
+    },
+    {
+      "table_name": "matters",
+      "column_name": "matter_type",
+      "data_type": "VARCHAR",
+      "null_rate": 0.0,
+      "distinct_count": 15
+    },
+    {
+      "table_name": "matters",
+      "column_name": "opened_on",
+      "data_type": "DATE",
+      "null_rate": 0.0,
+      "distinct_count": 59
+    },
+    {
+      "table_name": "matters",
+      "column_name": "closed_on",
+      "data_type": "DATE",
+      "null_rate": 0.2833,
+      "distinct_count": 43
+    },
+    {
+      "table_name": "matters",
+      "column_name": "status",
+      "data_type": "VARCHAR",
+      "null_rate": 0.0,
+      "distinct_count": 2
+    },
+    {
+      "table_name": "matters",
+      "column_name": "outcome",
+      "data_type": "VARCHAR",
+      "null_rate": 0.2833,
+      "distinct_count": 5
+    },
+    {
+      "table_name": "matters",
+      "column_name": "court",
+      "data_type": "VARCHAR",
+      "null_rate": 0.4833,
+      "distinct_count": 3
+    },
+    {
+      "table_name": "matters",
+      "column_name": "docket_number",
+      "data_type": "VARCHAR",
+      "null_rate": 0.5833,
+      "distinct_count": 25
+    },
+    {
+      "table_name": "matters",
+      "column_name": "responsible_attorney",
+      "data_type": "VARCHAR",
+      "null_rate": 0.0,
+      "distinct_count": 8
+    },
+    {
+      "table_name": "matters",
+      "column_name": "opposing_party",
+      "data_type": "VARCHAR",
+      "null_rate": 0.25,
+      "distinct_count": 26
+    },
+    {
+      "table_name": "matters",
+      "column_name": "matter_description",
+      "data_type": "VARCHAR",
+      "null_rate": 0.0,
+      "distinct_count": 5,
+      "masking_strategy": "REDACT",
+      "decision_by": "Office of the General Counsel, R. Chen",
+      "decision_reason": "Descriptions can name parties and strategy; practice area and type carry the signal."
+    },
+    {
+      "table_name": "time_entries",
+      "column_name": "entry_id",
+      "data_type": "VARCHAR",
+      "null_rate": 0.0,
+      "distinct_count": 300,
+      "is_primary_key": "true"
+    },
+    {
+      "table_name": "time_entries",
+      "column_name": "matter_id",
+      "data_type": "VARCHAR",
+      "null_rate": 0.0,
+      "distinct_count": 60,
+      "is_foreign_key": true
+    },
+    {
+      "table_name": "time_entries",
+      "column_name": "timekeeper_id",
+      "data_type": "VARCHAR",
+      "null_rate": 0.0,
+      "distinct_count": 12
+    },
+    {
+      "table_name": "time_entries",
+      "column_name": "timekeeper_name",
+      "data_type": "VARCHAR",
+      "null_rate": 0.0,
+      "distinct_count": 12
+    },
+    {
+      "table_name": "time_entries",
+      "column_name": "work_date",
+      "data_type": "DATE",
+      "null_rate": 0.0,
+      "distinct_count": 268
+    },
+    {
+      "table_name": "time_entries",
+      "column_name": "hours",
+      "data_type": "DECIMAL(2,1)",
+      "null_rate": 0.0,
+      "distinct_count": 8
+    },
+    {
+      "table_name": "time_entries",
+      "column_name": "billing_rate",
+      "data_type": "INT",
+      "null_rate": 0.0,
+      "distinct_count": 6
+    },
+    {
+      "table_name": "time_entries",
+      "column_name": "narrative",
+      "data_type": "VARCHAR",
+      "null_rate": 0.0,
+      "distinct_count": 6,
+      "masking_strategy": "REMOVE",
+      "decision_by": "Office of the General Counsel, R. Chen",
+      "decision_reason": "Narratives routinely carry privileged content and add nothing to cycle time."
+    },
+    {
+      "table_name": "time_entries",
+      "column_name": "work_product_notes",
+      "data_type": "VARCHAR",
+      "null_rate": 0.39,
+      "distinct_count": 3,
+      "masking_strategy": "REMOVE",
+      "decision_by": "Office of the General Counsel, R. Chen",
+      "decision_reason": "Attorney work product. Not for any data product."
+    },
+    {
+      "table_name": "client_intake",
+      "column_name": "client_id",
+      "data_type": "VARCHAR",
+      "null_rate": 0.0,
+      "distinct_count": 30,
+      "is_primary_key": "true"
+    },
+    {
+      "table_name": "client_intake",
+      "column_name": "client_name",
+      "data_type": "VARCHAR",
+      "null_rate": 0.0,
+      "distinct_count": 19
+    },
+    {
+      "table_name": "client_intake",
+      "column_name": "industry",
+      "data_type": "VARCHAR",
+      "null_rate": 0.0,
+      "distinct_count": 6
+    },
+    {
+      "table_name": "client_intake",
+      "column_name": "country",
+      "data_type": "VARCHAR",
+      "null_rate": 0.0,
+      "distinct_count": 3
+    },
+    {
+      "table_name": "client_intake",
+      "column_name": "contact_name",
+      "data_type": "VARCHAR",
+      "null_rate": 0.0,
+      "distinct_count": 27
+    },
+    {
+      "table_name": "client_intake",
+      "column_name": "contact_email",
+      "data_type": "VARCHAR",
+      "null_rate": 0.0,
+      "distinct_count": 30
+    },
+    {
+      "table_name": "client_intake",
+      "column_name": "contact_phone",
+      "data_type": "VARCHAR",
+      "null_rate": 0.0,
+      "distinct_count": 30
+    },
+    {
+      "table_name": "client_intake",
+      "column_name": "tax_id",
+      "data_type": "VARCHAR",
+      "null_rate": 0.0,
+      "distinct_count": 30
+    },
+    {
+      "table_name": "client_intake",
+      "column_name": "engagement_letter_on",
+      "data_type": "DATE",
+      "null_rate": 0.0,
+      "distinct_count": 30
+    },
+    {
+      "table_name": "client_intake",
+      "column_name": "conflicts_check_on",
+      "data_type": "DATE",
+      "null_rate": 0.0,
+      "distinct_count": 29
+    }
+  ],
+  "target_tables": [],
+  "target_columns": [],
+  "functional_requirements": [],
+  "nonfunctional_requirements": [],
+  "data_quality_rules": [
+    {
+      "rule_name": "Matter ID present on time entries",
+      "rule_type_code": "NOT_NULL",
+      "target_table": "time_entries",
+      "target_column": "matter_id",
+      "severity_level": "CRITICAL",
+      "rule_sql": ""
+    },
+    {
+      "rule_name": "Time entry ID unique",
+      "rule_type_code": "UNIQUE",
+      "target_table": "time_entries",
+      "target_column": "entry_id",
+      "severity_level": "CRITICAL",
+      "rule_sql": ""
+    },
+    {
+      "rule_name": "Hours within a working day",
+      "rule_type_code": "RANGE_CHECK",
+      "target_table": "time_entries",
+      "target_column": "hours",
+      "severity_level": "HIGH",
+      "rule_sql": "SELECT * FROM time_entries WHERE hours <= 0 OR hours > 16"
+    },
+    {
+      "rule_name": "Closed matters have a close date",
+      "rule_type_code": "OTHER",
+      "target_table": "matters",
+      "target_column": "closed_on",
+      "severity_level": "MEDIUM",
+      "rule_sql": "SELECT * FROM matters WHERE status = 'Closed' AND closed_on IS NULL"
+    }
+  ],
+  "transformation_rules": [],
+  "stakeholders": [],
+  "governance": {
+    "tier": "sandbox",
+    "submitted_on": "2026-12-15",
+    "requestor": {
+      "name": "Priya Natarajan",
+      "unit": "Legal Operations",
+      "access_end_date": null
+    },
+    "owner": {
+      "name": "Jordan Avery",
+      "email": "javery@example.com",
+      "is_group": false
+    },
+    "backup_owner": {
+      "name": "Morgan Lindqvist",
+      "email": "mlindqvist@example.com",
+      "is_group": false
+    },
+    "technical_contact": {
+      "name": "Sam Park",
+      "email": "spark@example.com",
+      "is_group": false
+    },
+    "classification": "RESTRICTED",
+    "deidentification_level": "coded",
+    "deidentification_determined_by": null,
+    "data_subjects": [
+      "clients",
+      "opposing parties",
+      "timekeepers"
+    ],
+    "agreements": [
+      {
+        "reference": "GC-2026-031",
+        "provider": "General counsel's office",
+        "expiry": "2027-12-31"
+      }
+    ],
+    "project_end_date": "2027-12-31",
+    "fund_account": null,
+    "storage_estimate_gb": null,
+    "domain": "legal",
+    "domain_facts": {
+      "engagement_reference": "LEGOPS-2026-07",
+      "matter_scope": "firm_wide",
+      "requestor_role": "legal_operations",
+      "supervising_attorney": "Jordan Avery, Partner",
+      "contains_privileged_material": "yes",
+      "privilege_reviewed_by": "Office of the General Counsel, R. Chen",
+      "client_consent": "internal_use_only",
+      "protective_order": "no",
+      "legal_hold": "yes",
+      "records_manager_informed": "Records management, D. Hassan",
+      "identifiable": "Yes",
+      "leaves_firm": "No",
+      "privileged_or_sealed": "Yes"
+    }
+  }
+}

@@ -1,0 +1,121 @@
+# The matter outcomes demo of the legal pack, minus what the code works out for itself.
+#
+# Tables, columns, types, keys and sensitivity suggestions come from profiling
+# the files under extracts/, which make_extracts.py wrote from a fixed seed.
+# This file holds only what a person would enter in the wizard: the project,
+# where each file came from, the governance facts, the column decisions and
+# the quality rules.
+#
+# Build the intake and the golden artifacts from it with the legal pack active:
+#
+#   DELIVERY_DOMAIN_PACK=legal python -m delivery.demo --write --dir tests/fixtures/matter_outcomes
+#
+# Every client, matter, person, order and value here is made up.
+
+domain_pack: legal
+
+use_case_id: UC-LEG-2026-001
+use_case_name: Matter cycle time and outcomes
+description: >-
+  Which matter characteristics predict a long cycle time and an adverse
+  outcome? Matters from the matter management system are joined to time
+  entries from the billing system and to the client intake register, to
+  report cycle time and outcome by practice area and matter type.
+
+# The day the files were profiled. Fixed so that the build is repeatable.
+profiled_on: 2026-12-15
+
+files:
+  - file: matters.csv
+    supplier: Matter management system, records team
+    received_on: 2026-12-08
+  - file: time_entries.csv
+    supplier: Billing system, finance team
+    received_on: 2026-12-08
+  - file: client_intake.csv
+    supplier: New business intake, general counsel's office
+    received_on: 2026-12-10
+    agreement_reference: GC-2026-031
+
+# Columns that join the tables. The profiler suggests these and a person marks them.
+foreign_keys:
+  - {table: time_entries, column: matter_id}
+  - {table: matters, column: client_id}
+
+# One decision per restricted column, each with a name and a reason. The tax
+# identifier in the client intake register has none on purpose: it shows what
+# happens to a restricted column nobody has decided on.
+column_decisions:
+  - table: matters
+    column: matter_description
+    decision: REDACT
+    decided_by: Office of the General Counsel, R. Chen
+    reason: Descriptions can name parties and strategy; practice area and type carry the signal.
+  - table: time_entries
+    column: narrative
+    decision: REMOVE
+    decided_by: Office of the General Counsel, R. Chen
+    reason: Narratives routinely carry privileged content and add nothing to cycle time.
+  - table: time_entries
+    column: work_product_notes
+    decision: REMOVE
+    decided_by: Office of the General Counsel, R. Chen
+    reason: Attorney work product. Not for any data product.
+
+data_quality_rules:
+  - rule_name: Matter ID present on time entries
+    rule_type_code: NOT_NULL
+    target_table: time_entries
+    target_column: matter_id
+    severity_level: CRITICAL
+    rule_sql: ""
+  - rule_name: Time entry ID unique
+    rule_type_code: UNIQUE
+    target_table: time_entries
+    target_column: entry_id
+    severity_level: CRITICAL
+    rule_sql: ""
+  - rule_name: Hours within a working day
+    rule_type_code: RANGE_CHECK
+    target_table: time_entries
+    target_column: hours
+    severity_level: HIGH
+    rule_sql: SELECT * FROM time_entries WHERE hours <= 0 OR hours > 16
+  - rule_name: Closed matters have a close date
+    rule_type_code: OTHER
+    target_table: matters
+    target_column: closed_on
+    severity_level: MEDIUM
+    rule_sql: SELECT * FROM matters WHERE status = 'Closed' AND closed_on IS NULL
+
+governance:
+  tier: sandbox
+  submitted_on: 2026-12-15
+  requestor:
+    name: Priya Natarajan
+    unit: Legal Operations
+  owner: {name: Jordan Avery, email: javery@example.com}
+  backup_owner: {name: Morgan Lindqvist, email: mlindqvist@example.com}
+  technical_contact: {name: Sam Park, email: spark@example.com}
+  classification: RESTRICTED
+  deidentification_level: coded
+  data_subjects: [clients, opposing parties, timekeepers]
+  # The legal pack's facts (delivery/domains/legal/facts.yaml).
+  domain: legal
+  domain_facts:
+    engagement_reference: LEGOPS-2026-07
+    matter_scope: firm_wide
+    requestor_role: legal_operations
+    supervising_attorney: Jordan Avery, Partner
+    contains_privileged_material: "yes"
+    privilege_reviewed_by: Office of the General Counsel, R. Chen
+    client_consent: internal_use_only
+    protective_order: "no"
+    legal_hold: "yes"
+    records_manager_informed: Records management, D. Hassan
+    identifiable: "Yes"
+    leaves_firm: "No"
+    privileged_or_sealed: "Yes"
+  agreements:
+    - {reference: GC-2026-031, provider: General counsel's office, expiry: 2027-12-31}
+  project_end_date: 2027-12-31

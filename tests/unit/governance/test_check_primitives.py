@@ -15,6 +15,7 @@ import pytest
 from delivery.contracts import UseCaseIntake
 from delivery.contracts.governance import Governance
 from delivery.governance import evaluate as policy
+from delivery.governance import policy as policy_module
 from delivery.governance.checks import KINDS, PYTHON_CHECKS, CheckError, compile_checks
 from delivery.governance.checks.paths import (
     PathError,
@@ -366,7 +367,7 @@ def test_a_bad_policy_file_fails_when_loaded_not_when_evaluated(tmp_path, monkey
     monkeypatch.setenv(policy.POLICY_FILE_VARIABLE, str(path))
 
     with pytest.raises(CheckError, match="no_such_kind"):
-        policy.load_policy.__wrapped__()
+        policy_module._policy_of.__wrapped__("education")
 
 
 # --- a pack can change wording without Python ----------------------------------------------------
