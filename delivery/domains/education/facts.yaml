@@ -5,19 +5,42 @@
 # Each fact has an id, a label, a kind and, for a choice, its options. A fact
 # with `was:` names the field it replaced on the intake contract before D4, so
 # a stored intake written then still loads: the value is moved into the facts
-# when the intake is read. A fact may also be a question of the project tree
-# in trees/: then its id is the tree node and its options are the node's
-# answers, and the answer sets the risk profile.
+# when the intake is read.
+#
+# The wizard renders this file (D5). `intro` opens the domain step. Each
+# section is asked in the order written, on the step its `placement` names:
+# `project` and `people` add to the core fields of those steps, `domain` is
+# the step of its own. A fact names its section. A fact with no section is a
+# question of the project tree in trees/: its id is the tree node and its
+# options are the node's answers, and the wizard asks it as the tree is
+# walked. The answer sets the risk profile.
 #
 # The platform records these answers and points to the office that decides.
 # No fact here is a determination under FERPA, HIPAA or the Common Rule.
 
 version: 1
 
+intro: >-
+  The platform records your answers and points to the office that decides. It
+  makes no determination under FERPA, HIPAA or the Common Rule, and it checks
+  no answer with the office that gave it. 'Not sure yet' is a fine answer for
+  a prototype.
+
+sections:
+  - id: funding
+    placement: project
+  - id: requester
+    placement: people
+  - id: records
+    title: Student records and health sources
+  - id: human_subjects
+    title: Human subjects research
+
 facts:
   # --- who is asking ------------------------------------------------------------------------
 
   - id: requestor_role
+    section: requester
     label: Your role
     kind: choice
     was: requestor.role
@@ -28,17 +51,20 @@ facts:
       - {value: student_fellow, label: Student fellow}
 
   - id: sponsoring_faculty
+    section: requester
     label: Sponsoring faculty member
     kind: text
     was: requestor.sponsoring_faculty
     help: Required for a student fellow.
 
   - id: funder
+    section: funding
     label: Funder
     kind: text
     was: ethics.funder
 
   - id: award_number
+    section: funding
     label: Award number
     kind: text
     was: ethics.award_number
@@ -46,6 +72,7 @@ facts:
   # --- student records and health sources ---------------------------------------------------
 
   - id: contains_education_records
+    section: records
     label: Does this data include student education records?
     kind: choice
     was: contains_education_records
@@ -59,6 +86,7 @@ facts:
       privacy office if you are not sure.
 
   - id: education_records_basis
+    section: records
     label: Why you may use them
     kind: choice
     was: education_records_basis
@@ -70,11 +98,13 @@ facts:
       - {value: other, label: Another basis}
 
   - id: education_records_confirmed_by
+    section: records
     label: Who confirmed that
     kind: text
     was: education_records_confirmed_by
 
   - id: from_covered_component
+    section: records
     label: Does any data come from a clinic, hospital or health plan unit?
     kind: choice
     was: from_covered_component
@@ -84,6 +114,7 @@ facts:
   # --- human subjects research ----------------------------------------------------------------
 
   - id: human_subjects
+    section: human_subjects
     label: Is this work human subjects research?
     kind: choice
     was: ethics.human_subjects
@@ -92,16 +123,19 @@ facts:
     help: The IRB office makes that call, not you and not this platform.
 
   - id: human_subjects_determined_by
+    section: human_subjects
     label: "If no: who told you so"
     kind: text
     was: ethics.human_subjects_determined_by
 
   - id: human_subjects_determined_on
+    section: human_subjects
     label: "If no: when"
     kind: date
     was: ethics.human_subjects_determined_on
 
   - id: irb_determination
+    section: human_subjects
     label: The IRB's decision, as written in its letter
     kind: choice
     was: ethics.irb_determination
@@ -114,23 +148,27 @@ facts:
       - {value: pending, label: "Submitted, waiting for a decision"}
 
   - id: irb_protocol
+    section: human_subjects
     label: Protocol or determination number
     kind: text
     was: ethics.irb_protocol
 
   - id: reviewing_irb
+    section: human_subjects
     label: The other institution's IRB
     kind: text
     was: ethics.reviewing_irb
 
   - id: irb_expiry
+    section: human_subjects
     label: IRB expiration date
     kind: date
     was: ethics.irb_expiry
 
   # --- the project tree (trees/project_risk.yaml) -----------------------------------------------
-  # Each id is a node of the tree and the options are its answers. Answering
-  # them in the intake sets the risk profile of the run.
+  # Each id is a node of the tree and the options are its answers. No section:
+  # the wizard asks them as it walks the tree. Answering them sets the risk
+  # profile of the run.
 
   - id: identifiable
     label: Can a person in this data be identified, directly or by combining columns?

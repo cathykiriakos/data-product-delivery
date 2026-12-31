@@ -202,6 +202,63 @@ def test_a_tree_question_the_pack_does_not_declare_fails_at_load(monkeypatch):
         profile.validate_pack_profiles("education")
 
 
+def _with_facts(monkeypatch, schema) -> None:
+    monkeypatch.setattr(facts_module, "load_facts", lambda pack_id=None: schema)
+    monkeypatch.setattr(profile, "load_facts", lambda pack_id=None: schema)
+
+
+def _changed(schema, fact_id: str, **changes):
+    facts = [f.model_copy(update=changes) if f.id == fact_id else f for f in schema.facts]
+    return schema.model_copy(update={"facts": facts})
+
+
+def test_a_fact_no_section_asks_and_no_tree_asks_fails_at_load(monkeypatch):
+    _with_facts(monkeypatch, _changed(load_facts("education"), "irb_protocol", section=None))
+
+    with pytest.raises(profile.ProfileError, match="fact 'irb_protocol': no section asks it"):
+        profile.validate_pack_profiles("education")
+
+
+def test_a_tree_question_may_not_also_sit_in_a_section(monkeypatch):
+    _with_facts(monkeypatch, _changed(load_facts("education"), "identifiable", section="records"))
+
+    with pytest.raises(profile.ProfileError, match="'identifiable'.*may not also be in a section"):
+        profile.validate_pack_profiles("education")
+
+
+# --- how the wizard asks them (D5) -------------------------------------------------------------
+
+
+def test_the_education_pack_says_where_each_question_is_asked():
+    schema = load_facts("education")
+
+    assert [s.id for s in schema.sections] == ["funding", "requester", "records", "human_subjects"]
+    assert [s.id for s in schema.sections_for("project")] == ["funding"]
+    assert [s.id for s in schema.sections_for("people")] == ["requester"]
+    assert [f.id for f in schema.facts_in("requester")] == ["requestor_role", "sponsoring_faculty"]
+    assert [f.id for f in schema.unsectioned()] == [
+        "identifiable",
+        "leaves_university",
+        "health_adjacent",
+    ]
+    assert "makes no determination under FERPA" in schema.intro
+
+
+def test_a_fact_in_an_undeclared_section_is_refused():
+    data = _schema(sections=[{"id": "colours", "title": "Colours"}])
+    data["facts"][0]["section"] = "shapes"
+
+    with pytest.raises(FactError, match="fact 'colour' names a section that is not declared"):
+        parse_facts(data, "t/facts.yaml")
+
+
+def test_section_ids_must_be_unique_and_placements_known():
+    with pytest.raises(FactError, match="section ids repeat"):
+        parse_facts(_schema(sections=[{"id": "a"}, {"id": "a"}]), "t/facts.yaml")
+    with pytest.raises(FactError, match="Input should be 'project', 'people' or 'domain'"):
+        parse_facts(_schema(sections=[{"id": "a", "placement": "sidebar"}]), "t/facts.yaml")
+
+
 def test_a_custom_policy_still_reads_the_intake_tree_answers(governed_use_case):
     from delivery.governance.policy import load_policy
 

@@ -78,7 +78,7 @@ def _people(at: AppTest, **values: str) -> AppTest:
         at,
         **{
             "requestor_name": "Dana Reyes",
-            "requestor_role": "Faculty PI",
+            "fact_requestor_role": "Faculty PI",
             "owner_name": "Dana Reyes",
             "owner_email": "dreyes@example.edu",
             **values,
@@ -102,8 +102,16 @@ def _to_review(at: AppTest) -> AppTest:
 
 
 def _text_of(at: AppTest) -> str:
-    parts = [*at.markdown, *at.error, *at.success, *at.info, *at.caption]
+    parts = [*at.markdown, *at.error, *at.success, *at.info, *at.warning, *at.caption]
     return "\n".join(str(element.value) for element in parts)
+
+
+def _set(at: AppTest, **values: str) -> AppTest:
+    """Set widgets outside a form and rerun, so their callbacks run."""
+    _fill(at, **values)
+    at.run()
+    assert not at.exception, at.exception
+    return at
 
 
 def _repository(at: AppTest):
@@ -123,7 +131,7 @@ def _complete(at: AppTest) -> AppTest:
 
 def test_complete_intake_is_stored_as_a_sandbox_use_case_expiring_in_ninety_days():
     at = _complete(_start())
-    _fill(at, human_subjects="No", education_records="Yes")
+    _fill(at, fact_human_subjects="No", fact_contains_education_records="Yes")
     _click(at, "Save and continue")
     _to_review(at)
     _key(at, "submit")
@@ -171,7 +179,7 @@ def test_fellow_without_a_sponsor_can_submit_and_sees_the_blocking_gap():
     """Nothing blocks a prototype: the missing sponsor is a gap, not a refusal (ADR 0018)."""
     at = _start()
     _project(at)
-    _people(at, requestor_role="Student fellow")
+    _people(at, fact_requestor_role="Student fellow")
     _to_review(at)
 
     text = _text_of(at)
@@ -188,6 +196,226 @@ def test_review_separates_ethics_and_privacy_from_data_design():
     assert headings == ["Ethics and privacy", "Data design"]
     assert "Needed before this project can move from Sandbox to Managed" in _text_of(at)
     assert "Worth doing" in _text_of(at)
+
+
+# --- the pack's questions and the project tree (D5) -----------------------------------------------
+
+
+def _radio_keys(at: AppTest) -> set[str]:
+    return {str(r.key) for r in at.radio}
+
+
+def test_the_domain_step_names_the_pack_and_the_appetite_and_asks_its_questions():
+    at = _complete(_start())
+
+    text = _text_of(at)
+    assert "Domain pack: Education, version 3. Organization risk appetite: balanced." in text
+    assert "makes no determination under FERPA, HIPAA or the Common Rule" in text
+    assert [h.value for h in at.subheader][:3] == [
+        "How this project handles student data",
+        "About the data",
+        "Student records and health sources",
+    ]
+    assert "w_fact_identifiable" in _radio_keys(at)
+    assert "w_fact_leaves_university" not in _radio_keys(at)  # asked once the first is answered
+    labels = {str(w.label) for w in [*at.text_input, *at.selectbox, *at.radio]}
+    assert "Is this work human subjects research?" in labels
+    assert "The IRB's decision, as written in its letter" in labels
+    assert "IRB expiration date" in labels
+
+
+def test_answering_the_tree_changes_the_profile_on_the_review_page():
+    at = _complete(_start())
+    _to_review(at)
+    text = _text_of(at)
+    assert "Risk profile: balanced." in text
+    assert "project questions on the Sensitivity and risk step are not answered" in text
+
+    _key(at, "step_3")
+    _set(at, fact_identifiable="Yes")
+    assert "w_fact_leaves_university" in _radio_keys(at)
+    assert at.session_state["draft"]["governance"]["domain_facts"]["identifiable"] == "Yes"
+    _to_review(at)
+    text = _text_of(at)
+    assert "not all answered, so no project outcome applies yet" in text
+    assert "The next one is: Will the data, or results that could identify a person" in text
+
+    _key(at, "step_3")
+    _set(at, fact_leaves_university="Yes")
+    assert "Outcome: Identifiable data or results leaving the university." in _text_of(at)
+    _to_review(at)
+    text = _text_of(at)
+    assert "Risk profile: balanced, Identifiable data or results leaving the university." in text
+    assert "Can a person in this data be identified, directly or by combining columns? **Yes**" in (
+        text
+    )
+    assert "Days a Sandbox project lives: 60 (the pack default is 90)" in text
+    assert "Record the data classification level: needed before promotion" in text
+    assert "Changed from the pack defaults:" in text
+
+
+def test_changing_an_earlier_tree_answer_drops_the_answers_no_longer_on_the_path():
+    at = _complete(_start())
+    _set(at, fact_identifiable="Yes")
+    _set(at, fact_leaves_university="No")
+    _set(at, fact_health_adjacent="No")
+    assert "Outcome: Identifiable student data, used within the university." in _text_of(at)
+
+    _set(at, fact_identifiable="No")
+
+    facts = at.session_state["draft"]["governance"]["domain_facts"]
+    assert facts["identifiable"] == "No"
+    assert "leaves_university" not in facts and "health_adjacent" not in facts
+    assert "Outcome: Aggregate or de-identified data only." in _text_of(at)
+    assert _radio_keys(at) & {"w_fact_leaves_university", "w_fact_health_adjacent"} == set()
+
+
+def test_the_tree_answers_are_submitted_with_the_intake():
+    at = _complete(_start())
+    _set(at, fact_identifiable="No")
+    _to_review(at)
+    _key(at, "submit")
+
+    [summary] = _repository(at).list_use_cases()
+    stored = _repository(at).load_use_case(summary.use_case_id)
+    assert stored.governance.fact("identifiable") == "No"
+    assert "Aggregate or de-identified data only" in _text_of(at)
+
+
+# --- another pack, no code change -----------------------------------------------------------------
+
+CORE_CHECKS = (
+    "owner_named",
+    "agreements_current",
+    "restricted_columns_decided",
+    "deidentification_confirmed",
+    "classification_recorded",
+    "column_decisions_complete",
+    "quality_rule_present",
+    "primary_keys_defined",
+    "foreign_keys_documented",
+    "source_files_documented",
+)
+
+TINY_PACK = """\
+id: tiny
+label: Tiny
+version: 1
+disclaimer: >-
+  Sensitivity flags are suggestions based on column names. They are not a
+  determination under any rule, and a column without a flag has not been cleared.
+"""
+
+TINY_FACTS = """\
+version: 1
+intro: The tiny pack asks two questions and has no decision tree.
+sections:
+  - id: matter
+    title: The matter
+facts:
+  - id: matter_type
+    section: matter
+    label: What kind of matter is this?
+    kind: choice
+    options:
+      - {value: litigation, label: Litigation}
+      - {value: advisory, label: Advisory}
+  - id: client_reference
+    section: matter
+    label: Client reference
+    kind: text
+"""
+
+TINY_APPETITES = """\
+conservative:
+  check_severity:
+    "*": blocks_promotion
+balanced: {}
+exploratory:
+  sandbox_expiry_days: 180
+"""
+
+
+def _forget_the_pack() -> None:
+    """Every cache that holds something read from the active pack."""
+    from delivery import domains
+    from delivery.domains import facts
+    from delivery.governance import policy, profile, quarantine
+
+    for cached in (
+        domains.active_pack,
+        facts.load_facts,
+        policy.load_policy,
+        policy.shipped_checks,
+        profile.shipped_profile,
+        profile._pack_validated,
+        quarantine._shipped_policy,
+    ):
+        cached.cache_clear()
+
+
+@pytest.fixture
+def tiny_pack(tmp_path, monkeypatch):
+    """A second pack, written to a folder and made the active one for the test."""
+    import yaml
+
+    from delivery import domains
+
+    folder = tmp_path / "tiny"
+    folder.mkdir()
+    (folder / "pack.yaml").write_text(TINY_PACK, encoding="utf-8")
+    (folder / "facts.yaml").write_text(TINY_FACTS, encoding="utf-8")
+    (folder / "appetites.yaml").write_text(TINY_APPETITES, encoding="utf-8")
+    (folder / "sensitivity.yaml").write_text(
+        domains.read_pack_text("sensitivity.yaml", "education"), encoding="utf-8"
+    )
+    education = domains.read_pack_yaml("policy.yaml", "education")
+    education["checks"] = [r for r in education["checks"] if r["id"] in CORE_CHECKS]
+    (folder / "policy.yaml").write_text(yaml.safe_dump(education), encoding="utf-8")
+
+    original = domains._folder
+    monkeypatch.setattr(
+        domains, "_folder", lambda pack_id: folder if pack_id == "tiny" else original(pack_id)
+    )
+    monkeypatch.setenv(domains.PACK_VARIABLE, "tiny")
+    _forget_the_pack()
+    yield folder
+    monkeypatch.delenv(domains.PACK_VARIABLE)
+    _forget_the_pack()
+
+
+def test_switching_the_pack_changes_the_questions_with_no_code_change(tiny_pack):
+    at = _start()
+    _project(at)
+    _fill(at, requestor_name="Dana Reyes", owner_name="Dana Reyes", owner_email="d@example.edu")
+    _click(at, "Save and continue")
+    _table(at)
+    _key(at, "data_continue")
+
+    text = _text_of(at)
+    assert "Domain pack: Tiny, version 1. Organization risk appetite: balanced." in text
+    assert "The tiny pack asks two questions and has no decision tree." in text
+    labels = {str(w.label) for w in [*at.text_input, *at.selectbox, *at.radio]}
+    assert {"What kind of matter is this?", "Client reference"} <= labels
+    assert "Is this work human subjects research?" not in labels
+    assert at.radio == [] and "The matter" in [h.value for h in at.subheader]
+
+    _fill(at, fact_matter_type="Litigation", fact_client_reference="M-2026-17")
+    _click(at, "Save and continue")
+    facts = at.session_state["draft"]["governance"]["domain_facts"]
+    assert facts == {"matter_type": "litigation", "client_reference": "M-2026-17"}
+
+    _to_review(at)
+    text = _text_of(at)
+    assert "Risk profile: balanced." in text
+    assert "Domain pack Tiny, version 1." in text
+    assert "Every setting is the pack default." in text
+    assert "project questions" not in text  # no tree, nothing to ask
+    _key(at, "submit")
+    [summary] = _repository(at).list_use_cases()
+    stored = _repository(at).load_use_case(summary.use_case_id)
+    assert stored.governance.domain == "tiny"
+    assert stored.governance.fact("matter_type") == "litigation"
 
 
 # --- column decisions ---------------------------------------------------------------------------
@@ -232,7 +460,12 @@ def test_a_recorded_decision_is_saved_on_the_column_and_clears_the_gap():
 
 def test_saved_draft_reloads_with_every_step_restored():
     at = _complete(_start())
-    _fill(at, human_subjects="Yes", irb_determination="Exempt", irb_protocol="IRB26-0042")
+    _fill(
+        at,
+        fact_human_subjects="Yes",
+        fact_irb_determination="Exempt",
+        fact_irb_protocol="IRB26-0042",
+    )
     _click(at, "Save and continue")
     saved = dict(at.session_state["draft"])
     _key(at, "save_draft")

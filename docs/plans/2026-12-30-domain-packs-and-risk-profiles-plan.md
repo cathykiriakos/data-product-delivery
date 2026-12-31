@@ -251,6 +251,7 @@ Build order: D1, D2, D3, D4, D5, D6, D7. D1 to D3 touch no domain content and ca
 ### D5. Wizard: domain and risk step
 
 - **Goal:** The user sees which pack and appetite apply, answers the project tree, and sees the resulting profile before submitting.
+- **As built:** As planned (ADR 0019). `facts.yaml` gained `intro` and `sections`, each section with a `placement` (`project`, `people` or `domain`) so a pack can add a question to the project and people steps as well as its own step. A fact with no section is a tree question, asked one at a time outside the form with the tree's own wording; a pack with a fact nobody asks fails at load. `explain_profile` in `profile.py` produces what the review page shows. The step is called "Sensitivity and risk". Both test scenarios below are AppTests, the second with a two-question pack written to a folder.
 - **Approach:** The Sensitivity and Ethics step becomes generic: it renders the pack's facts and tree from YAML. The review page shows the profile label, the path of answers, and which settings it changed from the pack defaults.
 - **Test scenarios (AppTest):**
   - Answering the tree updates the profile label on the review page.

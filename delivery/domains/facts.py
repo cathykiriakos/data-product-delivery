@@ -4,7 +4,10 @@ A fact is a question the wizard asks beyond the core governance block. Its
 answer is recorded on the intake as ``governance.domain_facts[id]`` and read
 by the checks in the pack's policy. The schema here says which ids exist,
 what kind of value each holds, and which intake field a fact replaced before
-D4 (``was``), so that a stored intake written then still loads.
+D4 (``was``), so that a stored intake written then still loads. It also says
+how the wizard asks them: the sections, in order, and the step each section
+sits on. A fact with no section is a question of the pack's decision tree,
+which the wizard asks as the tree is walked (D5).
 
 This module knows nothing about the intake contract. The contract imports it
 to validate the facts against the active pack.
@@ -25,6 +28,11 @@ FACTS_FILE = "facts.yaml"
 
 FactKind = Literal["choice", "text", "date"]
 
+# Which step of the wizard a section is asked on. The project and people steps
+# hold the core governance fields every domain records; a pack may add a few
+# questions to each. Everything else is asked on the domain step.
+Placement = Literal["project", "people", "domain"]
+
 
 class FactError(PackError):
     """A fact id the pack does not declare, or a value its kind cannot hold."""
@@ -35,6 +43,17 @@ class Option(BaseModel):
 
     value: str = Field(min_length=1)
     label: str = Field(min_length=1)
+
+
+class Section(BaseModel):
+    """A group of facts the wizard asks together, in the order declared."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    id: str = Field(pattern=r"^[a-z][a-z0-9_]*$")
+    title: str = ""
+    intro: str = ""
+    placement: Placement = "domain"
 
 
 class Fact(BaseModel):
@@ -51,6 +70,13 @@ class Fact(BaseModel):
     was: str | None = Field(
         default=None,
         description="The dotted governance path this fact replaced before D4, if any.",
+    )
+    section: str | None = Field(
+        default=None,
+        description=(
+            "The section the wizard asks this fact in. A fact with no section is a question "
+            "of the pack's decision tree, asked as the tree is walked."
+        ),
     )
 
     @model_validator(mode="after")
@@ -109,6 +135,10 @@ class FactSchema(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     version: int = Field(ge=1)
+    intro: str = Field(
+        default="", description="Shown at the top of the domain step, before the questions."
+    )
+    sections: list[Section] = Field(default_factory=list)
     facts: list[Fact]
 
     @model_validator(mode="after")
@@ -120,11 +150,29 @@ class FactSchema(BaseModel):
         paths = [fact.was for fact in self.facts if fact.was]
         if len(set(paths)) != len(paths):
             raise ValueError("two facts name the same `was` path")
+        section_ids = [section.id for section in self.sections]
+        if len(set(section_ids)) != len(section_ids):
+            raise ValueError("section ids repeat")
+        for fact in self.facts:
+            if fact.section is not None and fact.section not in section_ids:
+                raise ValueError(f"fact {fact.id!r} names a section that is not declared")
         return self
 
     @property
     def by_id(self) -> dict[str, Fact]:
         return {fact.id: fact for fact in self.facts}
+
+    def facts_in(self, section_id: str) -> list[Fact]:
+        """The facts of one section, in the order declared."""
+        return [fact for fact in self.facts if fact.section == section_id]
+
+    def sections_for(self, placement: Placement) -> list[Section]:
+        """The sections asked on one step of the wizard, in the order declared."""
+        return [section for section in self.sections if section.placement == placement]
+
+    def unsectioned(self) -> list[Fact]:
+        """The facts no section asks: the questions of the decision tree."""
+        return [fact for fact in self.facts if fact.section is None]
 
     def get(self, fact_id: str, where: str) -> Fact:
         fact = self.by_id.get(fact_id)
@@ -189,4 +237,14 @@ def load_facts(pack_id: str | None = None) -> FactSchema:
     return parse_facts(read_pack_yaml(FACTS_FILE, pack_id), f"{pack_id}/{FACTS_FILE}")
 
 
-__all__ = ["FACTS_FILE", "Fact", "FactError", "FactSchema", "Option", "load_facts", "parse_facts"]
+__all__ = [
+    "FACTS_FILE",
+    "Fact",
+    "FactError",
+    "FactSchema",
+    "Option",
+    "Placement",
+    "Section",
+    "load_facts",
+    "parse_facts",
+]

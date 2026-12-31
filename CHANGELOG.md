@@ -4,6 +4,14 @@ Nothing has been released. Everything below is on stacked branches waiting to be
 
 ## Unreleased
 
+### D5: the wizard renders the pack (ADR 0019)
+
+- `facts.yaml` says how its facts are asked: an `intro` for the domain step and `sections`, each placed on the project, people or domain step. The wizard renders them in order, with a widget per fact kind, and keeps no domain wording of its own.
+- The pack's decision tree is asked on the domain step one question at a time, from the tree's wording. Each answer is saved as it is given, and the outcome's label is shown when the walk reaches one.
+- The review page explains the risk profile: the pack and appetite, the path of answers, the next unanswered question, and every setting changed from the pack defaults (`explain_profile`).
+- A pack with a fact that no section and no tree asks, or a tree question that also sits in a section, fails at load.
+- Switching the active pack changes every question with no code change; a test proves it with a second pack. The demo is unchanged.
+
 ### D4: domain facts in the intake contract (ADR 0018)
 
 - `Governance` gains `domain` and `domain_facts`, validated against the active pack's `facts.yaml` (`delivery/domains/facts.py`). The education fields (education records, the ethics block, the requestor role and sponsor, the HIPAA question, funder and award) are facts of the education pack. Intake contract 3.0.0.
