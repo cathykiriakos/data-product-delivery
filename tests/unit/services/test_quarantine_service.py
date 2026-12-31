@@ -78,13 +78,56 @@ def test_a_run_opens_the_record_for_a_column_added_after_submission(repository, 
     del draft["source_columns"][1]  # no ssn at submission
     assert service.submit(repository, draft, TODAY).quarantine == []
     service.update_source_columns(draft, "students", "student_id, varchar, key\npassport_number")
-    service.save_draft(repository, draft)
+    service.save_draft(repository, draft, TODAY + timedelta(days=1))
 
     _run(repository, draft["use_case_id"], tmp_path, TODAY + timedelta(days=1))
 
     (item,) = repository.list_quarantine(draft["use_case_id"])
     assert (item.label, item.opened_on) == ("students.passport_number", TODAY + timedelta(days=1))
     assert "passport_number" not in _ddl(tmp_path, draft["use_case_id"])
+
+
+def test_saving_an_edit_of_a_submitted_use_case_opens_the_record_at_once(repository, draft):
+    del draft["source_columns"][1]  # no ssn at submission
+    service.submit(repository, draft, TODAY)
+    service.update_source_columns(draft, "students", "student_id, varchar, key\npassport_number")
+
+    service.save_draft(repository, draft, TODAY + timedelta(days=1))
+
+    (item,) = repository.list_quarantine(draft["use_case_id"])
+    assert (item.label, item.opened_on) == ("students.passport_number", TODAY + timedelta(days=1))
+
+
+def test_saving_a_draft_that_was_never_submitted_opens_nothing(repository, draft):
+    service.save_draft(repository, draft, TODAY)
+
+    assert repository.list_quarantine(draft["use_case_id"]) == []
+
+
+def test_a_decision_on_the_quarantine_page_survives_saving_the_open_draft(repository, draft):
+    (item,) = service.submit(repository, draft, TODAY).quarantine
+    draft["description"] = "An edit made while the decision was recorded elsewhere."
+    service.resolve_quarantined(
+        repository, item.use_case_id, item.item_id, "REDACT", "A. Novak", "Not needed", TODAY
+    )
+
+    row = service.apply_resolution(draft, item, "REDACT", "A. Novak", "Not needed")
+    service.save_draft(repository, draft, TODAY)
+
+    assert row is not None and row["masking_strategy"] == "REDACT"
+    stored = service.load_draft(repository, draft["use_case_id"])
+    (ssn,) = [c for c in stored["source_columns"] if c["column_name"] == "ssn"]
+    assert (ssn["masking_strategy"], ssn["decision_by"]) == ("REDACT", "A. Novak")
+    assert stored["description"] == "An edit made while the decision was recorded elsewhere."
+    (record,) = repository.list_quarantine(draft["use_case_id"])
+    assert record.status is QuarantineStatus.RESOLVED
+
+
+def test_a_decision_is_not_copied_into_a_draft_of_another_use_case(repository, draft):
+    (item,) = service.submit(repository, draft, TODAY).quarantine
+    other = service.new_draft(datetime(2026, 12, 20, 9, 0, 0))
+
+    assert service.apply_resolution(other, item, "REDACT", "A. Novak", "Not needed") is None
 
 
 def test_running_a_use_case_that_is_not_stored_opens_nothing(repository, tmp_path):

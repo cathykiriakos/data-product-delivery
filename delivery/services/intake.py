@@ -21,7 +21,7 @@ from delivery.governance.evaluate import evaluate
 from delivery.governance.profile import profile_for
 from delivery.governance.quarantine import is_quarantined
 from delivery.governance.tiers import sandbox_expiry
-from delivery.persistence.port import Repository, UseCaseSummary
+from delivery.persistence.port import Repository, UseCaseNotFound, UseCaseSummary
 from delivery.profiling import FileProfile, column_rows, file_record, profile_file, record_file
 from delivery.services import quarantine as quarantine_service
 
@@ -169,11 +169,38 @@ def _require(repository: Repository | None) -> Repository:
     return repository
 
 
-def save_draft(repository: Repository | None, draft: Draft) -> UseCaseIntake:
-    """Store the draft as it is. Raises ``IntakeRejected`` or ``NoStorage``."""
-    intake = _validated(draft)
-    _require(repository).save_use_case(intake)
+def save_draft(
+    repository: Repository | None,
+    draft: Draft,
+    today: date | None = None,
+    appetite: str | None = None,
+) -> UseCaseIntake:
+    """Store the draft as it is. Raises ``IntakeRejected`` or ``NoStorage``.
+
+    When the use case was already submitted, it stays submitted on its first
+    date, and its quarantine records are brought up to date as well, so a
+    restricted column added in the edit is quarantined straight away and not
+    only at the next run.
+    """
+    repository = _require(repository)
+    governance = {**(draft.get("governance") or {})}
+    if not governance.get("submitted_on"):
+        submitted_on = _submitted_on(repository, str(draft.get("use_case_id") or ""))
+        if submitted_on is not None:
+            governance["submitted_on"] = submitted_on.isoformat()
+    intake = _validated({**draft, "governance": governance})
+    repository.save_use_case(intake)
+    if intake.governance.submitted_on is not None:
+        quarantine_service.sync(repository, intake, today or date.today(), appetite)
     return intake
+
+
+def _submitted_on(repository: Repository, use_case_id: str) -> date | None:
+    """When the stored use case was submitted, or None when it never was or is not stored."""
+    try:
+        return repository.load_use_case(use_case_id).governance.submitted_on
+    except UseCaseNotFound:
+        return None
 
 
 def load_draft(repository: Repository | None, use_case_id: str) -> Draft:
@@ -414,6 +441,36 @@ class DecisionRejected(ValueError):
     """The decision does not take the column out of quarantine. The message says why."""
 
 
+def quarantined_row(draft: Draft, item: QuarantineItem) -> dict[str, Any] | None:
+    """The column row of ``draft`` that a quarantine record is about, or None."""
+    return next(
+        (
+            row
+            for row in draft["source_columns"]
+            if str(row.get("table_name") or "").lower() == item.table_name
+            and str(row.get("column_name") or "").strip().lower() == item.column_name
+        ),
+        None,
+    )
+
+
+def apply_resolution(
+    draft: Draft, item: QuarantineItem, decision: str, decided_by: str, reason: str
+) -> dict[str, Any] | None:
+    """Copy a decision just recorded on a stored use case into an open draft of it.
+
+    Without this, saving the open draft would write back the column as it was and
+    undo the decision. Returns the row that changed, or None when the draft is of
+    another use case or no longer has the column. Nothing else in the draft changes.
+    """
+    if draft.get("use_case_id") != item.use_case_id:
+        return None
+    row = quarantined_row(draft, item)
+    if row is not None:
+        record_decision(row, decision, decided_by, reason)
+    return row
+
+
 def resolve_quarantined(
     repository: Repository | None,
     use_case_id: str,
@@ -435,15 +492,7 @@ def resolve_quarantined(
     if not (decision and decided_by.strip() and reason.strip()):
         raise DecisionRejected("A decision on a quarantined column needs a name and a reason.")
     draft = load_draft(repository, use_case_id)
-    row = next(
-        (
-            row
-            for row in draft["source_columns"]
-            if str(row.get("table_name") or "").lower() == item.table_name
-            and str(row.get("column_name") or "").strip().lower() == item.column_name
-        ),
-        None,
-    )
+    row = quarantined_row(draft, item)
     if row is not None:
         record_decision(row, decision, decided_by, reason)
     intake = _validated(draft)
