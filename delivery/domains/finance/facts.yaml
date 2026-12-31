@@ -1,0 +1,214 @@
+# The domain facts of the finance pack: what the wizard asks a requester beyond
+# the core governance block, recorded on the intake as `governance.domain_facts`
+# and read by the checks in policy.yaml.
+#
+# Each fact has an id, a label, a kind and, for a choice, its options. The
+# wizard renders this file (ADR 0019). `intro` opens the domain step. Each
+# section is asked in the order written, on the step its `placement` names. A
+# fact with no section is a question of the project tree in trees/: its id is
+# the tree node and its options are the node's answers.
+#
+# The platform records these answers and points to who decides: the
+# accountable business owner, the compliance function, the privacy office,
+# internal audit and model risk management. No fact here is a compliance
+# opinion, a reading of the privacy notice (GLBA or otherwise) or a finding on
+# the scope of PCI DSS or SOX controls.
+#
+# First draft, not reviewed by any practitioner. See pack.yaml.
+
+version: 1
+
+intro: >-
+  The platform records your answers and points to who decides: the accountable
+  business owner, the compliance function, the privacy office and internal
+  audit. It gives no compliance opinion, reads no privacy notice, decides the
+  scope of no control framework, and checks no answer with the person who gave
+  it. 'Not sure yet' is a fine answer for a prototype.
+
+sections:
+  - id: initiative
+    placement: project
+  - id: requester
+    placement: people
+  - id: customer_information
+    title: Customer information and its use
+  - id: card_data
+    title: Payment card data
+  - id: markets_and_controls
+    title: Market-sensitive information, financial reporting and models
+
+facts:
+  # --- the project -----------------------------------------------------------------------------
+
+  - id: initiative_reference
+    section: initiative
+    label: Internal reference for this work
+    kind: text
+    help: The initiative, change or budget number the business uses.
+
+  - id: data_scope
+    section: initiative
+    label: Whose data is in scope
+    kind: choice
+    options:
+      - {value: one_product, label: One product or portfolio}
+      - {value: one_business_unit, label: One business unit}
+      - {value: enterprise_wide, label: Every customer of the organization}
+
+  # --- who is asking ----------------------------------------------------------------------------
+
+  - id: requestor_role
+    section: requester
+    label: Your role
+    kind: choice
+    options:
+      - {value: business_owner, label: Accountable business owner}
+      - {value: product_manager, label: Product manager}
+      - {value: analyst, label: Business or finance analyst}
+      - {value: data_scientist, label: Data scientist}
+      - {value: engineer, label: Data or platform engineer}
+      - {value: compliance_officer, label: Compliance or risk officer}
+
+  - id: business_sponsor
+    section: requester
+    label: Business sponsor
+    kind: text
+    help: Required unless you are the accountable business owner for every product in scope.
+
+  # --- customer information and its use ---------------------------------------------------------
+
+  - id: contains_customer_information
+    section: customer_information
+    label: Does this data include nonpublic personal information about customers?
+    kind: choice
+    default: unsure
+    options: &yes_no_unsure
+      - {value: "yes", label: "Yes"}
+      - {value: "no", label: "No"}
+      - {value: unsure, label: Not sure yet}
+    help: >-
+      Account numbers, balances, transaction history, and anything a customer
+      gave you to open or service an account. Ask the privacy office if you
+      are not sure.
+
+  - id: purpose_of_use
+    section: customer_information
+    label: What the data is used for in this project
+    kind: choice
+    default: unsure
+    options:
+      - {value: servicing, label: Servicing the accounts it came from}
+      - {value: internal_analytics, label: Internal analytics or reporting}
+      - {value: marketing, label: Marketing or offers}
+      - {value: model_training, label: Training or scoring a model}
+      - {value: unsure, label: Not sure yet}
+
+  - id: privacy_notice_basis
+    section: customer_information
+    label: How the privacy notice covers this use
+    kind: choice
+    default: unsure
+    options:
+      - {value: covered_by_notice, label: Covered by the privacy notice as written}
+      - {value: consent_obtained, label: Each affected customer consented}
+      - {value: no_customer_information, label: "No customer information is used"}
+      - {value: unsure, label: Not sure yet}
+    help: >-
+      The privacy office decides what the notice allows. If it is still being
+      worked out, answer not sure yet.
+
+  - id: privacy_confirmed_by
+    section: customer_information
+    label: Who in the privacy office confirmed that
+    kind: text
+
+  # --- payment card data -----------------------------------------------------------------------
+
+  - id: card_data_in_scope
+    section: card_data
+    label: Does any source hold payment card numbers, security codes or card expiry dates?
+    kind: choice
+    default: unsure
+    options: *yes_no_unsure
+    help: >-
+      A card number anywhere in the data brings the data product into the
+      scope of the card data standard (PCI DSS). The platform leaves card
+      numbers out of every design unless a named person decides otherwise.
+
+  - id: card_data_reviewed_by
+    section: card_data
+    label: Who confirmed the card data scope for this use
+    kind: text
+
+  # --- market-sensitive information, financial reporting and models -----------------------------
+
+  - id: material_nonpublic_information
+    section: markets_and_controls
+    label: Could the data or the output include material nonpublic information about a listed company?
+    kind: choice
+    default: unsure
+    options: *yes_no_unsure
+    help: >-
+      Pending deals, unreleased results, large orders. If yes, record the
+      information barrier that applies.
+
+  - id: information_barrier_reference
+    section: markets_and_controls
+    label: The information barrier or restricted list that applies
+    kind: text
+
+  - id: feeds_financial_reporting
+    section: markets_and_controls
+    label: Will the output feed a financial statement, a regulatory return or a control over one?
+    kind: choice
+    default: unsure
+    options: *yes_no_unsure
+    help: >-
+      If yes, the output sits inside the financial reporting control
+      environment (SOX or its local equivalent), and internal audit will want
+      the control owner named.
+
+  - id: controls_owner
+    section: markets_and_controls
+    label: The control owner in finance or internal audit
+    kind: text
+
+  - id: trains_model
+    section: markets_and_controls
+    label: Will a model be trained or scored on this data?
+    kind: choice
+    default: unsure
+    options: *yes_no_unsure
+
+  - id: model_risk_reviewed_by
+    section: markets_and_controls
+    label: Who in model risk management reviewed the model
+    kind: text
+
+  # --- the project tree (trees/customer_data_risk.yaml) -----------------------------------------
+  # Each id is a node of the tree and the options are its answers. No section:
+  # the wizard asks them as it walks the tree. Answering them sets the risk
+  # profile of the run.
+
+  - id: market_sensitive
+    label: Could the output include material nonpublic information about a listed company?
+    kind: choice
+    options: &tree_answers
+      - {value: "Yes", label: "Yes"}
+      - {value: "No", label: "No"}
+      - {value: Unsure, label: Not sure yet}
+
+  - id: feeds_statements
+    label: Will the output feed a financial statement, a regulatory return or a control over one?
+    kind: choice
+    options: *tree_answers
+
+  - id: customer_identifiable
+    label: Can a customer be identified in this data, directly or by combining columns?
+    kind: choice
+    options: *tree_answers
+
+  - id: beyond_servicing
+    label: Is the data used for anything beyond servicing the accounts it came from?
+    kind: choice
+    options: *tree_answers

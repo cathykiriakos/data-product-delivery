@@ -31,6 +31,9 @@ jobs:
       - run: python -m delivery.demo --check --dir tests/fixtures/matter_outcomes
         env:
           DELIVERY_DOMAIN_PACK: legal
+      - run: python -m delivery.demo --check --dir tests/fixtures/account_attrition
+        env:
+          DELIVERY_DOMAIN_PACK: finance
       - run: python -m pytest
 
   postgres:

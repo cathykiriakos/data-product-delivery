@@ -1,0 +1,396 @@
+{
+  "use_case_id": "UC-FIN-2026-001",
+  "use_case_name": "Account attrition by product and channel",
+  "description": "Which customers close an account within two years of opening it, and does the product or the opening channel change that? Accounts from the core system are joined to the customer master and to posted transactions, to report attrition by product, segment, region and channel.",
+  "source_files": [
+    {
+      "file_name": "customers.csv",
+      "sha256": "3acbc2bf7f8685de4f36210dc26d2e1cbd97f48113edbcb04e6c860ce7755d1c",
+      "size_bytes": 4226,
+      "format": "csv",
+      "tables": [
+        "customers"
+      ],
+      "row_count": 40,
+      "profiled_on": "2026-12-15",
+      "supplier": "Customer master, data management team",
+      "received_on": "2026-12-08",
+      "agreement_reference": ""
+    },
+    {
+      "file_name": "accounts.csv",
+      "sha256": "50f4199b008104aec2e9e36243c66c2120fe25ed9263f5c19f9a3ac079eb05ba",
+      "size_bytes": 7358,
+      "format": "csv",
+      "tables": [
+        "accounts"
+      ],
+      "row_count": 80,
+      "profiled_on": "2026-12-15",
+      "supplier": "Core account system, operations team",
+      "received_on": "2026-12-08",
+      "agreement_reference": "DU-2026-114"
+    },
+    {
+      "file_name": "transactions.csv",
+      "sha256": "3f73fdca49c3dba79836e22e5d1d4a7d63231c91ebfbecaa8db26e64e09b93d1",
+      "size_bytes": 31631,
+      "format": "csv",
+      "tables": [
+        "transactions"
+      ],
+      "row_count": 400,
+      "profiled_on": "2026-12-15",
+      "supplier": "Payments platform, operations team",
+      "received_on": "2026-12-10",
+      "agreement_reference": ""
+    }
+  ],
+  "source_systems": [
+    {
+      "system_name": "Customer master, data management team"
+    },
+    {
+      "system_name": "Core account system, operations team"
+    },
+    {
+      "system_name": "Payments platform, operations team"
+    }
+  ],
+  "source_tables": [
+    {
+      "table_name": "customers",
+      "schema_name": "Customer master, data management team",
+      "source_file": "customers.csv",
+      "row_count": 40
+    },
+    {
+      "table_name": "accounts",
+      "schema_name": "Core account system, operations team",
+      "source_file": "accounts.csv",
+      "row_count": 80
+    },
+    {
+      "table_name": "transactions",
+      "schema_name": "Payments platform, operations team",
+      "source_file": "transactions.csv",
+      "row_count": 400
+    }
+  ],
+  "source_columns": [
+    {
+      "table_name": "customers",
+      "column_name": "customer_id",
+      "data_type": "VARCHAR",
+      "null_rate": 0.0,
+      "distinct_count": 40,
+      "is_primary_key": "true"
+    },
+    {
+      "table_name": "customers",
+      "column_name": "customer_name",
+      "data_type": "VARCHAR",
+      "null_rate": 0.0,
+      "distinct_count": 32
+    },
+    {
+      "table_name": "customers",
+      "column_name": "email",
+      "data_type": "VARCHAR",
+      "null_rate": 0.0,
+      "distinct_count": 40
+    },
+    {
+      "table_name": "customers",
+      "column_name": "phone",
+      "data_type": "VARCHAR",
+      "null_rate": 0.0,
+      "distinct_count": 40
+    },
+    {
+      "table_name": "customers",
+      "column_name": "date_of_birth",
+      "data_type": "DATE",
+      "null_rate": 0.0,
+      "distinct_count": 40
+    },
+    {
+      "table_name": "customers",
+      "column_name": "segment",
+      "data_type": "VARCHAR",
+      "null_rate": 0.0,
+      "distinct_count": 4
+    },
+    {
+      "table_name": "customers",
+      "column_name": "region",
+      "data_type": "VARCHAR",
+      "null_rate": 0.0,
+      "distinct_count": 5
+    },
+    {
+      "table_name": "customers",
+      "column_name": "annual_income",
+      "data_type": "INT",
+      "null_rate": 0.0,
+      "distinct_count": 6
+    },
+    {
+      "table_name": "customers",
+      "column_name": "credit_score",
+      "data_type": "INT",
+      "null_rate": 0.0,
+      "distinct_count": 36,
+      "masking_strategy": "REDACT",
+      "decision_by": "Compliance, L. Okafor",
+      "decision_reason": "Attrition by score band is wanted; the score itself is not."
+    },
+    {
+      "table_name": "customers",
+      "column_name": "customer_since",
+      "data_type": "DATE",
+      "null_rate": 0.0,
+      "distinct_count": 40
+    },
+    {
+      "table_name": "accounts",
+      "column_name": "account_id",
+      "data_type": "VARCHAR",
+      "null_rate": 0.0,
+      "distinct_count": 80,
+      "is_primary_key": "true"
+    },
+    {
+      "table_name": "accounts",
+      "column_name": "customer_id",
+      "data_type": "VARCHAR",
+      "null_rate": 0.0,
+      "distinct_count": 31,
+      "is_foreign_key": true
+    },
+    {
+      "table_name": "accounts",
+      "column_name": "product",
+      "data_type": "VARCHAR",
+      "null_rate": 0.0,
+      "distinct_count": 5
+    },
+    {
+      "table_name": "accounts",
+      "column_name": "account_number",
+      "data_type": "INT",
+      "null_rate": 0.0,
+      "distinct_count": 80,
+      "masking_strategy": "HASH",
+      "decision_by": "Compliance, L. Okafor",
+      "decision_reason": "Needed only to join to the payments platform; a hash joins as well."
+    },
+    {
+      "table_name": "accounts",
+      "column_name": "card_number",
+      "data_type": "BIGINT",
+      "null_rate": 0.7375,
+      "distinct_count": 21
+    },
+    {
+      "table_name": "accounts",
+      "column_name": "opened_on",
+      "data_type": "DATE",
+      "null_rate": 0.0,
+      "distinct_count": 79
+    },
+    {
+      "table_name": "accounts",
+      "column_name": "closed_on",
+      "data_type": "DATE",
+      "null_rate": 0.675,
+      "distinct_count": 26
+    },
+    {
+      "table_name": "accounts",
+      "column_name": "status",
+      "data_type": "VARCHAR",
+      "null_rate": 0.0,
+      "distinct_count": 2
+    },
+    {
+      "table_name": "accounts",
+      "column_name": "close_reason",
+      "data_type": "VARCHAR",
+      "null_rate": 0.675,
+      "distinct_count": 4
+    },
+    {
+      "table_name": "accounts",
+      "column_name": "opening_channel",
+      "data_type": "VARCHAR",
+      "null_rate": 0.0,
+      "distinct_count": 5
+    },
+    {
+      "table_name": "accounts",
+      "column_name": "balance",
+      "data_type": "DECIMAL(7,2)",
+      "null_rate": 0.0,
+      "distinct_count": 80
+    },
+    {
+      "table_name": "accounts",
+      "column_name": "credit_limit",
+      "data_type": "INT",
+      "null_rate": 0.7375,
+      "distinct_count": 4
+    },
+    {
+      "table_name": "transactions",
+      "column_name": "transaction_id",
+      "data_type": "VARCHAR",
+      "null_rate": 0.0,
+      "distinct_count": 400,
+      "is_primary_key": "true"
+    },
+    {
+      "table_name": "transactions",
+      "column_name": "account_id",
+      "data_type": "VARCHAR",
+      "null_rate": 0.0,
+      "distinct_count": 80,
+      "is_foreign_key": true
+    },
+    {
+      "table_name": "transactions",
+      "column_name": "posted_on",
+      "data_type": "DATE",
+      "null_rate": 0.0,
+      "distinct_count": 379
+    },
+    {
+      "table_name": "transactions",
+      "column_name": "amount",
+      "data_type": "DECIMAL(6,2)",
+      "null_rate": 0.0,
+      "distinct_count": 400
+    },
+    {
+      "table_name": "transactions",
+      "column_name": "channel",
+      "data_type": "VARCHAR",
+      "null_rate": 0.0,
+      "distinct_count": 5
+    },
+    {
+      "table_name": "transactions",
+      "column_name": "merchant_name",
+      "data_type": "VARCHAR",
+      "null_rate": 0.195,
+      "distinct_count": 4
+    },
+    {
+      "table_name": "transactions",
+      "column_name": "transaction_description",
+      "data_type": "VARCHAR",
+      "null_rate": 0.0,
+      "distinct_count": 6
+    }
+  ],
+  "target_tables": [],
+  "target_columns": [],
+  "functional_requirements": [],
+  "nonfunctional_requirements": [],
+  "data_quality_rules": [
+    {
+      "rule_name": "Customer ID present on accounts",
+      "rule_type_code": "NOT_NULL",
+      "target_table": "accounts",
+      "target_column": "customer_id",
+      "severity_level": "CRITICAL",
+      "rule_sql": ""
+    },
+    {
+      "rule_name": "Transaction ID unique",
+      "rule_type_code": "UNIQUE",
+      "target_table": "transactions",
+      "target_column": "transaction_id",
+      "severity_level": "CRITICAL",
+      "rule_sql": ""
+    },
+    {
+      "rule_name": "Closed accounts have a close date",
+      "rule_type_code": "OTHER",
+      "target_table": "accounts",
+      "target_column": "closed_on",
+      "severity_level": "HIGH",
+      "rule_sql": "SELECT * FROM accounts WHERE status = 'Closed' AND closed_on IS NULL"
+    },
+    {
+      "rule_name": "Posted date on or after opening",
+      "rule_type_code": "OTHER",
+      "target_table": "transactions",
+      "target_column": "posted_on",
+      "severity_level": "MEDIUM",
+      "rule_sql": "SELECT t.* FROM transactions t JOIN accounts a ON a.account_id = t.account_id WHERE t.posted_on < a.opened_on"
+    }
+  ],
+  "transformation_rules": [],
+  "stakeholders": [],
+  "governance": {
+    "tier": "sandbox",
+    "submitted_on": "2026-12-15",
+    "requestor": {
+      "name": "Priya Natarajan",
+      "unit": "Retail Analytics",
+      "access_end_date": null
+    },
+    "owner": {
+      "name": "Jordan Avery",
+      "email": "javery@example.com",
+      "is_group": false
+    },
+    "backup_owner": {
+      "name": "Morgan Lindqvist",
+      "email": "mlindqvist@example.com",
+      "is_group": false
+    },
+    "technical_contact": {
+      "name": "Sam Park",
+      "email": "spark@example.com",
+      "is_group": false
+    },
+    "classification": "RESTRICTED",
+    "deidentification_level": "coded",
+    "deidentification_determined_by": null,
+    "data_subjects": [
+      "customers"
+    ],
+    "agreements": [
+      {
+        "reference": "DU-2026-114",
+        "provider": "Operations",
+        "expiry": "2027-12-31"
+      }
+    ],
+    "project_end_date": "2027-12-31",
+    "fund_account": null,
+    "storage_estimate_gb": null,
+    "domain": "finance",
+    "domain_facts": {
+      "initiative_reference": "RA-2026-18",
+      "data_scope": "one_business_unit",
+      "requestor_role": "analyst",
+      "business_sponsor": "Jordan Avery, Head of Retail Products",
+      "contains_customer_information": "yes",
+      "purpose_of_use": "internal_analytics",
+      "privacy_notice_basis": "covered_by_notice",
+      "privacy_confirmed_by": "Privacy office, T. Moreau",
+      "card_data_in_scope": "yes",
+      "card_data_reviewed_by": "Compliance, L. Okafor",
+      "material_nonpublic_information": "no",
+      "feeds_financial_reporting": "no",
+      "trains_model": "no",
+      "market_sensitive": "No",
+      "feeds_statements": "No",
+      "customer_identifiable": "Yes",
+      "beyond_servicing": "Yes"
+    }
+  }
+}

@@ -1,0 +1,424 @@
+# The promotion policy of the finance pack, as data.
+#
+# Nothing here stops a run. Every check is advisory while a use case is in the
+# Sandbox tier. A check with severity `blocks_promotion` stops a move from
+# Sandbox to Managed until it is resolved.
+#
+# One protection does not wait for promotion, and it is not in this file: a
+# restricted column with no recorded decision is masked in, or left out of,
+# every generated artifact. See delivery/governance/classification.py. A column
+# that is left out is quarantined: see `quarantine` below.
+#
+# The platform records what the requester said and points to who decides. It
+# gives no compliance opinion, reads no privacy notice (GLBA or otherwise),
+# decides the scope of no control framework (PCI DSS, SOX), and checks no
+# answer with the person who gave it.
+#
+# To change what blocks: edit `severity`. To change the wording: edit `title`,
+# `guidance` or the messages under `check`. `group` decides where a gap is
+# shown on the review page.
+#
+# Each rule says what it reads under `check`: a `kind` from
+# delivery/governance/checks/primitives.py, the field `path` it reads, an
+# optional `when` condition, and the wording of each issue it can raise. A rule
+# with no `check` block is a Python check registered under its `id` in
+# delivery/governance/checks/python.py. A kind, key, path or id that does not
+# exist fails when the policy is loaded.
+#
+# A rule marked `floor: true` blocks promotion under every appetite and every
+# tree outcome (appetites.yaml, trees/). The severity written here is what the
+# `balanced` appetite applies; the other two adjust it.
+#
+# This wording was drafted with model personas of a compliance officer, a
+# privacy officer and an internal auditor, not with any practitioner. Have
+# them read it before real use.
+
+version: 1
+
+sandbox_expiry_days: 90
+
+# A restricted column with no recorded decision is left out of the design and
+# gets a quarantine record. The run continues. This section is the contract for
+# what happens next. It is validated against `QuarantinePolicy` in
+# delivery/contracts/quarantine.py, and a bad edit fails at start-up.
+#
+# Periods are calendar days from the day the record opens. `roles` says who
+# each role is: `from_intake` takes the person from the project's own intake,
+# `contacts` names the same people for every project. The two team contacts
+# below are placeholders: put real names and addresses in before real use.
+#
+# `escalation` is the tree. Each step applies `days_past` days after its
+# trigger. A step records one notice to the roles it lists. No step stops a
+# run, changes a tier or puts the column back.
+quarantine:
+  acknowledge_within_days: 3
+  resolve_within_days: 14
+  nudge_wait_days: 1
+  roles:
+    owner:
+      label: Accountable business owner
+      from_intake: owner
+    backup:
+      label: Backup contact
+      from_intake: backup_owner
+    data_steward:
+      label: Compliance
+      contacts:
+        - name: Compliance officer
+    engineering:
+      label: Data engineering
+      contacts:
+        - name: Data engineering team
+  escalation:
+    - name: opened
+      trigger: OPENED
+      notify: [owner, engineering]
+    - name: acknowledgement_overdue
+      trigger: ACKNOWLEDGEMENT_OVERDUE
+      notify: [owner, backup, data_steward]
+    - name: decision_overdue
+      trigger: RESOLUTION_OVERDUE
+      notify: [owner, backup, data_steward, engineering]
+    - name: decision_overdue_one_week
+      trigger: RESOLUTION_OVERDUE
+      days_past: 7
+      notify: [owner, backup, data_steward, engineering]
+
+checks:
+  # --- block promotion ---------------------------------------------------------
+  - id: owner_named
+    check:
+      kind: named_individual_not_group
+      path: governance.owner
+      missing: Nobody is named as the accountable business owner for this project.
+      group: "{value.name!r} is a team or shared mailbox, not one person."
+    group: ethics_and_privacy
+    severity: blocks_promotion
+    title: Name one person as the accountable business owner
+    guidance: >-
+      Name the person who is accountable for how this project uses customer
+      data. A team, a committee or a shared mailbox does not count. This
+      person is not the owner of the source system; that is the system's
+      administrator.
+
+  - id: customer_information_answered
+    check:
+      kind: fact_answered
+      path: governance.domain_facts.contains_customer_information
+      missing: Whether this data includes nonpublic personal information about customers is not recorded.
+      unsure: Whether this data includes nonpublic personal information about customers is marked unsure.
+    group: ethics_and_privacy
+    severity: blocks_promotion
+    title: Say whether this data includes customer information
+    guidance: >-
+      Account numbers, balances, transaction history and anything a customer
+      gave you to open or service an account are nonpublic personal
+      information under the privacy rules that apply to financial
+      institutions (GLBA in the United States). The privacy office decides
+      what counts. The platform does not.
+
+  - id: purpose_of_use_recorded
+    check:
+      kind: fact_answered
+      path: governance.domain_facts.purpose_of_use
+      when:
+        path: governance.domain_facts.contains_customer_information
+        in: ["yes", unsure]
+      missing: What the customer data is used for is not recorded.
+      unsure: What the customer data is used for is marked unsure.
+    group: ethics_and_privacy
+    severity: blocks_promotion
+    title: Record what the customer data is used for
+    guidance: >-
+      Servicing the accounts the data came from is what every privacy notice
+      allows. Analytics, marketing, offers and model training are uses the
+      notice has to cover. Say which this is so the privacy office can read
+      the notice against it.
+
+  - id: privacy_notice_basis_recorded
+    check:
+      kind: fact_answered
+      path: governance.domain_facts.privacy_notice_basis
+      when:
+        path: governance.domain_facts.contains_customer_information
+        in: ["yes", unsure]
+      missing: How the privacy notice covers this use is not recorded.
+      unsure: How the privacy notice covers this use is marked unsure.
+    group: ethics_and_privacy
+    severity: blocks_promotion
+    title: Say how the privacy notice covers this use
+    guidance: >-
+      Say whether the notice as written covers this use or whether each
+      affected customer consented. The privacy office decides what the notice
+      allows. If it is still being worked out, leave the answer at not sure
+      yet; the prototype proceeds and promotion waits.
+
+  - id: privacy_basis_confirmed
+    check:
+      kind: fact_answered
+      path: governance.domain_facts.privacy_confirmed_by
+      when:
+        path: governance.domain_facts.privacy_notice_basis
+        in: [covered_by_notice, consent_obtained]
+      missing: Who in the privacy office confirmed the privacy notice basis is not recorded.
+    group: ethics_and_privacy
+    severity: blocks_promotion
+    title: Record who confirmed the privacy notice basis
+    guidance: >-
+      Saying the notice covers this use, or that customers consented, is a
+      claim someone has to stand behind. Record who in the privacy office
+      confirmed it.
+
+  - id: customer_information_basis_consistent
+    check:
+      kind: fact_one_of
+      path: governance.domain_facts.privacy_notice_basis
+      when:
+        path: governance.domain_facts.contains_customer_information
+        equals: "yes"
+      in: [covered_by_notice, consent_obtained]
+      otherwise: >-
+        This data includes customer information, but the privacy notice basis
+        is recorded as {value_label}. Those two answers cannot both hold.
+    group: ethics_and_privacy
+    severity: blocks_promotion
+    title: Make the customer information answers agree
+    guidance: >-
+      You said this data includes nonpublic personal information and also
+      that no customer information is used. Change one of the two answers, or
+      ask the privacy office which is right.
+
+  - id: card_data_answered
+    check:
+      kind: fact_answered_with_basis
+      path: governance.domain_facts.card_data_in_scope
+      unsure: Whether any source holds payment card data is marked unsure.
+      requires:
+        - path: governance.domain_facts.card_data_reviewed_by
+          missing: Who confirmed the card data scope for this use is not recorded.
+    group: ethics_and_privacy
+    severity: blocks_promotion
+    title: Say whether any source holds payment card data
+    guidance: >-
+      A card number, a security code or a card expiry date anywhere in a
+      source brings the data product into the scope of the card data standard
+      (PCI DSS). If any source has one, record who in the compliance function
+      or the payments team confirmed the scope for this use. The platform
+      leaves card numbers out of every design until a named person decides
+      otherwise, and it does not decide the scope.
+
+  - id: market_sensitivity_answered
+    check:
+      kind: fact_answered_with_basis
+      path: governance.domain_facts.material_nonpublic_information
+      unsure: Whether the data or output could include material nonpublic information is marked unsure.
+      requires:
+        - path: governance.domain_facts.information_barrier_reference
+          missing: The information barrier or restricted list that applies is not recorded.
+    group: ethics_and_privacy
+    severity: blocks_promotion
+    title: Say whether material nonpublic information is in scope
+    guidance: >-
+      Pending deals, unreleased results and large client orders are material
+      nonpublic information. If any could be in the data or the output,
+      record the information barrier or restricted list the compliance
+      function applies, so the right people stay on the right side of it.
+
+  - id: agreements_current
+    check:
+      kind: date_not_passed
+      path: governance.agreements[].expiry
+      passed: >-
+        The end date you recorded for agreement {item.reference!r} ({date}) has
+        passed.
+    group: ethics_and_privacy
+    severity: blocks_promotion
+    title: Recorded data sharing agreements must be current
+    guidance: >-
+      Ask the vendor management or legal team to extend it. Until then, stop
+      using the data and follow the agreement's terms for returning or
+      destroying it.
+
+  - id: restricted_columns_decided
+    floor: true  # no appetite or tree outcome may make this advisory
+    check:
+      kind: column_decisions_complete
+      scope: restricted
+      message: >-
+        {table}.{column} looks restricted and has no recorded decision. Until
+        then it is {action}.{problem_note}
+      action_labels:
+        REMOVE: left out of the design
+        default: masked by default
+    group: ethics_and_privacy
+    severity: blocks_promotion
+    title: Record a decision for each restricted column
+    guidance: >-
+      For each restricted column, record one decision: remove it, mask it, or
+      keep it with the name of the person who approved that and the reason.
+      Until you do, the generated design masks the column or leaves it out.
+      Masking a column lowers risk. It does not make the data de-identified
+      and it does not take a system out of the card data standard's scope. Do
+      not keep any part of a card number or a government identifier unless
+      the compliance function has approved it.
+
+  - id: deidentification_confirmed
+    check:
+      kind: person_named
+      path: governance.deidentification_determined_by
+      when: {path: governance.deidentification_level, in: [deidentified, limited_data_set]}
+      missing: >-
+        The data is recorded as {condition_label} and nobody is named as having
+        confirmed it.
+    group: ethics_and_privacy
+    severity: blocks_promotion
+    title: Record who confirmed the de-identification level
+    guidance: >-
+      Calling customer data de-identified is a formal claim. Record who in
+      the privacy office confirmed it.
+
+  - id: sponsor_named
+    check:
+      kind: fact_answered
+      path: governance.domain_facts.business_sponsor
+      when:
+        path: governance.domain_facts.requestor_role
+        in: [product_manager, analyst, data_scientist, engineer, compliance_officer]
+      missing: The requester is not the accountable business owner and no business sponsor is recorded.
+    group: ethics_and_privacy
+    severity: blocks_promotion
+    floor: false
+    title: Name the business sponsor of this work
+    guidance: >-
+      Someone other than the accountable business owner works with customer
+      data under a sponsor from the business. Record who that is. The
+      prototype proceeds without it; promotion waits.
+
+  # --- advisory ------------------------------------------------------------------
+  - id: financial_reporting_answered
+    check:
+      kind: fact_answered
+      path: governance.domain_facts.feeds_financial_reporting
+      unsure: Whether the output feeds financial reporting or a control over it is marked unsure.
+    group: ethics_and_privacy
+    severity: advisory
+    title: Say whether the output feeds financial reporting
+    guidance: >-
+      Output that feeds a financial statement, a regulatory return or a
+      control over one sits inside the financial reporting control
+      environment (SOX or its local equivalent), and internal audit will want
+      to know. Ask the finance controller if you are not sure.
+
+  - id: controls_owner_named
+    check:
+      kind: fact_answered
+      path: governance.domain_facts.controls_owner
+      when: {path: governance.domain_facts.feeds_financial_reporting, equals: "yes"}
+      missing: The output feeds financial reporting and no control owner is recorded.
+    group: ethics_and_privacy
+    severity: advisory
+    title: Name the control owner for output that feeds financial reporting
+    guidance: >-
+      Record who in finance or internal audit owns the control this output
+      feeds, so the data product is in the control documentation and its
+      changes are covered by it.
+
+  - id: model_review_answered
+    check:
+      kind: fact_answered
+      path: governance.domain_facts.trains_model
+      unsure: Whether a model will be trained or scored on this data is marked unsure.
+    group: ethics_and_privacy
+    severity: advisory
+    title: Say whether a model will be trained or scored on this data
+    guidance: >-
+      A model trained on customer data falls under model risk management's
+      review before it is used in a decision about a customer. Say so here so
+      the review is scheduled, not discovered.
+
+  - id: model_risk_reviewed
+    check:
+      kind: fact_answered
+      path: governance.domain_facts.model_risk_reviewed_by
+      when: {path: governance.domain_facts.trains_model, equals: "yes"}
+      missing: A model will be trained or scored and nobody in model risk management is recorded as reviewing it.
+    group: ethics_and_privacy
+    severity: advisory
+    title: Record who in model risk management reviewed the model
+    guidance: >-
+      Record who in model risk management reviewed, or will review, the
+      model. The platform does not assess the model.
+
+  - id: classification_recorded
+    check:
+      kind: fact_answered
+      path: governance.classification
+      missing: No data classification is recorded.
+    group: ethics_and_privacy
+    severity: advisory
+    title: Record the data classification level
+    guidance: >-
+      Record the level from the organization's information classification
+      policy. The compliance function or the privacy office can confirm it.
+      Column flags on this page are guesses from column names and are not the
+      official level.
+
+  - id: card_names_checked
+    check:
+      kind: columns_consistent_with_fact
+      when: {path: governance.domain_facts.card_data_in_scope, equals: "no"}
+      codes: [CARD_NUMBER]
+      message: You answered no, but some column names look like payment card data ({columns}).
+    group: ethics_and_privacy
+    severity: advisory
+    title: Check the columns that look like payment card data
+    guidance: >-
+      You answered that no source holds payment card data, but some column
+      names look like card numbers, security codes or expiry dates. Please
+      check with the payments team or the compliance function.
+
+  - id: column_decisions_complete
+    check:
+      kind: column_decisions_complete
+      scope: not_restricted
+      message: "{table}.{column}: {problem}"
+    group: ethics_and_privacy
+    severity: advisory
+    title: Finish the column decisions that are missing a name or reason
+    guidance: >-
+      A decision to keep a column in clear, or to mark a restricted column not
+      sensitive, counts only with a name and a reason. Until then the design
+      applies its default for that column.
+
+  - id: primary_keys_defined
+    group: data_design
+    severity: advisory
+    title: Mark a key on each source table
+    guidance: >-
+      Mark a key column on each source table when you know it. Exports from a
+      core banking or card system often have none, and that is fine for a
+      prototype.
+
+  - id: foreign_keys_documented
+    group: data_design
+    severity: advisory
+    title: Mark the columns that link your source tables
+    guidance: Mark the columns that join your source tables when you know them.
+
+  - id: quality_rule_present
+    check:
+      kind: list_nonempty
+      path: data_quality_rules
+      missing: No data quality rule is defined.
+    group: data_design
+    severity: advisory
+    title: Add at least one data quality rule
+    guidance: Add a rule such as a required column, a unique identifier or a balance that reconciles.
+
+  - id: source_files_documented
+    group: data_design
+    severity: advisory
+    title: Say where each uploaded file came from
+    guidance: >-
+      Record who supplied each file and when you received it. If an agreement
+      covers the file, give its reference.

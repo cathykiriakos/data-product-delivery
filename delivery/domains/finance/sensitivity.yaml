@@ -1,0 +1,78 @@
+# Column sensitivity types for the finance pack.
+#
+# A match is a suggestion made from a column name. It is not a finding that a
+# column holds cardholder data, nonpublic personal information or anything
+# else, and no match is not a clearance.
+#
+# Each phrase is a run of name tokens that must appear together, in order:
+# "account_number" matches the tokens account, number. Matching is on whole
+# tokens, never substrings.
+#
+# Order matters. The first type with a matching phrase wins, so the more
+# specific types come first. The person identifiers (government identifier,
+# date of birth, email, phone, name, address) are the shared types in
+# delivery/domains/core/sensitivity.yaml, included first, with this pack's own
+# names for a personal name added.
+#
+# `strategy` is the fail-closed default for a column nobody has decided on.
+# A payment card number is left out of every design until a named person
+# decides otherwise, and no appetite or tree outcome can loosen that, because
+# overlays only ever tighten a default. The loader in
+# delivery/governance/classification.py enforces the floors: GOVERNMENT_ID
+# must be present, RESTRICTED and REMOVE, and no default may be KEEP.
+#
+# These types are a first draft for the compliance function and the privacy
+# office to correct. They have not been reviewed by either.
+
+types:
+  - include: core
+    add_phrases:
+      NAME: [customer_name, account_holder, holder_name, cardholder_name, beneficiary_name, payee_name]
+
+  - code: CARD_NUMBER
+    label: Payment card number or security code
+    sensitivity: RESTRICTED
+    strategy: REMOVE
+    phrases: [card_number, card_no, pan, primary_account_number, credit_card, debit_card, card_num, cvv, cvc, security_code, card_expiry, expiry_date]
+
+  - code: ACCOUNT_NUMBER
+    label: Account or routing number
+    sensitivity: RESTRICTED
+    strategy: HASH
+    phrases: [account_number, account_no, acct_number, acct_no, bank_account, iban, routing_number, aba, sort_code, swift, bic]
+
+  - code: CREDIT_SCORE
+    label: Credit score or bureau attribute
+    sensitivity: RESTRICTED
+    strategy: REDACT
+    phrases: [credit_score, fico, bureau_score, risk_score, risk_grade, delinquency, bankruptcy, default_flag]
+
+  - code: INCOME
+    label: Income or net worth
+    sensitivity: CONFIDENTIAL
+    strategy: REDACT
+    phrases: [income, annual_income, salary, net_worth, wealth_band, employer]
+
+  - code: BALANCE
+    label: Balance or credit limit
+    sensitivity: CONFIDENTIAL
+    strategy: REDACT
+    phrases: [balance, available_balance, current_balance, credit_limit, outstanding, overdraft, limit]
+
+  - code: TRANSACTION_DETAIL
+    label: Transaction detail
+    sensitivity: CONFIDENTIAL
+    strategy: REDACT
+    phrases: [merchant, merchant_name, transaction_description, description, payee, counterparty, memo, reference]
+
+  - code: POSITION_DATA
+    label: Trade or position data
+    sensitivity: CONFIDENTIAL
+    strategy: REDACT
+    phrases: [position, holding, holdings, trade, trade_id, order_book, ticker, instrument, quantity_held]
+
+  - code: DEMOGRAPHIC
+    label: Demographic attribute
+    sensitivity: CONFIDENTIAL
+    strategy: REDACT
+    phrases: [race, ethnicity, gender, sex, nationality, citizenship, religion, marital_status, age]

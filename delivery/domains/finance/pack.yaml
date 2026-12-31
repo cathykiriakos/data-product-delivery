@@ -1,0 +1,48 @@
+# The finance pack: a bank, lender, insurer or asset manager building data
+# products from customer, account and transaction data. Synthetic, and a first
+# draft (ADR 0021).
+#
+# A pack is chosen by whoever installs the platform, with DELIVERY_DOMAIN_PACK.
+# The platform never infers a domain from column names or from what a project
+# says about itself.
+#
+# Files in this folder:
+#   pack.yaml          this file: identity and the disclaimer
+#   sensitivity.yaml   column sensitivity types, read by delivery/governance/classification.py
+#   policy.yaml        promotion checks, the Sandbox expiry and the quarantine contract,
+#                      read by delivery/governance/policy.py
+#   appetites.yaml     the three organization appetites, read by delivery/governance/profile.py
+#   facts.yaml         the domain's questions and how the wizard asks them, recorded on the
+#                      intake as governance.domain_facts, read by delivery/domains/facts.py
+#   trees/             decision trees a project answers, read by delivery/governance/tree.py
+#
+# This folder is the one place in the repository where the regulatory
+# vocabulary of financial services may appear (GLBA, PCI DSS, SOX, AML, KYC).
+# The term scan in tests/governance/test_no_banking_terms.py allows it here
+# and nowhere else, so that none of it leaks back into the shared code.
+#
+# Review status: the wording in this pack was drafted with model personas of a
+# compliance officer, a privacy officer and an internal auditor, not with any
+# practitioner. Have the compliance function, the privacy office and internal
+# audit read every file before real use. Nothing in this pack is a compliance
+# opinion, a reading of a privacy notice or a control assessment.
+
+id: finance
+label: Finance
+version: 1
+
+# The decision tree a project answers, under trees/. Its outcomes adjust the
+# profile on top of the organization appetite in appetites.yaml.
+project_tree: customer_data_risk
+
+# Every generated document carries this text, and a check fails the run if it
+# is missing. It must say that flags are suggestions, that they are not a
+# determination, and that an unflagged column has not been cleared.
+disclaimer: >-
+  Sensitivity flags are suggestions based on column names. They are not a
+  determination of what counts as nonpublic personal information, cardholder
+  data or material nonpublic information, and a column without a flag has not
+  been cleared. Masking a column lowers risk and does not make the data
+  de-identified or take a system out of any compliance scope. Confirm the
+  classification of each source with the accountable business owner, the
+  compliance function and the privacy office.
