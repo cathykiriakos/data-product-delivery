@@ -107,24 +107,30 @@ def _headers(raw: Sequence[Any]) -> tuple[list[str], list[str]]:
     """A column name for each header cell, and what had to be repaired.
 
     A name is the header in lower case with every run of other characters
-    replaced by ``_``, so it is safe to use as a column name.
+    replaced by ``_``, so it is safe to use as a column name. A repeated name
+    gets the first free suffix that no other header uses, so ``id,id,id_2``
+    becomes ``id,id_3,id_2`` and no two columns share a name.
     """
+    headers = [str(cell).strip() if cell is not None else "" for cell in raw]
+    cleaned = [_identifier(header, "") for header in headers]
+    reserved = {name for name in cleaned if name}
     names: list[str] = []
     problems: list[str] = []
-    seen: dict[str, int] = {}
-    for position, cell in enumerate(raw, 1):
-        header = str(cell).strip() if cell is not None else ""
-        name = _identifier(header, "")
+    used: set[str] = set()
+    for position, (header, name) in enumerate(zip(headers, cleaned, strict=True), 1):
         if not name:
             name = f"column_{position}"
             problems.append(f"Column {position} has no header. It is named {name}.")
-        seen[name] = seen.get(name, 0) + 1
-        if seen[name] > 1:
-            renamed = f"{name}_{seen[name]}"
+        if name in used:
+            suffix = 2
+            while f"{name}_{suffix}" in used or f"{name}_{suffix}" in reserved:
+                suffix += 1
+            renamed = f"{name}_{suffix}"
             problems.append(
                 f"The header {header!r} appears more than once. One is named {renamed}."
             )
             name = renamed
+        used.add(name)
         names.append(name)
     return names, problems
 

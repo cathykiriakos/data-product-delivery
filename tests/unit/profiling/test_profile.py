@@ -106,6 +106,19 @@ def test_blank_and_repeated_headers_and_a_trailing_empty_column_are_repaired_and
     assert _column(table, "contact_date").data_type == "DATE"
 
 
+def test_a_repaired_header_never_takes_a_name_another_header_already_has():
+    table = _table("id,id,id_2\n1,2,3\n")
+
+    assert [column.name for column in table.columns] == ["id", "id_3", "id_2"]
+    assert table.problems == ("The header 'id' appears more than once. One is named id_3.",)
+
+
+def test_a_blank_header_never_takes_the_name_of_a_column_called_column_n():
+    table = _table(",column_1\n1,2\n")
+
+    assert len({column.name for column in table.columns}) == 2
+
+
 def test_a_file_that_is_not_utf8_is_read_and_says_so():
     table = profile_file("names.csv", "id,name\n1,Zoë\n".encode("cp1252")).tables[0]
 
