@@ -149,6 +149,28 @@ checks:
       is a claim someone has to stand behind. Record who in the general
       counsel's office or the responsible attorney's team confirmed it.
 
+  - id: external_sharing_has_a_client_basis
+    check:
+      kind: fact_one_of
+      path: governance.domain_facts.client_consent
+      when:
+        path: governance.domain_facts.leaves_firm
+        in: ["Yes", "Unsure"]
+      in: [covered_by_engagement_terms, consent_obtained]
+      otherwise: >-
+        The data or identifying results may leave the firm, but client
+        confidentiality is recorded as {value_label}. Internal use is not a
+        basis for sending client data outside.
+    group: ethics_and_privacy
+    severity: blocks_promotion
+    title: Give a client confidentiality basis for data that leaves the firm
+    guidance: >-
+      Saying the work stays inside the firm only holds when it does. If the
+      data, or results that could identify a client or a party, may go outside
+      the firm or department, the engagement terms must cover that use or each
+      affected client must have consented. Change the answer on where the data
+      goes, or record the basis and who confirmed it.
+
   - id: protective_order_answered
     check:
       kind: fact_answered_with_basis

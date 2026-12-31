@@ -187,6 +187,25 @@ def test_a_yes_on_privilege_needs_a_reviewer_and_a_held_source_needs_records_tol
     assert not {"privilege_answered", "records_manager_informed"} & checks
 
 
+def test_data_that_leaves_the_firm_cannot_rest_on_internal_use_only():
+    conflict = _intake(leaves_firm="Yes", client_consent="internal_use_only")
+    gaps = {gap.check: gap for gap in evaluate(conflict, TODAY).gaps}
+    gap = gaps["external_sharing_has_a_client_basis"]
+
+    assert gap.severity.value == "blocks_promotion"
+    assert "recorded as internal use only" in gap.issue
+    assert "client_confidentiality_addressed" not in gaps  # answered, so only the conflict shows
+
+    unsure_where = _intake(leaves_firm="Unsure", client_consent="internal_use_only")
+    assert "external_sharing_has_a_client_basis" in _blocking(unsure_where)
+
+    inside = _intake(leaves_firm="No", client_consent="internal_use_only")
+    assert "external_sharing_has_a_client_basis" not in _blocking(inside)
+
+    covered = _intake(leaves_firm="Yes", client_consent="covered_by_engagement_terms")
+    assert "external_sharing_has_a_client_basis" not in _blocking(covered)
+
+
 def test_saying_no_privilege_with_privileged_looking_columns_is_an_advisory_gap():
     report = evaluate(_intake(contains_privileged_material="no"), TODAY)
     gap = next(gap for gap in report.gaps if gap.check == "privileged_names_checked")

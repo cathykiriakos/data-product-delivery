@@ -65,8 +65,12 @@ def test_thirteen_checks_are_primitives_and_five_still_need_python():
     ]
 
 
-def test_every_kind_the_module_offers_is_used_by_the_shipped_policy():
-    used = {rule["check"]["kind"] for rule in policy.load_policy()["checks"] if "check" in rule}
+def test_every_kind_the_module_offers_is_used_by_a_shipped_policy(activate_pack):
+    used: set[str] = set()
+    for pack_id in ("education", "legal"):
+        activate_pack(pack_id)
+        rules = policy.load_policy()["checks"]
+        used |= {rule["check"]["kind"] for rule in rules if "check" in rule}
 
     assert used == set(KINDS)
 
@@ -175,6 +179,41 @@ def test_fact_answered_with_basis_reports_each_missing_requirement(governed_use_
 
     governance["contains_education_records"] = "unsure"
     assert _issues(check, governed_use_case) == ["unsure"]
+
+
+def test_fact_one_of_says_otherwise_only_for_a_recorded_answer_outside_the_set(
+    governed_use_case,
+):
+    check = {
+        "kind": "fact_one_of",
+        "path": "governance.domain_facts.contains_education_records",
+        "in": ["no"],
+        "otherwise": "recorded as {value_label}",
+    }
+    facts = governed_use_case["governance"]["domain_facts"]
+    facts["contains_education_records"] = "yes"
+    assert _issues(check, governed_use_case) == ["recorded as yes"]
+
+    facts["contains_education_records"] = "no"
+    assert _issues(check, governed_use_case) == []
+
+    facts["contains_education_records"] = "unsure"  # fact_answered's business, not this one's
+    assert _issues(check, governed_use_case) == []
+
+    del facts["contains_education_records"]
+    assert _issues(check, governed_use_case) == []
+
+
+def test_fact_one_of_rejects_an_answer_the_fact_can_never_hold():
+    with pytest.raises(Exception, match="can never hold"):
+        build(
+            {
+                "kind": "fact_one_of",
+                "path": "governance.domain_facts.contains_education_records",
+                "in": ["maybe"],
+                "otherwise": "x",
+            }
+        )
 
 
 def test_date_not_passed_over_a_list_offers_the_item(governed_use_case):
