@@ -4,6 +4,12 @@ Nothing has been released. Everything below is on stacked branches waiting to be
 
 ## Unreleased
 
+### D8: the expiry column means the same thing in every domain (ADR 0022)
+
+- The `use_case.irb_expiry` column, filled only by the education pack and read by nothing, is `expires_on`: the earliest expiry among the intake's data use agreements and the active pack's expiry facts. `Governance.earliest_expiry()` computes it and `UseCaseSummary` carries it. Manifest version 5; a database at version 4 needs `--recreate`.
+- A date fact in `facts.yaml` may carry `expiry: true` to say it is a date on which an authority lapses. The education pack marks `irb_expiry`. The legal and finance packs record no date of their own yet, so their expiry is the agreement's.
+- The intake contract and all three demos are unchanged.
+
 ### D7: the finance pack (ADR 0021)
 
 - A third domain pack, `finance`: customer, account and transaction data for a bank, lender, insurer or asset manager. Six YAML files, no Python: payment card numbers (removed by default in every profile), account and routing numbers, credit scores, income, balances, transaction detail and position data as types; customer information and the privacy notice, payment card data, material nonpublic information, financial reporting controls and model review as facts and checks; a four-question tree. Every file says no practitioner has reviewed it.

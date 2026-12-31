@@ -163,6 +163,7 @@ facts:
     section: human_subjects
     label: IRB expiration date
     kind: date
+    expiry: true
     was: ethics.irb_expiry
 
   # --- the project tree (trees/project_risk.yaml) -----------------------------------------------

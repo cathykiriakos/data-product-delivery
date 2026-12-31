@@ -10,7 +10,7 @@
 # Raise `version` whenever a table or column changes. Schema setup refuses to
 # run against a database at a different version unless told to recreate it.
 
-version: 4
+version: 5
 schema: delivery
 
 tables:
@@ -18,7 +18,8 @@ tables:
     description: >-
       One row per use case. The intake is stored whole, as the JSON document
       the intake contract validates. The other columns are projections of it,
-      kept for listing and for date-based checks.
+      kept for listing. expires_on is the earliest date an agreement or a
+      pack's expiry fact says the project's authority lapses.
     primary_key: [use_case_id]
     columns:
       - {name: use_case_id, type: STRING, nullable: false}
@@ -27,7 +28,7 @@ tables:
       - {name: owner_name, type: STRING}
       - {name: classification, type: STRING}
       - {name: submitted_on, type: DATE}
-      - {name: irb_expiry, type: DATE}
+      - {name: expires_on, type: DATE}
       - {name: contract_version, type: STRING, nullable: false}
       - {name: intake_json, type: STRING, nullable: false}
       - {name: created_at, type: TIMESTAMP, nullable: false}

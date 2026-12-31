@@ -106,6 +106,10 @@ def test_the_finance_types_flag_the_account_columns(intake):
     assert _flag(intake, "accounts", "opening_channel") is None
 
 
+def test_the_demo_expires_with_its_data_use_agreement(intake):
+    assert intake.governance.earliest_expiry() == date(2027, 12, 31)
+
+
 def test_the_tree_answers_in_the_demo_reach_the_secondary_use_outcome(intake):
     report = evaluate(intake, TODAY)
 

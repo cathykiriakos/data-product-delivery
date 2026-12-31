@@ -78,9 +78,19 @@ class Fact(BaseModel):
             "of the pack's decision tree, asked as the tree is walked."
         ),
     )
+    expiry: bool = Field(
+        default=False,
+        description=(
+            "A date on which an authority the project relies on lapses: an ethics approval, "
+            "a court order, a licence. The earliest such date, with the expiry of each "
+            "agreement, is the use case's `expires_on`. Only a date fact may set this."
+        ),
+    )
 
     @model_validator(mode="after")
     def _options_match_the_kind(self) -> Fact:
+        if self.expiry and self.kind != "date":
+            raise ValueError(f"fact {self.id!r} is {self.kind} and marked as an expiry")
         if self.kind == "choice":
             if len(self.options) < 2:
                 raise ValueError(f"fact {self.id!r} is a choice with fewer than two options")
@@ -173,6 +183,10 @@ class FactSchema(BaseModel):
     def unsectioned(self) -> list[Fact]:
         """The facts no section asks: the questions of the decision tree."""
         return [fact for fact in self.facts if fact.section is None]
+
+    def expiry_facts(self) -> list[Fact]:
+        """The date facts on which an authority of the project lapses."""
+        return [fact for fact in self.facts if fact.expiry]
 
     def get(self, fact_id: str, where: str) -> Fact:
         fact = self.by_id.get(fact_id)

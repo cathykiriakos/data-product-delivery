@@ -57,6 +57,7 @@ def test_the_education_pack_declares_its_facts_once():
         ({"default": "green"}, "a default that is not an option"),
         ({"id": "Colour"}, "String should match pattern"),
         ({"extra": 1}, "Extra inputs are not permitted"),
+        ({"expiry": True}, "is choice and marked as an expiry"),
     ],
 )
 def test_a_bad_fact_is_named(change, message):
@@ -138,6 +139,31 @@ def test_an_empty_block_records_the_pack_defaults_and_no_domain_until_a_fact_is_
     }
     assert governance.domain == "education"
     assert governance.fact("irb_expiry") is None
+
+
+# --- the expiry projection ---------------------------------------------------------------------
+
+
+def test_only_the_irb_date_is_an_expiry_fact_of_the_education_pack():
+    assert [fact.id for fact in load_facts("education").expiry_facts()] == ["irb_expiry"]
+    assert load_facts("legal").expiry_facts() == []
+    assert load_facts("finance").expiry_facts() == []
+
+
+def test_the_earliest_expiry_is_the_first_of_the_agreements_and_the_expiry_facts(
+    governed_use_case,
+):
+    governance = Governance.model_validate(governed_use_case["governance"])
+    assert governance.earliest_expiry() == date(2027, 8, 31)  # the agreement
+
+    governance.agreements[0].expiry = date(2028, 1, 1)
+    assert governance.earliest_expiry() == date(2027, 9, 30)  # now the IRB date
+
+    governance.agreements = []
+    del governance.domain_facts["irb_expiry"]
+    assert governance.earliest_expiry() is None
+
+    assert Governance.model_validate({}).earliest_expiry() is None
 
 
 def test_the_intake_schema_publishes_facts_as_an_open_mapping():
