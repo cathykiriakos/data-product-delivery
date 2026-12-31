@@ -321,17 +321,23 @@ def add_profiled_file(
     """Profile an uploaded file and pre-fill the draft from it.
 
     Each table in the file becomes a source table with a column row per
-    column, replacing a table of the same name. The file is recorded once per
-    checksum. Nothing of the file's content is kept. Raises ``ProfileError``.
+    column, replacing a table of the same name and every table an earlier
+    version of the same file gave. The file is recorded once per checksum.
+    Nothing of the file's content is kept. Raises ``ProfileError``.
     """
     profile = profile_file(file_name, data)
     record_file(draft, file_record(profile, today, supplier, received_on, agreement_reference))
     system_name = supplier.strip() or profile.file_name
+    # A new version of a file replaces every table the old one gave, so a sheet
+    # that was removed or renamed does not stay in the draft.
+    replaced = {table.table_name for table in profile.tables} | {
+        row["table_name"]
+        for row in draft["source_tables"]
+        if row.get("source_file") == profile.file_name
+    }
+    for collection in ("source_tables", "source_columns"):
+        draft[collection] = [row for row in draft[collection] if row["table_name"] not in replaced]
     for table in profile.tables:
-        for collection in ("source_tables", "source_columns"):
-            draft[collection] = [
-                row for row in draft[collection] if row["table_name"] != table.table_name
-            ]
         draft["source_tables"].append(
             {
                 "table_name": table.table_name,
