@@ -387,6 +387,8 @@
       "material_nonpublic_information": "no",
       "feeds_financial_reporting": "no",
       "trains_model": "no",
+      "market_sensitive": "No",
+      "feeds_statements": "No",
       "customer_identifiable": "Yes",
       "beyond_servicing": "Yes"
     }

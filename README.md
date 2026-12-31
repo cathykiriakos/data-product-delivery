@@ -36,13 +36,13 @@ The legal demo reports matter cycle time and outcomes from a matter register, ti
 DELIVERY_DOMAIN_PACK=legal python -m delivery.demo --dir tests/fixtures/matter_outcomes
 ```
 
+Its time entries carry a work product column and its client register a tax identifier. Neither is in the generated design, and the gap report says why.
+
 The finance demo reports account attrition by product and channel from a customer master, an account extract and posted transactions, all synthetic. The account extract carries a payment card number column with no decision; it appears in no generated artifact. Run it with the finance pack active:
 
 ```bash
 DELIVERY_DOMAIN_PACK=finance python -m delivery.demo --dir tests/fixtures/account_attrition
 ```
-
-Its time entries carry a work product column and its client register a tax identifier. Neither is in the generated design, and the gap report says why.
 
 ## Run the application
 

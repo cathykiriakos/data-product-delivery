@@ -18,20 +18,22 @@ from delivery.governance.tree import load_tree
 TODAY = date(2026, 12, 15)
 
 # One set of answers per outcome of trees/customer_data_risk.yaml.
+# Least to most restrictive, which is also the reverse of the order the tree asks them in.
 REACHES = {
     "standard": {
-        "customer_identifiable": "Yes",
-        "beyond_servicing": "No",
         "market_sensitive": "No",
         "feeds_statements": "No",
+        "customer_identifiable": "Yes",
+        "beyond_servicing": "No",
     },
-    "secondary_use": {"customer_identifiable": "Yes", "beyond_servicing": "Yes"},
-    "market_sensitive_source": {"customer_identifiable": "No", "market_sensitive": "Yes"},
-    "financial_reporting": {
-        "customer_identifiable": "No",
+    "secondary_use": {
         "market_sensitive": "No",
-        "feeds_statements": "Yes",
+        "feeds_statements": "No",
+        "customer_identifiable": "Yes",
+        "beyond_servicing": "Yes",
     },
+    "financial_reporting": {"market_sensitive": "No", "feeds_statements": "Yes"},
+    "market_sensitive_source": {"market_sensitive": "Yes"},
 }
 
 
@@ -68,8 +70,8 @@ def test_the_finance_pack_loads_and_every_outcome_resolves_under_every_appetite(
     assert profile.validate_pack_profiles("finance") == [
         "standard",
         "secondary_use",
-        "market_sensitive_source",
         "financial_reporting",
+        "market_sensitive_source",
     ]
     assert load_policy()["version"] == 1
 
@@ -107,11 +109,29 @@ def test_each_outcome_is_reached_by_its_answers(outcome, answers):
 def test_unsure_takes_the_careful_branch_at_every_node():
     unsure = {node: "Unsure" for node in load_tree("customer_data_risk", "finance").nodes}
 
-    assert profile.resolve_profile(answers=unsure).outcome == "secondary_use"
-    servicing = {**unsure, "beyond_servicing": "No"}
-    assert profile.resolve_profile(answers=servicing).outcome == "market_sensitive_source"
-    no_markets = {**servicing, "market_sensitive": "No"}
+    assert profile.resolve_profile(answers=unsure).outcome == "market_sensitive_source"
+    no_markets = {**unsure, "market_sensitive": "No"}
     assert profile.resolve_profile(answers=no_markets).outcome == "financial_reporting"
+    no_statements = {**no_markets, "feeds_statements": "No"}
+    assert profile.resolve_profile(answers=no_statements).outcome == "secondary_use"
+
+
+def test_each_outcome_carries_every_setting_of_the_outcomes_below_it():
+    """The tree exits at the first risk it meets, so a later risk must never be stricter."""
+    rank = {"REMOVE": 5, "REDACT": 4, "LAST4": 3, "YEAR_ONLY": 2, "HASH": 1, "KEEP": 0}
+    resolved = [profile.resolve_profile(answers=REACHES[outcome]) for outcome in REACHES]
+
+    for lighter, stricter in zip(resolved, resolved[1:], strict=False):
+        where = f"{stricter.outcome} vs {lighter.outcome}"
+        for check, severity in lighter.check_severity.items():
+            if severity.value == "blocks_promotion":
+                assert stricter.check_severity[check].value == "blocks_promotion", (where, check)
+        for code, strategy in lighter.mask_default.items():
+            assert rank[stricter.mask_default[code]] >= rank[strategy], (where, code)
+        for code, allowed in lighter.keep_in_clear_allowed.items():
+            assert stricter.keep_in_clear_allowed[code] <= allowed, (where, code)
+        assert stricter.quarantine.resolve_within_days <= lighter.quarantine.resolve_within_days
+        assert stricter.sandbox_expiry_days <= lighter.sandbox_expiry_days, where
 
 
 # --- the floors hold in every profile -------------------------------------------------------

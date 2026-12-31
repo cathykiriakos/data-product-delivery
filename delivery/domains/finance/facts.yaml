@@ -190,25 +190,25 @@ facts:
   # the wizard asks them as it walks the tree. Answering them sets the risk
   # profile of the run.
 
-  - id: customer_identifiable
-    label: Can a customer be identified in this data, directly or by combining columns?
+  - id: market_sensitive
+    label: Could the output include material nonpublic information about a listed company?
     kind: choice
     options: &tree_answers
       - {value: "Yes", label: "Yes"}
       - {value: "No", label: "No"}
       - {value: Unsure, label: Not sure yet}
 
-  - id: beyond_servicing
-    label: Is the data used for anything beyond servicing the accounts it came from?
-    kind: choice
-    options: *tree_answers
-
-  - id: market_sensitive
-    label: Could the output include material nonpublic information about a listed company?
-    kind: choice
-    options: *tree_answers
-
   - id: feeds_statements
     label: Will the output feed a financial statement, a regulatory return or a control over one?
+    kind: choice
+    options: *tree_answers
+
+  - id: customer_identifiable
+    label: Can a customer be identified in this data, directly or by combining columns?
+    kind: choice
+    options: *tree_answers
+
+  - id: beyond_servicing
+    label: Is the data used for anything beyond servicing the accounts it came from?
     kind: choice
     options: *tree_answers

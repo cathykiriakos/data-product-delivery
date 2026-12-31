@@ -749,13 +749,15 @@ def test_the_shipped_finance_pack_asks_its_own_questions_and_tree(activate_pack)
     assert "Domain pack: Finance, version 1." in text
     assert "gives no compliance opinion" in text
     assert "How this project handles customer data" in [h.value for h in at.subheader]
-    assert "w_fact_customer_identifiable" in _radio_keys(at)
+    assert "w_fact_market_sensitive" in _radio_keys(at)
     labels = {str(w.label) for w in [*at.text_input, *at.selectbox, *at.radio]}
     assert "What the data is used for in this project" in labels
     assert "Is this work human subjects research?" not in labels
     assert "accounts.card_number" in text  # flagged by the finance pack's types
     assert "For now the design applies: Remove it from the design." in text
 
+    _set(at, fact_market_sensitive="No")
+    _set(at, fact_feeds_statements="No")
     _set(at, fact_customer_identifiable="Yes")
     _set(at, fact_beyond_servicing="Not sure yet")
     assert "Outcome: Customer data used beyond servicing." in _text_of(at)
