@@ -117,14 +117,16 @@ def _headers(raw: Sequence[Any]) -> tuple[list[str], list[str]]:
     names: list[str] = []
     problems: list[str] = []
     used: set[str] = set()
+    next_suffix: dict[str, int] = {}  # per name, so many repeats stay one pass
     for position, (header, name) in enumerate(zip(headers, cleaned, strict=True), 1):
         if not name:
             name = f"column_{position}"
             problems.append(f"Column {position} has no header. It is named {name}.")
         if name in used:
-            suffix = 2
+            suffix = next_suffix.get(name, 2)
             while f"{name}_{suffix}" in used or f"{name}_{suffix}" in reserved:
                 suffix += 1
+            next_suffix[name] = suffix + 1
             renamed = f"{name}_{suffix}"
             problems.append(
                 f"The header {header!r} appears more than once. One is named {renamed}."

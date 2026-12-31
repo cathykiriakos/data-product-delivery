@@ -9,7 +9,7 @@ import pytest
 
 from delivery.governance import flag_column
 from delivery.profiling import ProfileError, column_rows, join_hints, profile_file
-from delivery.profiling.profile import infer_type
+from delivery.profiling.profile import _headers, infer_type
 
 MESSY = Path(__file__).resolve().parents[2] / "fixtures" / "messy"
 
@@ -111,6 +111,13 @@ def test_a_repaired_header_never_takes_a_name_another_header_already_has():
 
     assert [column.name for column in table.columns] == ["id", "id_3", "id_2"]
     assert table.problems == ("The header 'id' appears more than once. One is named id_3.",)
+
+
+def test_many_repeats_of_one_header_get_unique_names_in_one_pass():
+    names, _ = _headers(["id"] * 5000 + ["id_2"])
+
+    assert len(set(names)) == len(names) == 5001
+    assert names[:3] == ["id", "id_3", "id_4"] and names[-1] == "id_2"
 
 
 def test_a_blank_header_never_takes_the_name_of_a_column_called_column_n():

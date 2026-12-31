@@ -281,6 +281,42 @@ def test_a_decision_recorded_while_a_run_goes_is_claimed_by_the_next_run(
     assert stored.applied_in_run == after.state.workflow_id
 
 
+def test_a_run_never_claims_a_decision_on_a_column_its_intake_did_not_have(
+    repository, draft, tmp_path
+):
+    ssn = draft["source_columns"].pop(1)  # no ssn when the run reads the intake
+    service.submit(repository, draft, TODAY)
+    use_case_id = draft["use_case_id"]
+    events = runs.run_stored(repository, use_case_id, "postgresql", str(tmp_path), today=TODAY)
+    next(events)
+    draft["source_columns"].append(ssn)
+    service.save_draft(repository, draft, TODAY)
+    (item,) = repository.list_quarantine(draft["use_case_id"])
+    service.resolve_quarantined(
+        repository, item.use_case_id, item.item_id, "REDACT", "A. Novak", "Checked", TODAY
+    )
+
+    assert list(events)[-1].result.completed
+
+    (stored,) = repository.list_quarantine(draft["use_case_id"])
+    assert stored.status is QuarantineStatus.RESOLVED and stored.applied_in_run == ""
+
+
+def test_a_run_without_the_column_claims_a_record_resolved_by_removing_it(
+    repository, draft, tmp_path
+):
+    service.submit(repository, draft, TODAY)
+    del draft["source_columns"][1]
+    service.save_draft(repository, draft, TODAY)
+    (item,) = repository.list_quarantine(draft["use_case_id"])
+    assert item.resolution is Resolution.REMOVED_FROM_SOURCE
+
+    result = _run(repository, draft["use_case_id"], tmp_path)
+
+    (stored,) = repository.list_quarantine(draft["use_case_id"])
+    assert stored.applied_in_run == result.state.workflow_id
+
+
 def test_the_cli_runs_a_stored_use_case_through_quarantine(repository, draft, monkeypatch):
     from delivery.pipeline import cli
 
