@@ -17,7 +17,7 @@ It works by flagging and recording. It does not certify, approve or sign anythin
 |---|---|
 | Promotion policy: checks, severity, wording | `delivery/domains/education/policy.yaml` |
 | Check kinds, the Python checks and the gap report | `delivery/governance/checks/`, `delivery/governance/evaluate.py` |
-| Column sensitivity types and masking strategies | `delivery/domains/education/sensitivity.yaml`, loaded and checked by `delivery/governance/classification.py` |
+| Column sensitivity types and masking strategies | the active pack's `sensitivity.yaml` over the shared `delivery/domains/core/sensitivity.yaml`, loaded and checked by `delivery/governance/classification.py` |
 | Governance facts recorded at intake | `delivery/contracts/governance.py` |
 | Tiers and Sandbox expiry | `delivery/governance/tiers.py` |
 | Operating model and source frameworks | `docs/program-management/university-operating-model.md` |

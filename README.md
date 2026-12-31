@@ -15,9 +15,11 @@ This repository is the refactor of an earlier banking-oriented platform. `CLAUDE
 5. **Artifacts.** Every artifact is rendered, checked and only then written. SQL is parsed for the target dialect. A run that fails a check writes the validation report and nothing else.
 6. **Storage.** One persistence port has a PostgreSQL adapter and a Unity Catalog adapter. Both schemas are rendered from one table manifest.
 
-## Try the demo
+## Try the demos
 
-The demo is a student retention study. It joins registrar enrollment and grades to an advising system export and to a belonging survey collected under an IRB protocol. Every value in it is synthetic.
+The platform ships two domain packs, `education` and `legal`, and a demo for each. Whoever installs it picks the pack with `DELIVERY_DOMAIN_PACK`; the default is `education`.
+
+The education demo is a student retention study. It joins registrar enrollment and grades to an advising system export and to a belonging survey collected under an IRB protocol. Every value in it is synthetic.
 
 ```bash
 pip install -r requirements-test.txt
@@ -27,6 +29,14 @@ python -m delivery.demo
 This profiles the four extracts under `tests/fixtures/student_retention/extracts/`, adds the facts in `demo.yaml`, runs the pipeline and writes the artifacts to `output/UC-STU-2026-001/`. The enrollment extract carries a Social Security number column on purpose. Look for it in the output: it is not there, and the intake's gap report says why.
 
 `python -m delivery.demo --check` confirms that the committed intake and golden artifacts are what the code generates.
+
+The legal demo reports matter cycle time and outcomes from a matter register, time entries and a client intake register, all synthetic. Run it with the legal pack active:
+
+```bash
+DELIVERY_DOMAIN_PACK=legal python -m delivery.demo --dir tests/fixtures/matter_outcomes
+```
+
+Its time entries carry a work product column and its client register a tax identifier. Neither is in the generated design, and the gap report says why.
 
 ## Run the application
 

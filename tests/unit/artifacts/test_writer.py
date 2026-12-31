@@ -12,7 +12,7 @@ from delivery.artifacts import ddl, validate, writer
 from delivery.artifacts.dialect import Dialect, Target
 from delivery.artifacts.run_record import code_commit, input_hash
 from delivery.contracts import PUBLISHED, RunRecord
-from delivery.governance import DISCLAIMER
+from delivery.governance import disclaimer
 from delivery.pipeline import run_pipeline
 
 EXPECTED_FILES = {
@@ -103,7 +103,7 @@ def test_summary_flags_sensitive_columns_and_carries_the_disclaimer(student_use_
     _run(student_use_case)
     summary = Path("out/UC-STU-001/delivery_summary.md").read_text(encoding="utf-8")
 
-    assert DISCLAIMER in summary
+    assert disclaimer() in summary
     gpa_row = (
         "| students_cleaned | cumulative_gpa | Likely education record "
         "| RESTRICTED | REDACT |"
@@ -116,7 +116,7 @@ def test_summary_says_so_when_nothing_is_flagged(minimal_use_case):
     _run(minimal_use_case)
     summary = Path("out/UC-MIN-001/delivery_summary.md").read_text(encoding="utf-8")
 
-    assert DISCLAIMER in summary
+    assert disclaimer() in summary
     assert "No column name matched a sensitivity type." in summary
 
 

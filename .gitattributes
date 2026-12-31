@@ -2,6 +2,7 @@
 * text=auto eol=lf
 *.sh text eol=lf
 tests/fixtures/student_retention/** -text
+tests/fixtures/matter_outcomes/** -text
 *.bat text eol=crlf
 *.png binary
 *.jpg binary

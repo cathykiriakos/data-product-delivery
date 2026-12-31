@@ -1,0 +1,61 @@
+matter_id,client_id,practice_area,matter_type,opened_on,closed_on,status,outcome,court,docket_number,responsible_attorney,opposing_party,matter_description
+M-2022-0001,C-1012,Corporate,Asset purchase,2022-02-05,2022-06-22,Closed,Settled,,,Jordan Park,,Claim by a former employee alleging retaliation after a complaint.
+M-2023-0002,C-1011,Regulatory,Agency inquiry,2023-10-20,,Open,,State Superior Court,,Casey Hassan,Juniper Holdings,Claim by a former employee alleging retaliation after a complaint.
+M-2022-0003,C-1021,Commercial litigation,Trade secret,2022-06-25,2023-01-24,Closed,Settled,N.D. Example,2022-CV-7833,Casey Okafor,Northwind Holdings,Response to a state agency inquiry into marketing practices.
+M-2023-0004,C-1028,Real estate,Lease dispute,2023-06-01,,Open,,,,Jordan Park,Meridian LLC,Dispute over delivery terms under a 2022 supply agreement.
+M-2023-0005,C-1013,Real estate,Lease dispute,2023-02-15,2024-09-15,Closed,Judgment against client,Arbitration,,Riley Reyes,Harbor Group,Claim by a former employee alleging retaliation after a complaint.
+M-2025-0006,C-1006,Real estate,Zoning appeal,2025-04-27,2026-08-02,Closed,Judgment against client,N.D. Example,,Jordan Park,Larkspur Group,Response to a state agency inquiry into marketing practices.
+M-2023-0007,C-1024,Employment,Discrimination claim,2023-11-06,2024-11-01,Closed,Judgment against client,Arbitration,2023-CV-8453,Riley Hassan,Tidewater LLC,Dispute over delivery terms under a 2022 supply agreement.
+M-2024-0008,C-1009,Employment,Discrimination claim,2024-07-23,2025-04-18,Closed,Closed,,2024-CV-9221,Jordan Park,Tidewater Group,Response to a state agency inquiry into marketing practices.
+M-2025-0009,C-1014,Corporate,Reorganization,2025-07-18,,Open,,,,Jordan Park,,Appeal of a zoning board decision on a mixed-use development.
+M-2024-0010,C-1029,Commercial litigation,Trade secret,2024-12-26,2026-10-10,Closed,Judgment for client,Arbitration,2024-CV-1751,Riley Hassan,Juniper LLC,Appeal of a zoning board decision on a mixed-use development.
+M-2022-0011,C-1021,Corporate,Reorganization,2022-12-11,2023-02-16,Closed,Dismissed,,,Noor Lindqvist,,Response to a state agency inquiry into marketing practices.
+M-2022-0012,C-1009,Commercial litigation,Partnership dispute,2022-01-16,2023-02-11,Closed,Settled,Arbitration,2022-CV-8774,Casey Okafor,Granite Group,Response to a state agency inquiry into marketing practices.
+M-2024-0013,C-1029,Commercial litigation,Trade secret,2024-12-31,,Open,,,2024-CV-1695,Casey Hassan,Juniper Group,Appeal of a zoning board decision on a mixed-use development.
+M-2025-0014,C-1026,Employment,Wrongful termination,2025-03-22,2025-05-11,Closed,Closed,State Superior Court,2025-CV-4463,Devi Moreau,Tidewater Inc.,Purchase of substantially all assets of a regional distributor.
+M-2022-0015,C-1002,Real estate,Title claim,2022-05-16,2023-10-17,Closed,Closed,,,Riley Reyes,Northwind Holdings,Purchase of substantially all assets of a regional distributor.
+M-2022-0016,C-1011,Corporate,Reorganization,2022-07-14,2023-06-06,Closed,Judgment for client,,,Riley Hassan,,Response to a state agency inquiry into marketing practices.
+M-2023-0017,C-1029,Corporate,Reorganization,2023-01-19,2024-01-15,Closed,Settled,,,Noor Lindqvist,,Appeal of a zoning board decision on a mixed-use development.
+M-2023-0018,C-1006,Corporate,Shareholder agreement,2023-01-02,2024-08-06,Closed,Settled,,,Riley Reyes,,Claim by a former employee alleging retaliation after a complaint.
+M-2022-0019,C-1001,Employment,Discrimination claim,2022-04-04,2024-02-21,Closed,Settled,N.D. Example,2022-CV-2910,Casey Okafor,Juniper Group,Purchase of substantially all assets of a regional distributor.
+M-2025-0020,C-1023,Commercial litigation,Trade secret,2025-06-26,2026-06-23,Closed,Judgment against client,,2025-CV-3291,Devi Reyes,Harbor LLC,Appeal of a zoning board decision on a mixed-use development.
+M-2022-0021,C-1025,Commercial litigation,Contract dispute,2022-09-27,2024-06-19,Closed,Judgment for client,N.D. Example,2022-CV-2469,Devi Reyes,Tidewater Partners,Response to a state agency inquiry into marketing practices.
+M-2023-0022,C-1014,Regulatory,Agency inquiry,2023-03-18,,Open,,State Superior Court,,Riley Reyes,Juniper Inc.,Response to a state agency inquiry into marketing practices.
+M-2022-0023,C-1020,Regulatory,Licensing,2022-04-03,2024-01-21,Closed,Judgment against client,,,Casey Okafor,Larkspur Group,Dispute over delivery terms under a 2022 supply agreement.
+M-2023-0024,C-1017,Employment,Wage and hour,2023-04-26,2024-09-04,Closed,Judgment for client,State Superior Court,2023-CV-7449,Noor Lindqvist,Meridian Partners,Claim by a former employee alleging retaliation after a complaint.
+M-2024-0025,C-1022,Real estate,Lease dispute,2024-05-05,2025-02-13,Closed,Judgment for client,,,Riley Reyes,Granite Inc.,Response to a state agency inquiry into marketing practices.
+M-2024-0026,C-1003,Regulatory,Agency inquiry,2024-07-11,2026-03-30,Closed,Judgment for client,Arbitration,,Noor Lindqvist,Meridian Partners,Response to a state agency inquiry into marketing practices.
+M-2023-0027,C-1026,Regulatory,Compliance review,2023-03-12,,Open,,Arbitration,,Riley Reyes,Meridian Group,Appeal of a zoning board decision on a mixed-use development.
+M-2023-0028,C-1005,Real estate,Zoning appeal,2023-07-26,,Open,,,,Devi Moreau,Granite LLC,Dispute over delivery terms under a 2022 supply agreement.
+M-2024-0029,C-1006,Regulatory,Agency inquiry,2024-01-06,,Open,,Arbitration,,Casey Hassan,Meridian Inc.,Claim by a former employee alleging retaliation after a complaint.
+M-2024-0030,C-1023,Corporate,Asset purchase,2024-08-13,2026-02-14,Closed,Settled,,,Riley Hassan,,Dispute over delivery terms under a 2022 supply agreement.
+M-2022-0031,C-1007,Commercial litigation,Contract dispute,2022-12-07,,Open,,State Superior Court,2022-CV-9629,Devi Reyes,Juniper Group,Appeal of a zoning board decision on a mixed-use development.
+M-2022-0032,C-1005,Corporate,Reorganization,2022-09-26,,Open,,,,Devi Reyes,,Response to a state agency inquiry into marketing practices.
+M-2022-0033,C-1001,Real estate,Zoning appeal,2022-03-05,2023-08-21,Closed,Closed,,,Casey Hassan,Juniper Partners,Dispute over delivery terms under a 2022 supply agreement.
+M-2024-0034,C-1002,Corporate,Reorganization,2024-09-18,,Open,,,,Casey Hassan,,Appeal of a zoning board decision on a mixed-use development.
+M-2022-0035,C-1004,Employment,Discrimination claim,2022-05-26,2023-07-01,Closed,Dismissed,State Superior Court,2022-CV-3632,Jordan Park,Juniper Group,Dispute over delivery terms under a 2022 supply agreement.
+M-2024-0036,C-1015,Corporate,Asset purchase,2024-01-30,2025-03-11,Closed,Judgment for client,,,Jordan Park,,Response to a state agency inquiry into marketing practices.
+M-2022-0037,C-1030,Commercial litigation,Partnership dispute,2022-05-09,2023-12-24,Closed,Judgment against client,State Superior Court,2022-CV-5702,Casey Hassan,Granite Inc.,Response to a state agency inquiry into marketing practices.
+M-2025-0038,C-1019,Commercial litigation,Contract dispute,2025-03-05,,Open,,State Superior Court,2025-CV-8816,Devi Moreau,Larkspur LLC,Response to a state agency inquiry into marketing practices.
+M-2023-0039,C-1001,Employment,Discrimination claim,2023-04-27,2024-12-13,Closed,Judgment against client,N.D. Example,2023-CV-4503,Casey Okafor,Juniper Inc.,Response to a state agency inquiry into marketing practices.
+M-2022-0040,C-1016,Corporate,Asset purchase,2022-12-18,2023-02-12,Closed,Closed,,,Noor Lindqvist,,Purchase of substantially all assets of a regional distributor.
+M-2024-0041,C-1009,Real estate,Title claim,2024-09-02,2026-02-20,Closed,Settled,N.D. Example,,Devi Moreau,Harbor Group,Appeal of a zoning board decision on a mixed-use development.
+M-2023-0042,C-1027,Employment,Wrongful termination,2023-02-03,,Open,,,2023-CV-7471,Riley Reyes,Meridian Inc.,Purchase of substantially all assets of a regional distributor.
+M-2023-0043,C-1007,Corporate,Reorganization,2023-08-02,2024-11-02,Closed,Settled,,,Casey Okafor,,Claim by a former employee alleging retaliation after a complaint.
+M-2023-0044,C-1007,Commercial litigation,Partnership dispute,2023-10-28,,Open,,Arbitration,2023-CV-2801,Devi Reyes,Harbor Group,Response to a state agency inquiry into marketing practices.
+M-2022-0045,C-1024,Real estate,Zoning appeal,2022-10-13,2024-01-27,Closed,Settled,Arbitration,,Noor Lindqvist,Meridian Holdings,Claim by a former employee alleging retaliation after a complaint.
+M-2024-0046,C-1020,Employment,Wrongful termination,2024-06-18,2025-08-07,Closed,Dismissed,State Superior Court,2024-CV-8050,Riley Hassan,Tidewater Partners,Response to a state agency inquiry into marketing practices.
+M-2023-0047,C-1022,Corporate,Shareholder agreement,2023-04-27,,Open,,,,Casey Okafor,,Claim by a former employee alleging retaliation after a complaint.
+M-2022-0048,C-1013,Corporate,Reorganization,2022-12-26,,Open,,,,Devi Reyes,,Dispute over delivery terms under a 2022 supply agreement.
+M-2022-0049,C-1003,Employment,Wage and hour,2022-01-06,2023-01-13,Closed,Judgment against client,,2022-CV-9261,Riley Reyes,Northwind Inc.,Response to a state agency inquiry into marketing practices.
+M-2025-0050,C-1002,Real estate,Title claim,2025-01-07,2026-01-21,Closed,Judgment against client,,,Jordan Park,Granite Partners,Purchase of substantially all assets of a regional distributor.
+M-2022-0051,C-1027,Regulatory,Licensing,2022-08-05,2022-10-10,Closed,Closed,N.D. Example,,Noor Lindqvist,Granite Inc.,Dispute over delivery terms under a 2022 supply agreement.
+M-2022-0052,C-1016,Employment,Discrimination claim,2022-05-15,2023-11-29,Closed,Judgment against client,Arbitration,2022-CV-2780,Casey Hassan,Meridian Partners,Dispute over delivery terms under a 2022 supply agreement.
+M-2023-0053,C-1020,Regulatory,Agency inquiry,2023-10-14,2024-08-23,Closed,Dismissed,State Superior Court,,Casey Hassan,Harbor Group,Response to a state agency inquiry into marketing practices.
+M-2022-0054,C-1008,Regulatory,Agency inquiry,2022-05-21,2022-09-27,Closed,Dismissed,,,Jordan Park,Northwind LLC,Response to a state agency inquiry into marketing practices.
+M-2024-0055,C-1012,Corporate,Asset purchase,2024-08-23,,Open,,,,Noor Lindqvist,,Claim by a former employee alleging retaliation after a complaint.
+M-2025-0056,C-1016,Commercial litigation,Trade secret,2025-04-23,2026-10-20,Closed,Judgment against client,N.D. Example,2025-CV-8728,Casey Hassan,Granite LLC,Purchase of substantially all assets of a regional distributor.
+M-2024-0057,C-1025,Commercial litigation,Contract dispute,2024-07-21,2025-09-23,Closed,Judgment for client,,2024-CV-6190,Riley Hassan,Larkspur Holdings,Purchase of substantially all assets of a regional distributor.
+M-2024-0058,C-1017,Commercial litigation,Contract dispute,2024-05-13,2025-07-30,Closed,Judgment against client,Arbitration,2024-CV-3596,Riley Hassan,Tidewater LLC,Purchase of substantially all assets of a regional distributor.
+M-2022-0059,C-1029,Employment,Wrongful termination,2022-12-14,2024-06-23,Closed,Closed,State Superior Court,2022-CV-3397,Devi Reyes,Harbor LLC,Response to a state agency inquiry into marketing practices.
+M-2022-0060,C-1017,Real estate,Zoning appeal,2022-09-04,2023-05-11,Closed,Closed,State Superior Court,,Jordan Park,Juniper LLC,Appeal of a zoning board decision on a mixed-use development.

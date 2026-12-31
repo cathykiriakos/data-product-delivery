@@ -15,13 +15,15 @@
 # The loader in delivery/governance/classification.py enforces the floors:
 # GOVERNMENT_ID must be present, RESTRICTED and REMOVE, and no default may be
 # KEEP. A file that breaks one fails at start-up.
+#
+# The person identifiers (government identifier, date of birth, email, phone,
+# name, address) are the shared types in delivery/domains/core/sensitivity.yaml,
+# included first. `student_name` is this pack's own phrase for a name.
 
 types:
-  - code: GOVERNMENT_ID
-    label: Government identifier
-    sensitivity: RESTRICTED
-    strategy: REMOVE
-    phrases: [ssn, social_security, tax_id, tin, itin, passport, visa_number]
+  - include: core
+    add_phrases:
+      NAME: [student_name]
 
   - code: STUDENT_ID
     label: Student or campus identifier
@@ -40,36 +42,6 @@ types:
     sensitivity: RESTRICTED
     strategy: REDACT
     phrases: [diagnosis, medical, health, prescription, disability, accommodation]
-
-  - code: DATE_OF_BIRTH
-    label: Date of birth
-    sensitivity: CONFIDENTIAL
-    strategy: YEAR_ONLY
-    phrases: [dob, date_of_birth, birth_date, birthdate]
-
-  - code: EMAIL
-    label: Email address
-    sensitivity: CONFIDENTIAL
-    strategy: HASH
-    phrases: [email, e_mail]
-
-  - code: PHONE
-    label: Phone number
-    sensitivity: CONFIDENTIAL
-    strategy: LAST4
-    phrases: [phone, telephone, mobile, cell]
-
-  - code: NAME
-    label: Personal name
-    sensitivity: CONFIDENTIAL
-    strategy: HASH
-    phrases: [first_name, last_name, middle_name, full_name, preferred_name, student_name, fname, lname, surname]
-
-  - code: ADDRESS
-    label: Postal address
-    sensitivity: CONFIDENTIAL
-    strategy: REDACT
-    phrases: [address, addr, street, zip, zipcode, postal]
 
   - code: DEMOGRAPHIC
     label: Demographic attribute

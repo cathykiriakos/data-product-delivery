@@ -1,0 +1,55 @@
+# Column sensitivity types every pack shares: the ways a person is identified.
+#
+# This folder is not a pack. It has no pack.yaml and cannot be chosen with
+# DELIVERY_DOMAIN_PACK. A pack takes these types with one entry in its own
+# sensitivity.yaml, at the position where they should match:
+#
+#   types:
+#     - include: core
+#       add_phrases:
+#         NAME: [student_name]     # a pack's own names for a shared type
+#     - code: ...                   # the pack's own types follow
+#
+# A pack may add phrases to a shared type and nothing else. A type it needs to
+# treat differently is its own type under its own code. GOVERNMENT_ID is the
+# floor that holds everywhere: RESTRICTED, REMOVE, and present in every pack
+# (delivery/governance/classification.py checks it after the include).
+#
+# Order matters here as in a pack: "email_address" is an email, not an address.
+
+types:
+  - code: GOVERNMENT_ID
+    label: Government identifier
+    sensitivity: RESTRICTED
+    strategy: REMOVE
+    phrases: [ssn, social_security, tax_id, tin, itin, passport, visa_number]
+
+  - code: DATE_OF_BIRTH
+    label: Date of birth
+    sensitivity: CONFIDENTIAL
+    strategy: YEAR_ONLY
+    phrases: [dob, date_of_birth, birth_date, birthdate]
+
+  - code: EMAIL
+    label: Email address
+    sensitivity: CONFIDENTIAL
+    strategy: HASH
+    phrases: [email, e_mail]
+
+  - code: PHONE
+    label: Phone number
+    sensitivity: CONFIDENTIAL
+    strategy: LAST4
+    phrases: [phone, telephone, mobile, cell]
+
+  - code: NAME
+    label: Personal name
+    sensitivity: CONFIDENTIAL
+    strategy: HASH
+    phrases: [first_name, last_name, middle_name, full_name, preferred_name, fname, lname, surname]
+
+  - code: ADDRESS
+    label: Postal address
+    sensitivity: CONFIDENTIAL
+    strategy: REDACT
+    phrases: [address, addr, street, zip, zipcode, postal]

@@ -33,10 +33,10 @@ from delivery.governance.checks.paths import (
     validate_path,
 )
 from delivery.governance.classification import (
-    SENSITIVITY_TYPES,
     ColumnFlag,
     Sensitivity,
     flag_column,
+    sensitivity_types,
 )
 from delivery.pipeline.intake_rows import columns_of, table_name
 
@@ -372,7 +372,7 @@ class ColumnsConsistentWithFact(Primitive):
 
     def check_contract(self, model: type[BaseModel]) -> None:
         super().check_contract(model)
-        known = {entry.code for entry in SENSITIVITY_TYPES}
+        known = {entry.code for entry in sensitivity_types()}
         unknown = [code for code in self.codes if code not in known]
         if unknown:
             raise PathError(
@@ -390,6 +390,38 @@ class ColumnsConsistentWithFact(Primitive):
             return []
         shown = ", ".join(suggested[:5]) + (" and others" if len(suggested) > 5 else "")
         return [self.say(self.message, context, columns=shown, count=len(suggested))]
+
+
+class FactOneOf(Primitive):
+    """A recorded answer is one of ``in``. ``otherwise`` is said for any other
+    answer. A missing or unsure answer is left to ``fact_answered``; use ``when``
+    to make the acceptable answers depend on another fact."""
+
+    kind: Literal["fact_one_of"]
+    path: str
+    one_of: list[Any] = Field(alias="in", min_length=1)
+    otherwise: str
+
+    offers = ("value", "value_label")
+
+    @model_validator(mode="after")
+    def _plain(self) -> FactOneOf:
+        _plain_path(self.path, "path")
+        return self
+
+    def paths(self) -> list[str]:
+        return [*super().paths(), self.path]
+
+    def check_contract(self, model: type[BaseModel]) -> None:
+        super().check_contract(model)
+        When(path=self.path, one_of=self.one_of).check_contract(model)
+
+    def issues(self, intake: UseCaseIntake, today: date, context: dict[str, Any]) -> list[str]:
+        value = plain(resolve_one(intake, self.path))
+        if is_missing(value) or value == "unsure" or value in self.one_of:
+            return []
+        label = str(value).replace("_", " ")
+        return [self.say(self.otherwise, context, value=value, value_label=label)]
 
 
 class ListNonempty(Primitive):
@@ -428,6 +460,7 @@ KINDS: dict[str, type[Primitive]] = {
     "column_decisions_complete": ColumnDecisionsComplete,
     "columns_consistent_with_fact": ColumnsConsistentWithFact,
     "list_nonempty": ListNonempty,
+    "fact_one_of": FactOneOf,
 }
 
 
