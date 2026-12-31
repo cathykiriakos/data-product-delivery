@@ -5,12 +5,12 @@ from __future__ import annotations
 import pytest
 
 from delivery.governance import (
-    DISCLAIMER,
-    SENSITIVITY_TYPES,
     MaskStrategy,
     Sensitivity,
     classify_column,
+    disclaimer,
     sensitivity_type,
+    sensitivity_types,
 )
 
 
@@ -70,7 +70,7 @@ def test_email_address_is_an_email_not_an_address():
 
 
 def test_no_banking_types_remain():
-    codes = {entry.code for entry in SENSITIVITY_TYPES}
+    codes = {entry.code for entry in sensitivity_types()}
 
     assert codes.isdisjoint({"CREDIT_CARD", "BANK_ACCOUNT", "FINANCIAL"})
     assert classify_column("credit_card_number") is None
@@ -85,7 +85,7 @@ def test_education_records_are_restricted_and_redacted():
 
 
 def test_every_type_has_a_strategy_a_label_and_phrases():
-    for entry in SENSITIVITY_TYPES:
+    for entry in sensitivity_types():
         assert entry.label
         assert entry.phrases
         assert isinstance(entry.strategy, MaskStrategy)
@@ -97,6 +97,6 @@ def test_unknown_code_raises():
 
 
 def test_disclaimer_denies_being_a_clearance():
-    assert "suggestions" in DISCLAIMER
-    assert "not a determination" in DISCLAIMER
-    assert "has not been cleared" in DISCLAIMER
+    assert "suggestions" in disclaimer()
+    assert "not a determination" in disclaimer()
+    assert "has not been cleared" in disclaimer()

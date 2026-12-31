@@ -1,0 +1,77 @@
+# Column sensitivity types for the legal pack.
+#
+# A match is a suggestion made from a column name. It is not a finding that a
+# column holds privileged material or personal data, and no match is not a
+# clearance.
+#
+# Each phrase is a run of name tokens that must appear together, in order:
+# "matter_description" matches the tokens matter, description. Matching is on
+# whole tokens, never substrings.
+#
+# Order matters. The first type with a matching phrase wins, so the more
+# specific types come first. The person identifiers (government identifier,
+# date of birth, email, phone, name, address) are the shared types in
+# delivery/domains/core/sensitivity.yaml, included first, with this pack's own
+# names for a personal name added.
+#
+# `strategy` is the fail-closed default for a column nobody has decided on.
+# Privileged content is left out of every design until a named person decides
+# otherwise; a narrative is masked. The loader in
+# delivery/governance/classification.py enforces the floors: GOVERNMENT_ID
+# must be present, RESTRICTED and REMOVE, and no default may be KEEP.
+#
+# These types are a first draft for the general counsel's office and the
+# records manager to correct. They have not been reviewed by either.
+
+types:
+  - include: core
+    add_phrases:
+      NAME: [attorney_name, responsible_attorney, timekeeper_name, client_name, contact_name]
+
+  - code: PRIVILEGED_CONTENT
+    label: Privileged communication or work product
+    sensitivity: RESTRICTED
+    strategy: REMOVE
+    phrases: [privileged, attorney_client, work_product, legal_advice, attorney_notes, counsel_notes, strategy_notes]
+
+  - code: MATTER_NARRATIVE
+    label: Matter narrative or free text
+    sensitivity: RESTRICTED
+    strategy: REDACT
+    phrases: [narrative, matter_description, case_summary, allegations, facts_summary, memo, notes]
+
+  - code: CLIENT_ID
+    label: Client identifier
+    sensitivity: CONFIDENTIAL
+    strategy: HASH
+    phrases: [client_id, client_number, client_code]
+
+  - code: MATTER_ID
+    label: Matter or case identifier
+    sensitivity: CONFIDENTIAL
+    strategy: HASH
+    phrases: [matter_id, matter_number, case_number, case_id, docket_number, docket]
+
+  - code: PARTY
+    label: Party or counterparty
+    sensitivity: CONFIDENTIAL
+    strategy: HASH
+    phrases: [opposing_party, adverse_party, party_name, counterparty, plaintiff, defendant, respondent, petitioner]
+
+  - code: FINANCIAL_TERMS
+    label: Fee, rate or settlement term
+    sensitivity: CONFIDENTIAL
+    strategy: REDACT
+    phrases: [settlement, settlement_amount, damages, billing_rate, hourly_rate, fee_arrangement, invoice_amount, write_off, discount]
+
+  - code: CRIMINAL_HISTORY
+    label: Criminal history
+    sensitivity: RESTRICTED
+    strategy: REDACT
+    phrases: [conviction, criminal_history, arrest_record, offense, sentence]
+
+  - code: DEMOGRAPHIC
+    label: Demographic attribute
+    sensitivity: CONFIDENTIAL
+    strategy: REDACT
+    phrases: [race, ethnicity, gender, sex, nationality, citizenship, religion, marital_status]

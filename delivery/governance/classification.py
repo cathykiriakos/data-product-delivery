@@ -17,13 +17,24 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass
 from enum import StrEnum
-from typing import Any
+from functools import cache
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
-from delivery.domains import PackError, active_pack, active_pack_id, read_pack_yaml
+from delivery.domains import (
+    SHARED_FOLDER,
+    PackError,
+    active_pack,
+    active_pack_id,
+    read_pack_yaml,
+    read_shared_yaml,
+)
 
-DISCLAIMER = active_pack().disclaimer
+
+def disclaimer() -> str:
+    """The active pack's disclaimer, carried by every generated document."""
+    return active_pack().disclaimer
 
 
 class Sensitivity(StrEnum):
@@ -88,10 +99,76 @@ class _TypeSpec(BaseModel):
         return phrases
 
 
+class _Include(BaseModel):
+    """``- include: core`` in a pack's list: the shared types go here, in their order.
+
+    ``add_phrases`` adds a pack's own names for a shared type, such as
+    ``student_name`` for ``NAME``. A pack cannot change anything else about a
+    shared type; if it needs to, it defines its own type instead.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    include: Literal["core"]
+    add_phrases: dict[str, list[str]] = Field(default_factory=dict)
+
+
 class _SensitivityFile(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
+    types: list[_TypeSpec | _Include] = Field(min_length=1)
+
+
+class _SharedFile(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     types: list[_TypeSpec] = Field(min_length=1)
+
+
+def _shared_types(where: str) -> list[_TypeSpec]:
+    try:
+        return _SharedFile.model_validate(read_shared_yaml("sensitivity.yaml")).types
+    except ValidationError as error:
+        raise PackError(f"{SHARED_FOLDER}/sensitivity.yaml is not valid:\n{error}") from error
+
+
+def _expand(entries: list[_TypeSpec | _Include], where: str) -> list[_TypeSpec]:
+    """Splice the shared types in where a pack writes ``include: core``."""
+    expanded: list[_TypeSpec] = []
+    for entry in entries:
+        if isinstance(entry, _TypeSpec):
+            expanded.append(entry)
+            continue
+        shared = _shared_types(where)
+        codes = {spec.code for spec in shared}
+        unknown = sorted(set(entry.add_phrases) - codes)
+        if unknown:
+            raise PackError(
+                f"{where}: add_phrases names {', '.join(unknown)}, which the shared types "
+                f"do not define (they are: {', '.join(sorted(codes))})."
+            )
+        for spec in shared:
+            extra = entry.add_phrases.get(spec.code, [])
+            if extra:
+                try:  # the added phrases obey the same rule as any other
+                    spec = _TypeSpec.model_validate(
+                        {**spec.model_dump(), "phrases": [*spec.phrases, *extra]}
+                    )
+                except ValidationError as error:
+                    raise PackError(f"{where}: add_phrases for {spec.code}:\n{error}") from error
+            expanded.append(spec)
+    return expanded
+
+
+def expanded_types(pack_id: str | None = None) -> dict[str, Any]:
+    """A pack's ``sensitivity.yaml`` with every include spliced in, as plain data."""
+    pack_id = pack_id or active_pack_id()
+    where = f"{pack_id}/sensitivity.yaml"
+    try:
+        parsed = _SensitivityFile.model_validate(read_pack_yaml("sensitivity.yaml", pack_id))
+    except ValidationError as error:
+        raise PackError(f"{where} is not valid:\n{error}") from error
+    return {"types": [spec.model_dump() for spec in _expand(parsed.types, where)]}
 
 
 def _check_floors(specs: list[_TypeSpec], where: str) -> None:
@@ -127,25 +204,37 @@ def load_sensitivity_types(pack_id: str | None = None) -> tuple[SensitivityType,
 
 
 def parse_sensitivity_types(data: Any, where: str) -> tuple[SensitivityType, ...]:
-    """Validate the contents of a ``sensitivity.yaml`` and apply the floors."""
+    """Validate the contents of a ``sensitivity.yaml``, splice in any include, apply the floors."""
     try:
         parsed = _SensitivityFile.model_validate(data)
     except ValidationError as error:
         raise PackError(f"{where} is not valid:\n{error}") from error
-    _check_floors(parsed.types, where)
+    specs = _expand(parsed.types, where)
+    _check_floors(specs, where)
     return tuple(
         SensitivityType(
             spec.code, spec.label, spec.sensitivity, spec.strategy, _phrases(*spec.phrases)
         )
-        for spec in parsed.types
+        for spec in specs
     )
 
 
 # Order matters: the first type with a matching phrase wins, so the more
 # specific types come first ("email_address" is an email, not an address).
-SENSITIVITY_TYPES: tuple[SensitivityType, ...] = load_sensitivity_types()
+# The types are read once per pack, when first needed, so that one process
+# serves the pack chosen at start-up and a test can switch packs.
+@cache
+def _types_of(pack_id: str) -> tuple[SensitivityType, ...]:
+    return load_sensitivity_types(pack_id)
 
-_BY_CODE = {entry.code: entry for entry in SENSITIVITY_TYPES}
+
+def sensitivity_types(pack_id: str | None = None) -> tuple[SensitivityType, ...]:
+    """The sensitivity types of a pack, the active pack by default, in match order."""
+    return _types_of(pack_id or active_pack_id())
+
+
+def _by_code() -> dict[str, SensitivityType]:
+    return {entry.code: entry for entry in sensitivity_types()}
 
 
 def _tokens(column_name: str) -> list[str]:
@@ -163,7 +252,7 @@ def _contains(tokens: list[str], phrase: tuple[str, ...]) -> bool:
 def classify_column(column_name: str) -> SensitivityType | None:
     """The sensitivity type a column name suggests, or None."""
     tokens = _tokens(column_name)
-    for entry in SENSITIVITY_TYPES:
+    for entry in sensitivity_types():
         if any(_contains(tokens, phrase) for phrase in entry.phrases):
             return entry
     return None
@@ -176,7 +265,7 @@ def suggested_type(column: dict[str, Any]) -> SensitivityType | None:
     column matched a sensitive pattern its name did not give away. Values shaped
     like a government identifier win over the name, so the column is left out.
     """
-    by_values = _BY_CODE.get(str(column.get("profiled_type") or "").strip().upper())
+    by_values = _by_code().get(str(column.get("profiled_type") or "").strip().upper())
     if by_values is not None and by_values.code == GOVERNMENT_ID:
         return by_values
     by_name = classify_column(str(column.get("column_name") or ""))
@@ -187,7 +276,7 @@ def suggested_type(column: dict[str, Any]) -> SensitivityType | None:
 
 def sensitivity_type(code: str) -> SensitivityType:
     """Look a type up by its code. Raises KeyError for an unknown code."""
-    return _BY_CODE[code]
+    return _by_code()[code]
 
 
 # --- the risk profile in force -------------------------------------------------------

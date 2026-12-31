@@ -37,7 +37,7 @@ from delivery.contracts.governance import (
 from delivery.contracts.risk_profile import RiskProfile
 from delivery.domains import active_pack
 from delivery.domains.facts import Fact, Placement, Section, load_facts
-from delivery.governance import DISCLAIMER, NOT_SENSITIVE, MaskStrategy
+from delivery.governance import NOT_SENSITIVE, MaskStrategy, disclaimer
 from delivery.governance.profile import configured_appetite, explain_profile
 from delivery.governance.quarantine import overdue
 from delivery.governance.tree import Tree, load_tree, walk
@@ -842,7 +842,7 @@ def step_sensitivity(app: App) -> None:
 
 def column_decisions() -> None:
     st.subheader("Columns that look sensitive")
-    st.caption(DISCLAIMER)
+    st.caption(disclaimer())
     candidates = intake_service.sensitive_candidates(_draft())
     if not candidates:
         st.write("No column name matched a sensitive type.")
@@ -1313,7 +1313,7 @@ def screen_quarantine(app: App) -> None:
     st.caption(
         "Notices are recorded here for the people the escalation policy names at each "
         "step. This version sends no email, so use the download to pass the list on. "
-        + DISCLAIMER
+        + disclaimer()
     )
     if app.repository is None:
         st.info("No database is configured, so no quarantine records are kept.")

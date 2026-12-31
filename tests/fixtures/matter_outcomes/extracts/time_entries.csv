@@ -1,0 +1,301 @@
+entry_id,matter_id,timekeeper_id,timekeeper_name,work_date,hours,billing_rate,narrative,work_product_notes
+T-00001,M-2024-0026,TK-001,Jordan Reyes,2025-08-06,3.0,725,Prepared witness outline for deposition.,
+T-00002,M-2025-0006,TK-011,Casey Natarajan,2026-01-14,2.0,350,Prepared witness outline for deposition.,
+T-00003,M-2022-0012,TK-007,Morgan Moreau,2022-12-06,1.5,495,Call with client regarding settlement posture.,Strategy: press for early mediation; exposure likely exceeds reserve.
+T-00004,M-2023-0039,TK-001,Jordan Reyes,2023-11-27,4.0,575,Reviewed discovery responses and drafted follow-up requests.,
+T-00005,M-2023-0022,TK-002,Morgan Hassan,2023-05-22,4.0,425,Revised draft agreement and circulated to opposing counsel.,Weakness in client's record retention; advise on remediation before production.
+T-00006,M-2024-0030,TK-012,Taylor Chen,2025-03-05,0.5,725,Revised draft agreement and circulated to opposing counsel.,Strategy: press for early mediation; exposure likely exceeds reserve.
+T-00007,M-2025-0014,TK-003,Riley Okafor,2025-10-11,1.0,575,Research on limitation period for the counterclaim.,Strategy: press for early mediation; exposure likely exceeds reserve.
+T-00008,M-2022-0015,TK-008,Devi Avery,2022-12-17,2.5,425,Call with client regarding settlement posture.,
+T-00009,M-2024-0046,TK-002,Morgan Hassan,2025-01-05,2.0,425,Conference with co-counsel on motion strategy.,Strategy: press for early mediation; exposure likely exceeds reserve.
+T-00010,M-2022-0019,TK-002,Morgan Hassan,2022-11-11,1.0,350,Research on limitation period for the counterclaim.,Weakness in client's record retention; advise on remediation before production.
+T-00011,M-2023-0022,TK-003,Riley Okafor,2023-05-20,3.0,725,Prepared witness outline for deposition.,Strategy: press for early mediation; exposure likely exceeds reserve.
+T-00012,M-2022-0035,TK-004,Devi Moreau,2023-04-14,3.0,425,Revised draft agreement and circulated to opposing counsel.,
+T-00013,M-2023-0002,TK-009,Alex Natarajan,2023-11-14,2.5,725,Revised draft agreement and circulated to opposing counsel.,
+T-00014,M-2025-0050,TK-007,Morgan Moreau,2025-03-28,6.0,725,Reviewed discovery responses and drafted follow-up requests.,Strategy: press for early mediation; exposure likely exceeds reserve.
+T-00015,M-2022-0011,TK-010,Alex Avery,2023-07-13,4.0,650,Call with client regarding settlement posture.,Consider dispositive motion on the second count.
+T-00016,M-2022-0054,TK-005,Devi Natarajan,2022-07-26,6.0,425,Reviewed discovery responses and drafted follow-up requests.,Consider dispositive motion on the second count.
+T-00017,M-2022-0019,TK-012,Taylor Chen,2023-02-25,1.0,725,Reviewed discovery responses and drafted follow-up requests.,Strategy: press for early mediation; exposure likely exceeds reserve.
+T-00018,M-2025-0006,TK-012,Taylor Chen,2025-08-11,2.5,650,Call with client regarding settlement posture.,Strategy: press for early mediation; exposure likely exceeds reserve.
+T-00019,M-2023-0042,TK-009,Alex Natarajan,2023-09-22,3.0,425,Reviewed discovery responses and drafted follow-up requests.,Consider dispositive motion on the second count.
+T-00020,M-2022-0016,TK-006,Alex Hassan,2022-10-22,2.0,575,Prepared witness outline for deposition.,Strategy: press for early mediation; exposure likely exceeds reserve.
+T-00021,M-2024-0055,TK-012,Taylor Chen,2025-05-02,6.0,350,Conference with co-counsel on motion strategy.,Weakness in client's record retention; advise on remediation before production.
+T-00022,M-2022-0031,TK-010,Alex Avery,2023-12-06,1.0,350,Research on limitation period for the counterclaim.,Consider dispositive motion on the second count.
+T-00023,M-2024-0025,TK-005,Devi Natarajan,2024-10-12,2.5,425,Call with client regarding settlement posture.,Weakness in client's record retention; advise on remediation before production.
+T-00024,M-2024-0030,TK-012,Taylor Chen,2024-11-07,2.0,650,Research on limitation period for the counterclaim.,Consider dispositive motion on the second count.
+T-00025,M-2023-0042,TK-005,Devi Natarajan,2023-09-14,1.0,350,Prepared witness outline for deposition.,
+T-00026,M-2022-0023,TK-012,Taylor Chen,2023-01-20,0.5,650,Research on limitation period for the counterclaim.,Strategy: press for early mediation; exposure likely exceeds reserve.
+T-00027,M-2022-0023,TK-003,Riley Okafor,2023-04-05,4.0,650,Call with client regarding settlement posture.,Consider dispositive motion on the second count.
+T-00028,M-2023-0004,TK-010,Alex Avery,2024-04-14,0.5,650,Prepared witness outline for deposition.,Strategy: press for early mediation; exposure likely exceeds reserve.
+T-00029,M-2023-0053,TK-002,Morgan Hassan,2023-10-27,6.0,350,Prepared witness outline for deposition.,Consider dispositive motion on the second count.
+T-00030,M-2025-0050,TK-002,Morgan Hassan,2025-08-14,2.5,425,Call with client regarding settlement posture.,Consider dispositive motion on the second count.
+T-00031,M-2022-0023,TK-008,Devi Avery,2022-04-28,1.0,725,Reviewed discovery responses and drafted follow-up requests.,
+T-00032,M-2024-0055,TK-012,Taylor Chen,2024-10-05,6.0,575,Reviewed discovery responses and drafted follow-up requests.,
+T-00033,M-2023-0007,TK-007,Morgan Moreau,2023-11-06,2.5,425,Reviewed discovery responses and drafted follow-up requests.,Strategy: press for early mediation; exposure likely exceeds reserve.
+T-00034,M-2023-0004,TK-007,Morgan Moreau,2023-06-06,0.5,495,Call with client regarding settlement posture.,Strategy: press for early mediation; exposure likely exceeds reserve.
+T-00035,M-2022-0048,TK-002,Morgan Hassan,2023-10-01,2.0,425,Revised draft agreement and circulated to opposing counsel.,
+T-00036,M-2023-0044,TK-001,Jordan Reyes,2024-02-03,2.5,725,Call with client regarding settlement posture.,Weakness in client's record retention; advise on remediation before production.
+T-00037,M-2023-0042,TK-007,Morgan Moreau,2023-06-24,0.5,495,Conference with co-counsel on motion strategy.,
+T-00038,M-2023-0005,TK-009,Alex Natarajan,2023-12-02,0.5,425,Research on limitation period for the counterclaim.,
+T-00039,M-2024-0010,TK-011,Casey Natarajan,2025-04-12,2.0,725,Revised draft agreement and circulated to opposing counsel.,
+T-00040,M-2024-0058,TK-001,Jordan Reyes,2024-07-19,6.0,725,Revised draft agreement and circulated to opposing counsel.,Strategy: press for early mediation; exposure likely exceeds reserve.
+T-00041,M-2023-0007,TK-012,Taylor Chen,2024-03-03,2.5,495,Research on limitation period for the counterclaim.,
+T-00042,M-2024-0026,TK-002,Morgan Hassan,2025-04-19,3.0,350,Reviewed discovery responses and drafted follow-up requests.,
+T-00043,M-2024-0041,TK-004,Devi Moreau,2024-11-03,6.0,425,Research on limitation period for the counterclaim.,
+T-00044,M-2022-0045,TK-003,Riley Okafor,2023-01-20,6.0,425,Prepared witness outline for deposition.,Weakness in client's record retention; advise on remediation before production.
+T-00045,M-2023-0022,TK-009,Alex Natarajan,2023-06-25,0.5,650,Reviewed discovery responses and drafted follow-up requests.,Consider dispositive motion on the second count.
+T-00046,M-2023-0018,TK-012,Taylor Chen,2023-02-09,6.0,350,Revised draft agreement and circulated to opposing counsel.,
+T-00047,M-2022-0040,TK-006,Alex Hassan,2023-08-27,0.5,725,Revised draft agreement and circulated to opposing counsel.,Consider dispositive motion on the second count.
+T-00048,M-2023-0007,TK-009,Alex Natarajan,2024-08-06,2.0,650,Call with client regarding settlement posture.,
+T-00049,M-2024-0029,TK-009,Alex Natarajan,2024-04-22,1.0,350,Prepared witness outline for deposition.,Weakness in client's record retention; advise on remediation before production.
+T-00050,M-2022-0003,TK-005,Devi Natarajan,2022-07-20,3.0,575,Research on limitation period for the counterclaim.,Consider dispositive motion on the second count.
+T-00051,M-2024-0013,TK-010,Alex Avery,2025-02-24,0.5,350,Prepared witness outline for deposition.,Strategy: press for early mediation; exposure likely exceeds reserve.
+T-00052,M-2024-0055,TK-007,Morgan Moreau,2025-07-30,2.0,495,Call with client regarding settlement posture.,Consider dispositive motion on the second count.
+T-00053,M-2024-0030,TK-012,Taylor Chen,2024-10-26,3.0,725,Research on limitation period for the counterclaim.,
+T-00054,M-2024-0008,TK-012,Taylor Chen,2025-08-16,1.5,350,Reviewed discovery responses and drafted follow-up requests.,
+T-00055,M-2022-0049,TK-005,Devi Natarajan,2022-09-12,1.0,725,Reviewed discovery responses and drafted follow-up requests.,Weakness in client's record retention; advise on remediation before production.
+T-00056,M-2022-0060,TK-001,Jordan Reyes,2023-01-12,1.0,350,Revised draft agreement and circulated to opposing counsel.,Weakness in client's record retention; advise on remediation before production.
+T-00057,M-2025-0014,TK-001,Jordan Reyes,2025-05-11,1.5,650,Conference with co-counsel on motion strategy.,Strategy: press for early mediation; exposure likely exceeds reserve.
+T-00058,M-2023-0042,TK-007,Morgan Moreau,2023-04-20,2.5,725,Research on limitation period for the counterclaim.,
+T-00059,M-2022-0021,TK-006,Alex Hassan,2023-01-09,4.0,725,Revised draft agreement and circulated to opposing counsel.,
+T-00060,M-2022-0033,TK-011,Casey Natarajan,2022-03-22,2.0,725,Conference with co-counsel on motion strategy.,Strategy: press for early mediation; exposure likely exceeds reserve.
+T-00061,M-2022-0060,TK-009,Alex Natarajan,2023-01-19,4.0,650,Conference with co-counsel on motion strategy.,Weakness in client's record retention; advise on remediation before production.
+T-00062,M-2022-0040,TK-009,Alex Natarajan,2023-05-30,2.5,650,Call with client regarding settlement posture.,
+T-00063,M-2024-0030,TK-002,Morgan Hassan,2024-12-13,1.0,495,Prepared witness outline for deposition.,
+T-00064,M-2025-0050,TK-006,Alex Hassan,2025-10-30,0.5,575,Revised draft agreement and circulated to opposing counsel.,
+T-00065,M-2022-0035,TK-010,Alex Avery,2022-11-15,2.0,425,Conference with co-counsel on motion strategy.,Strategy: press for early mediation; exposure likely exceeds reserve.
+T-00066,M-2022-0019,TK-008,Devi Avery,2022-11-25,0.5,425,Research on limitation period for the counterclaim.,
+T-00067,M-2022-0016,TK-007,Morgan Moreau,2023-02-08,2.5,650,Revised draft agreement and circulated to opposing counsel.,Strategy: press for early mediation; exposure likely exceeds reserve.
+T-00068,M-2023-0007,TK-001,Jordan Reyes,2024-12-04,1.0,495,Call with client regarding settlement posture.,Weakness in client's record retention; advise on remediation before production.
+T-00069,M-2023-0017,TK-011,Casey Natarajan,2023-08-18,1.0,725,Call with client regarding settlement posture.,Strategy: press for early mediation; exposure likely exceeds reserve.
+T-00070,M-2023-0044,TK-011,Casey Natarajan,2024-07-01,4.0,350,Revised draft agreement and circulated to opposing counsel.,
+T-00071,M-2022-0012,TK-001,Jordan Reyes,2022-06-02,3.0,495,Revised draft agreement and circulated to opposing counsel.,Weakness in client's record retention; advise on remediation before production.
+T-00072,M-2025-0014,TK-006,Alex Hassan,2026-02-21,2.0,425,Conference with co-counsel on motion strategy.,Weakness in client's record retention; advise on remediation before production.
+T-00073,M-2022-0049,TK-004,Devi Moreau,2022-12-13,3.0,575,Call with client regarding settlement posture.,
+T-00074,M-2024-0026,TK-003,Riley Okafor,2024-07-15,2.5,425,Reviewed discovery responses and drafted follow-up requests.,Consider dispositive motion on the second count.
+T-00075,M-2023-0043,TK-011,Casey Natarajan,2023-11-14,3.0,495,Call with client regarding settlement posture.,Strategy: press for early mediation; exposure likely exceeds reserve.
+T-00076,M-2025-0020,TK-006,Alex Hassan,2026-05-13,1.5,425,Reviewed discovery responses and drafted follow-up requests.,
+T-00077,M-2022-0033,TK-002,Morgan Hassan,2022-05-06,4.0,575,Conference with co-counsel on motion strategy.,Consider dispositive motion on the second count.
+T-00078,M-2022-0001,TK-003,Riley Okafor,2023-03-08,0.5,425,Revised draft agreement and circulated to opposing counsel.,Strategy: press for early mediation; exposure likely exceeds reserve.
+T-00079,M-2023-0024,TK-006,Alex Hassan,2024-01-04,4.0,725,Reviewed discovery responses and drafted follow-up requests.,
+T-00080,M-2023-0047,TK-012,Taylor Chen,2023-04-27,1.5,495,Revised draft agreement and circulated to opposing counsel.,
+T-00081,M-2023-0017,TK-009,Alex Natarajan,2023-11-17,1.0,725,Prepared witness outline for deposition.,Consider dispositive motion on the second count.
+T-00082,M-2023-0043,TK-002,Morgan Hassan,2024-09-04,6.0,725,Research on limitation period for the counterclaim.,
+T-00083,M-2023-0039,TK-007,Morgan Moreau,2023-09-26,3.0,425,Conference with co-counsel on motion strategy.,Weakness in client's record retention; advise on remediation before production.
+T-00084,M-2023-0007,TK-004,Devi Moreau,2024-09-10,1.0,350,Call with client regarding settlement posture.,
+T-00085,M-2022-0049,TK-008,Devi Avery,2022-05-19,1.0,495,Conference with co-counsel on motion strategy.,Strategy: press for early mediation; exposure likely exceeds reserve.
+T-00086,M-2022-0023,TK-009,Alex Natarajan,2022-06-11,4.0,725,Revised draft agreement and circulated to opposing counsel.,Weakness in client's record retention; advise on remediation before production.
+T-00087,M-2024-0055,TK-011,Casey Natarajan,2024-09-22,1.0,725,Conference with co-counsel on motion strategy.,
+T-00088,M-2022-0051,TK-010,Alex Avery,2023-03-12,3.0,575,Prepared witness outline for deposition.,Strategy: press for early mediation; exposure likely exceeds reserve.
+T-00089,M-2024-0030,TK-007,Morgan Moreau,2025-03-19,1.0,575,Call with client regarding settlement posture.,Strategy: press for early mediation; exposure likely exceeds reserve.
+T-00090,M-2025-0038,TK-002,Morgan Hassan,2025-03-20,2.0,425,Reviewed discovery responses and drafted follow-up requests.,
+T-00091,M-2022-0060,TK-005,Devi Natarajan,2022-12-30,4.0,650,Conference with co-counsel on motion strategy.,Consider dispositive motion on the second count.
+T-00092,M-2024-0010,TK-008,Devi Avery,2025-02-01,2.5,725,Prepared witness outline for deposition.,Weakness in client's record retention; advise on remediation before production.
+T-00093,M-2024-0036,TK-005,Devi Natarajan,2024-09-25,0.5,350,Revised draft agreement and circulated to opposing counsel.,Weakness in client's record retention; advise on remediation before production.
+T-00094,M-2022-0059,TK-005,Devi Natarajan,2023-10-09,2.5,350,Reviewed discovery responses and drafted follow-up requests.,
+T-00095,M-2025-0038,TK-012,Taylor Chen,2026-03-15,1.5,350,Research on limitation period for the counterclaim.,
+T-00096,M-2022-0045,TK-005,Devi Natarajan,2023-10-20,4.0,725,Conference with co-counsel on motion strategy.,
+T-00097,M-2023-0024,TK-009,Alex Natarajan,2024-02-24,2.0,650,Reviewed discovery responses and drafted follow-up requests.,Consider dispositive motion on the second count.
+T-00098,M-2022-0016,TK-007,Morgan Moreau,2023-01-11,1.0,575,Revised draft agreement and circulated to opposing counsel.,Strategy: press for early mediation; exposure likely exceeds reserve.
+T-00099,M-2022-0015,TK-009,Alex Natarajan,2023-05-29,2.5,575,Conference with co-counsel on motion strategy.,Weakness in client's record retention; advise on remediation before production.
+T-00100,M-2023-0042,TK-003,Riley Okafor,2023-09-08,0.5,350,Conference with co-counsel on motion strategy.,Consider dispositive motion on the second count.
+T-00101,M-2025-0050,TK-011,Casey Natarajan,2025-11-07,1.0,575,Reviewed discovery responses and drafted follow-up requests.,
+T-00102,M-2023-0028,TK-002,Morgan Hassan,2024-04-19,2.5,425,Revised draft agreement and circulated to opposing counsel.,Weakness in client's record retention; advise on remediation before production.
+T-00103,M-2022-0023,TK-001,Jordan Reyes,2022-05-18,3.0,725,Research on limitation period for the counterclaim.,
+T-00104,M-2022-0031,TK-004,Devi Moreau,2023-07-23,1.5,725,Reviewed discovery responses and drafted follow-up requests.,
+T-00105,M-2022-0040,TK-007,Morgan Moreau,2023-04-07,1.0,495,Prepared witness outline for deposition.,Weakness in client's record retention; advise on remediation before production.
+T-00106,M-2022-0060,TK-006,Alex Hassan,2022-10-11,3.0,650,Reviewed discovery responses and drafted follow-up requests.,
+T-00107,M-2024-0041,TK-007,Morgan Moreau,2025-06-16,4.0,725,Conference with co-counsel on motion strategy.,Strategy: press for early mediation; exposure likely exceeds reserve.
+T-00108,M-2023-0024,TK-004,Devi Moreau,2023-12-23,4.0,575,Call with client regarding settlement posture.,
+T-00109,M-2022-0016,TK-012,Taylor Chen,2023-06-23,2.0,725,Research on limitation period for the counterclaim.,Consider dispositive motion on the second count.
+T-00110,M-2023-0018,TK-007,Morgan Moreau,2023-02-12,0.5,425,Research on limitation period for the counterclaim.,
+T-00111,M-2022-0059,TK-008,Devi Avery,2023-01-19,0.5,575,Prepared witness outline for deposition.,Strategy: press for early mediation; exposure likely exceeds reserve.
+T-00112,M-2022-0031,TK-010,Alex Avery,2023-03-02,4.0,350,Call with client regarding settlement posture.,
+T-00113,M-2022-0003,TK-008,Devi Avery,2022-09-22,2.0,650,Prepared witness outline for deposition.,Consider dispositive motion on the second count.
+T-00114,M-2022-0052,TK-001,Jordan Reyes,2023-01-10,1.5,725,Conference with co-counsel on motion strategy.,
+T-00115,M-2023-0044,TK-003,Riley Okafor,2024-04-30,1.5,575,Call with client regarding settlement posture.,
+T-00116,M-2025-0056,TK-009,Alex Natarajan,2025-11-14,1.0,495,Prepared witness outline for deposition.,
+T-00117,M-2024-0055,TK-012,Taylor Chen,2025-03-25,2.0,725,Conference with co-counsel on motion strategy.,
+T-00118,M-2025-0050,TK-008,Devi Avery,2025-02-07,6.0,425,Research on limitation period for the counterclaim.,
+T-00119,M-2022-0052,TK-011,Casey Natarajan,2022-06-26,2.0,425,Reviewed discovery responses and drafted follow-up requests.,Consider dispositive motion on the second count.
+T-00120,M-2024-0010,TK-010,Alex Avery,2025-08-15,3.0,495,Research on limitation period for the counterclaim.,Strategy: press for early mediation; exposure likely exceeds reserve.
+T-00121,M-2025-0014,TK-007,Morgan Moreau,2025-07-30,2.5,495,Call with client regarding settlement posture.,Weakness in client's record retention; advise on remediation before production.
+T-00122,M-2022-0040,TK-002,Morgan Hassan,2023-07-09,1.5,495,Reviewed discovery responses and drafted follow-up requests.,
+T-00123,M-2022-0012,TK-004,Devi Moreau,2022-12-28,6.0,495,Call with client regarding settlement posture.,
+T-00124,M-2023-0018,TK-001,Jordan Reyes,2023-06-22,4.0,725,Reviewed discovery responses and drafted follow-up requests.,Weakness in client's record retention; advise on remediation before production.
+T-00125,M-2023-0024,TK-010,Alex Avery,2023-04-29,1.0,650,Prepared witness outline for deposition.,
+T-00126,M-2022-0051,TK-010,Alex Avery,2023-09-05,1.0,650,Research on limitation period for the counterclaim.,
+T-00127,M-2023-0053,TK-010,Alex Avery,2024-08-06,6.0,350,Research on limitation period for the counterclaim.,Strategy: press for early mediation; exposure likely exceeds reserve.
+T-00128,M-2024-0030,TK-009,Alex Natarajan,2025-04-01,1.5,350,Revised draft agreement and circulated to opposing counsel.,Weakness in client's record retention; advise on remediation before production.
+T-00129,M-2025-0009,TK-001,Jordan Reyes,2026-04-08,2.5,495,Reviewed discovery responses and drafted follow-up requests.,Weakness in client's record retention; advise on remediation before production.
+T-00130,M-2022-0015,TK-003,Riley Okafor,2023-02-12,1.5,350,Call with client regarding settlement posture.,
+T-00131,M-2022-0032,TK-010,Alex Avery,2023-01-31,2.0,650,Prepared witness outline for deposition.,Weakness in client's record retention; advise on remediation before production.
+T-00132,M-2023-0053,TK-009,Alex Natarajan,2024-11-13,6.0,725,Call with client regarding settlement posture.,Strategy: press for early mediation; exposure likely exceeds reserve.
+T-00133,M-2023-0028,TK-003,Riley Okafor,2024-08-11,0.5,650,Prepared witness outline for deposition.,Weakness in client's record retention; advise on remediation before production.
+T-00134,M-2022-0001,TK-010,Alex Avery,2022-02-14,6.0,575,Reviewed discovery responses and drafted follow-up requests.,Weakness in client's record retention; advise on remediation before production.
+T-00135,M-2024-0046,TK-010,Alex Avery,2025-06-03,4.0,495,Reviewed discovery responses and drafted follow-up requests.,Strategy: press for early mediation; exposure likely exceeds reserve.
+T-00136,M-2023-0039,TK-001,Jordan Reyes,2023-09-01,1.5,725,Research on limitation period for the counterclaim.,Strategy: press for early mediation; exposure likely exceeds reserve.
+T-00137,M-2022-0035,TK-001,Jordan Reyes,2022-07-08,1.0,425,Call with client regarding settlement posture.,Consider dispositive motion on the second count.
+T-00138,M-2023-0044,TK-003,Riley Okafor,2024-02-23,0.5,425,Reviewed discovery responses and drafted follow-up requests.,Weakness in client's record retention; advise on remediation before production.
+T-00139,M-2022-0035,TK-004,Devi Moreau,2023-03-09,1.5,495,Revised draft agreement and circulated to opposing counsel.,Weakness in client's record retention; advise on remediation before production.
+T-00140,M-2022-0012,TK-008,Devi Avery,2022-01-24,1.0,575,Conference with co-counsel on motion strategy.,
+T-00141,M-2023-0043,TK-012,Taylor Chen,2024-08-29,6.0,350,Call with client regarding settlement posture.,Strategy: press for early mediation; exposure likely exceeds reserve.
+T-00142,M-2024-0029,TK-003,Riley Okafor,2024-12-10,4.0,575,Call with client regarding settlement posture.,Consider dispositive motion on the second count.
+T-00143,M-2023-0044,TK-009,Alex Natarajan,2024-01-01,1.0,650,Revised draft agreement and circulated to opposing counsel.,Strategy: press for early mediation; exposure likely exceeds reserve.
+T-00144,M-2022-0019,TK-010,Alex Avery,2023-01-19,2.5,425,Conference with co-counsel on motion strategy.,Strategy: press for early mediation; exposure likely exceeds reserve.
+T-00145,M-2022-0032,TK-004,Devi Moreau,2023-08-13,1.0,425,Call with client regarding settlement posture.,Consider dispositive motion on the second count.
+T-00146,M-2022-0054,TK-004,Devi Moreau,2022-05-21,2.0,495,Call with client regarding settlement posture.,
+T-00147,M-2025-0038,TK-008,Devi Avery,2026-02-23,0.5,725,Prepared witness outline for deposition.,Strategy: press for early mediation; exposure likely exceeds reserve.
+T-00148,M-2024-0026,TK-010,Alex Avery,2025-02-01,3.0,575,Research on limitation period for the counterclaim.,Consider dispositive motion on the second count.
+T-00149,M-2024-0026,TK-011,Casey Natarajan,2025-01-07,2.5,650,Conference with co-counsel on motion strategy.,Consider dispositive motion on the second count.
+T-00150,M-2023-0028,TK-012,Taylor Chen,2024-04-30,6.0,575,Conference with co-counsel on motion strategy.,Weakness in client's record retention; advise on remediation before production.
+T-00151,M-2024-0010,TK-002,Morgan Hassan,2025-01-15,1.0,425,Conference with co-counsel on motion strategy.,Consider dispositive motion on the second count.
+T-00152,M-2024-0058,TK-002,Morgan Hassan,2025-05-27,2.0,350,Conference with co-counsel on motion strategy.,Consider dispositive motion on the second count.
+T-00153,M-2024-0013,TK-008,Devi Avery,2025-02-07,1.5,495,Call with client regarding settlement posture.,
+T-00154,M-2025-0038,TK-012,Taylor Chen,2026-01-28,1.5,350,Reviewed discovery responses and drafted follow-up requests.,
+T-00155,M-2022-0049,TK-001,Jordan Reyes,2022-04-02,2.0,495,Conference with co-counsel on motion strategy.,Consider dispositive motion on the second count.
+T-00156,M-2025-0020,TK-009,Alex Natarajan,2026-02-24,1.0,350,Research on limitation period for the counterclaim.,
+T-00157,M-2022-0015,TK-002,Morgan Hassan,2023-05-19,0.5,575,Research on limitation period for the counterclaim.,Weakness in client's record retention; advise on remediation before production.
+T-00158,M-2022-0037,TK-005,Devi Natarajan,2022-06-15,2.0,425,Reviewed discovery responses and drafted follow-up requests.,Weakness in client's record retention; advise on remediation before production.
+T-00159,M-2024-0055,TK-007,Morgan Moreau,2024-12-08,6.0,425,Call with client regarding settlement posture.,
+T-00160,M-2024-0058,TK-001,Jordan Reyes,2024-10-11,1.0,725,Prepared witness outline for deposition.,Weakness in client's record retention; advise on remediation before production.
+T-00161,M-2022-0016,TK-010,Alex Avery,2023-03-11,0.5,575,Research on limitation period for the counterclaim.,Consider dispositive motion on the second count.
+T-00162,M-2022-0015,TK-008,Devi Avery,2023-04-23,2.5,350,Revised draft agreement and circulated to opposing counsel.,Consider dispositive motion on the second count.
+T-00163,M-2022-0048,TK-008,Devi Avery,2023-12-14,1.0,495,Conference with co-counsel on motion strategy.,Consider dispositive motion on the second count.
+T-00164,M-2024-0029,TK-001,Jordan Reyes,2024-01-23,2.0,725,Research on limitation period for the counterclaim.,Strategy: press for early mediation; exposure likely exceeds reserve.
+T-00165,M-2023-0018,TK-009,Alex Natarajan,2023-10-04,0.5,650,Research on limitation period for the counterclaim.,Strategy: press for early mediation; exposure likely exceeds reserve.
+T-00166,M-2024-0041,TK-007,Morgan Moreau,2024-09-06,2.5,650,Conference with co-counsel on motion strategy.,Weakness in client's record retention; advise on remediation before production.
+T-00167,M-2023-0005,TK-007,Morgan Moreau,2023-08-27,6.0,575,Call with client regarding settlement posture.,
+T-00168,M-2023-0004,TK-006,Alex Hassan,2023-06-21,3.0,350,Prepared witness outline for deposition.,
+T-00169,M-2022-0031,TK-010,Alex Avery,2023-04-04,3.0,650,Conference with co-counsel on motion strategy.,
+T-00170,M-2024-0013,TK-003,Riley Okafor,2025-02-22,2.0,495,Call with client regarding settlement posture.,
+T-00171,M-2022-0003,TK-005,Devi Natarajan,2022-10-07,2.0,575,Reviewed discovery responses and drafted follow-up requests.,Strategy: press for early mediation; exposure likely exceeds reserve.
+T-00172,M-2024-0055,TK-012,Taylor Chen,2025-05-02,0.5,725,Research on limitation period for the counterclaim.,Consider dispositive motion on the second count.
+T-00173,M-2025-0020,TK-003,Riley Okafor,2026-01-30,2.0,350,Revised draft agreement and circulated to opposing counsel.,Consider dispositive motion on the second count.
+T-00174,M-2024-0025,TK-001,Jordan Reyes,2024-05-16,0.5,575,Prepared witness outline for deposition.,Consider dispositive motion on the second count.
+T-00175,M-2025-0009,TK-008,Devi Avery,2026-03-25,2.0,495,Call with client regarding settlement posture.,Consider dispositive motion on the second count.
+T-00176,M-2022-0001,TK-006,Alex Hassan,2022-02-25,4.0,650,Research on limitation period for the counterclaim.,Weakness in client's record retention; advise on remediation before production.
+T-00177,M-2024-0034,TK-006,Alex Hassan,2025-06-14,6.0,725,Revised draft agreement and circulated to opposing counsel.,
+T-00178,M-2023-0044,TK-009,Alex Natarajan,2024-04-16,1.5,575,Reviewed discovery responses and drafted follow-up requests.,Consider dispositive motion on the second count.
+T-00179,M-2022-0032,TK-011,Casey Natarajan,2022-12-19,4.0,575,Call with client regarding settlement posture.,Consider dispositive motion on the second count.
+T-00180,M-2023-0002,TK-010,Alex Avery,2023-11-02,4.0,350,Conference with co-counsel on motion strategy.,Strategy: press for early mediation; exposure likely exceeds reserve.
+T-00181,M-2023-0039,TK-007,Morgan Moreau,2024-01-14,3.0,725,Revised draft agreement and circulated to opposing counsel.,
+T-00182,M-2022-0023,TK-001,Jordan Reyes,2022-07-07,2.5,575,Prepared witness outline for deposition.,Weakness in client's record retention; advise on remediation before production.
+T-00183,M-2022-0016,TK-007,Morgan Moreau,2023-08-07,2.0,650,Research on limitation period for the counterclaim.,Weakness in client's record retention; advise on remediation before production.
+T-00184,M-2024-0057,TK-003,Riley Okafor,2025-03-27,0.5,650,Reviewed discovery responses and drafted follow-up requests.,
+T-00185,M-2023-0044,TK-003,Riley Okafor,2024-05-04,4.0,425,Reviewed discovery responses and drafted follow-up requests.,
+T-00186,M-2023-0017,TK-003,Riley Okafor,2023-11-12,3.0,575,Research on limitation period for the counterclaim.,Consider dispositive motion on the second count.
+T-00187,M-2022-0054,TK-005,Devi Natarajan,2023-05-05,3.0,350,Research on limitation period for the counterclaim.,Consider dispositive motion on the second count.
+T-00188,M-2022-0032,TK-007,Morgan Moreau,2023-01-06,0.5,425,Revised draft agreement and circulated to opposing counsel.,
+T-00189,M-2022-0059,TK-007,Morgan Moreau,2023-04-16,4.0,495,Research on limitation period for the counterclaim.,
+T-00190,M-2024-0055,TK-007,Morgan Moreau,2024-10-14,4.0,650,Revised draft agreement and circulated to opposing counsel.,Strategy: press for early mediation; exposure likely exceeds reserve.
+T-00191,M-2022-0037,TK-009,Alex Natarajan,2022-05-26,2.5,725,Revised draft agreement and circulated to opposing counsel.,
+T-00192,M-2025-0014,TK-008,Devi Avery,2025-07-29,1.0,725,Prepared witness outline for deposition.,
+T-00193,M-2025-0020,TK-005,Devi Natarajan,2026-02-12,4.0,425,Call with client regarding settlement posture.,Strategy: press for early mediation; exposure likely exceeds reserve.
+T-00194,M-2022-0045,TK-011,Casey Natarajan,2023-05-11,3.0,650,Revised draft agreement and circulated to opposing counsel.,
+T-00195,M-2024-0029,TK-005,Devi Natarajan,2024-03-02,6.0,575,Conference with co-counsel on motion strategy.,
+T-00196,M-2023-0047,TK-004,Devi Moreau,2023-07-06,3.0,350,Revised draft agreement and circulated to opposing counsel.,Consider dispositive motion on the second count.
+T-00197,M-2022-0033,TK-008,Devi Avery,2022-06-12,6.0,650,Call with client regarding settlement posture.,
+T-00198,M-2022-0045,TK-007,Morgan Moreau,2023-06-08,6.0,425,Call with client regarding settlement posture.,Strategy: press for early mediation; exposure likely exceeds reserve.
+T-00199,M-2022-0033,TK-004,Devi Moreau,2023-04-09,2.5,350,Reviewed discovery responses and drafted follow-up requests.,
+T-00200,M-2022-0048,TK-007,Morgan Moreau,2023-10-15,1.0,650,Call with client regarding settlement posture.,
+T-00201,M-2022-0032,TK-004,Devi Moreau,2023-01-12,1.0,725,Reviewed discovery responses and drafted follow-up requests.,Weakness in client's record retention; advise on remediation before production.
+T-00202,M-2024-0030,TK-012,Taylor Chen,2024-11-18,6.0,725,Conference with co-counsel on motion strategy.,
+T-00203,M-2024-0029,TK-012,Taylor Chen,2024-05-31,2.5,495,Call with client regarding settlement posture.,
+T-00204,M-2023-0004,TK-010,Alex Avery,2024-04-11,2.0,575,Revised draft agreement and circulated to opposing counsel.,
+T-00205,M-2023-0043,TK-010,Alex Avery,2024-04-25,1.5,725,Prepared witness outline for deposition.,Strategy: press for early mediation; exposure likely exceeds reserve.
+T-00206,M-2022-0001,TK-010,Alex Avery,2023-01-13,2.0,350,Call with client regarding settlement posture.,
+T-00207,M-2023-0028,TK-006,Alex Hassan,2024-05-11,4.0,650,Revised draft agreement and circulated to opposing counsel.,
+T-00208,M-2024-0008,TK-011,Casey Natarajan,2024-11-26,0.5,425,Revised draft agreement and circulated to opposing counsel.,
+T-00209,M-2023-0047,TK-005,Devi Natarajan,2023-08-18,2.5,350,Revised draft agreement and circulated to opposing counsel.,Consider dispositive motion on the second count.
+T-00210,M-2024-0026,TK-001,Jordan Reyes,2025-05-11,4.0,425,Research on limitation period for the counterclaim.,Weakness in client's record retention; advise on remediation before production.
+T-00211,M-2025-0050,TK-009,Alex Natarajan,2025-02-27,0.5,425,Call with client regarding settlement posture.,Weakness in client's record retention; advise on remediation before production.
+T-00212,M-2024-0055,TK-012,Taylor Chen,2024-12-21,0.5,575,Call with client regarding settlement posture.,
+T-00213,M-2022-0052,TK-008,Devi Avery,2023-05-15,2.5,575,Research on limitation period for the counterclaim.,Strategy: press for early mediation; exposure likely exceeds reserve.
+T-00214,M-2024-0034,TK-001,Jordan Reyes,2025-06-28,2.5,575,Revised draft agreement and circulated to opposing counsel.,
+T-00215,M-2025-0038,TK-002,Morgan Hassan,2025-06-28,1.0,350,Research on limitation period for the counterclaim.,Consider dispositive motion on the second count.
+T-00216,M-2022-0003,TK-005,Devi Natarajan,2023-03-10,3.0,495,Prepared witness outline for deposition.,Strategy: press for early mediation; exposure likely exceeds reserve.
+T-00217,M-2023-0005,TK-010,Alex Avery,2023-05-12,6.0,650,Conference with co-counsel on motion strategy.,
+T-00218,M-2025-0009,TK-003,Riley Okafor,2026-05-03,1.5,725,Call with client regarding settlement posture.,Weakness in client's record retention; advise on remediation before production.
+T-00219,M-2022-0011,TK-002,Morgan Hassan,2023-01-14,1.0,650,Research on limitation period for the counterclaim.,
+T-00220,M-2025-0014,TK-008,Devi Avery,2026-01-12,1.0,495,Revised draft agreement and circulated to opposing counsel.,Consider dispositive motion on the second count.
+T-00221,M-2022-0011,TK-001,Jordan Reyes,2023-04-10,0.5,575,Conference with co-counsel on motion strategy.,Strategy: press for early mediation; exposure likely exceeds reserve.
+T-00222,M-2023-0018,TK-009,Alex Natarajan,2023-06-17,0.5,575,Conference with co-counsel on motion strategy.,Strategy: press for early mediation; exposure likely exceeds reserve.
+T-00223,M-2022-0049,TK-011,Casey Natarajan,2022-06-20,4.0,575,Research on limitation period for the counterclaim.,
+T-00224,M-2024-0058,TK-010,Alex Avery,2024-11-21,3.0,495,Revised draft agreement and circulated to opposing counsel.,Strategy: press for early mediation; exposure likely exceeds reserve.
+T-00225,M-2022-0037,TK-007,Morgan Moreau,2022-06-16,1.0,350,Revised draft agreement and circulated to opposing counsel.,Strategy: press for early mediation; exposure likely exceeds reserve.
+T-00226,M-2022-0045,TK-009,Alex Natarajan,2022-12-22,4.0,650,Revised draft agreement and circulated to opposing counsel.,Weakness in client's record retention; advise on remediation before production.
+T-00227,M-2022-0001,TK-006,Alex Hassan,2022-03-20,3.0,425,Reviewed discovery responses and drafted follow-up requests.,
+T-00228,M-2022-0060,TK-002,Morgan Hassan,2023-06-25,2.0,575,Revised draft agreement and circulated to opposing counsel.,Weakness in client's record retention; advise on remediation before production.
+T-00229,M-2023-0005,TK-010,Alex Avery,2024-01-03,1.5,725,Reviewed discovery responses and drafted follow-up requests.,Weakness in client's record retention; advise on remediation before production.
+T-00230,M-2024-0036,TK-001,Jordan Reyes,2024-07-13,0.5,350,Prepared witness outline for deposition.,
+T-00231,M-2022-0031,TK-005,Devi Natarajan,2023-04-08,2.0,650,Reviewed discovery responses and drafted follow-up requests.,Strategy: press for early mediation; exposure likely exceeds reserve.
+T-00232,M-2025-0050,TK-012,Taylor Chen,2025-05-18,2.0,425,Prepared witness outline for deposition.,Weakness in client's record retention; advise on remediation before production.
+T-00233,M-2023-0053,TK-011,Casey Natarajan,2024-04-11,6.0,725,Research on limitation period for the counterclaim.,Weakness in client's record retention; advise on remediation before production.
+T-00234,M-2024-0041,TK-007,Morgan Moreau,2024-09-18,2.5,350,Revised draft agreement and circulated to opposing counsel.,Strategy: press for early mediation; exposure likely exceeds reserve.
+T-00235,M-2022-0012,TK-007,Morgan Moreau,2022-08-27,4.0,575,Prepared witness outline for deposition.,Weakness in client's record retention; advise on remediation before production.
+T-00236,M-2025-0009,TK-010,Alex Avery,2025-10-04,1.5,350,Call with client regarding settlement posture.,Consider dispositive motion on the second count.
+T-00237,M-2023-0039,TK-002,Morgan Hassan,2024-02-28,2.0,725,Call with client regarding settlement posture.,Strategy: press for early mediation; exposure likely exceeds reserve.
+T-00238,M-2022-0037,TK-006,Alex Hassan,2022-05-27,1.0,650,Prepared witness outline for deposition.,Weakness in client's record retention; advise on remediation before production.
+T-00239,M-2022-0012,TK-008,Devi Avery,2022-05-03,6.0,650,Revised draft agreement and circulated to opposing counsel.,
+T-00240,M-2022-0016,TK-003,Riley Okafor,2022-09-13,1.5,425,Call with client regarding settlement posture.,Weakness in client's record retention; advise on remediation before production.
+T-00241,M-2022-0012,TK-003,Riley Okafor,2022-02-27,1.5,725,Conference with co-counsel on motion strategy.,Strategy: press for early mediation; exposure likely exceeds reserve.
+T-00242,M-2024-0055,TK-006,Alex Hassan,2025-07-04,2.5,725,Prepared witness outline for deposition.,
+T-00243,M-2024-0030,TK-012,Taylor Chen,2025-02-19,1.5,495,Call with client regarding settlement posture.,
+T-00244,M-2023-0039,TK-003,Riley Okafor,2023-07-02,1.0,650,Call with client regarding settlement posture.,Strategy: press for early mediation; exposure likely exceeds reserve.
+T-00245,M-2023-0002,TK-011,Casey Natarajan,2023-12-27,2.5,350,Prepared witness outline for deposition.,Weakness in client's record retention; advise on remediation before production.
+T-00246,M-2022-0032,TK-010,Alex Avery,2022-12-13,2.0,425,Revised draft agreement and circulated to opposing counsel.,Consider dispositive motion on the second count.
+T-00247,M-2022-0052,TK-009,Alex Natarajan,2023-03-25,0.5,495,Revised draft agreement and circulated to opposing counsel.,
+T-00248,M-2022-0031,TK-005,Devi Natarajan,2022-12-29,1.5,575,Reviewed discovery responses and drafted follow-up requests.,
+T-00249,M-2022-0021,TK-007,Morgan Moreau,2022-10-09,1.0,495,Prepared witness outline for deposition.,
+T-00250,M-2022-0052,TK-006,Alex Hassan,2022-08-21,1.0,650,Revised draft agreement and circulated to opposing counsel.,Strategy: press for early mediation; exposure likely exceeds reserve.
+T-00251,M-2024-0008,TK-002,Morgan Hassan,2025-06-27,2.0,575,Call with client regarding settlement posture.,Strategy: press for early mediation; exposure likely exceeds reserve.
+T-00252,M-2022-0052,TK-011,Casey Natarajan,2023-04-24,3.0,425,Reviewed discovery responses and drafted follow-up requests.,
+T-00253,M-2023-0004,TK-002,Morgan Hassan,2024-04-23,4.0,425,Research on limitation period for the counterclaim.,
+T-00254,M-2024-0055,TK-006,Alex Hassan,2025-03-29,1.0,725,Reviewed discovery responses and drafted follow-up requests.,
+T-00255,M-2025-0014,TK-008,Devi Avery,2025-11-24,2.0,725,Revised draft agreement and circulated to opposing counsel.,Strategy: press for early mediation; exposure likely exceeds reserve.
+T-00256,M-2023-0005,TK-003,Riley Okafor,2023-07-26,0.5,425,Prepared witness outline for deposition.,Consider dispositive motion on the second count.
+T-00257,M-2022-0060,TK-006,Alex Hassan,2023-06-24,2.0,650,Reviewed discovery responses and drafted follow-up requests.,Consider dispositive motion on the second count.
+T-00258,M-2024-0057,TK-004,Devi Moreau,2025-03-20,0.5,495,Research on limitation period for the counterclaim.,Weakness in client's record retention; advise on remediation before production.
+T-00259,M-2023-0039,TK-004,Devi Moreau,2023-06-03,4.0,725,Reviewed discovery responses and drafted follow-up requests.,
+T-00260,M-2024-0055,TK-010,Alex Avery,2025-08-02,2.0,495,Call with client regarding settlement posture.,Consider dispositive motion on the second count.
+T-00261,M-2022-0045,TK-010,Alex Avery,2022-12-08,4.0,495,Research on limitation period for the counterclaim.,Strategy: press for early mediation; exposure likely exceeds reserve.
+T-00262,M-2023-0053,TK-011,Casey Natarajan,2024-11-10,1.5,350,Prepared witness outline for deposition.,
+T-00263,M-2023-0042,TK-009,Alex Natarajan,2023-09-06,1.5,350,Reviewed discovery responses and drafted follow-up requests.,
+T-00264,M-2024-0046,TK-003,Riley Okafor,2024-08-27,2.0,350,Conference with co-counsel on motion strategy.,Weakness in client's record retention; advise on remediation before production.
+T-00265,M-2024-0046,TK-005,Devi Natarajan,2024-07-01,6.0,725,Prepared witness outline for deposition.,Strategy: press for early mediation; exposure likely exceeds reserve.
+T-00266,M-2024-0034,TK-001,Jordan Reyes,2025-10-16,6.0,725,Revised draft agreement and circulated to opposing counsel.,Strategy: press for early mediation; exposure likely exceeds reserve.
+T-00267,M-2022-0049,TK-010,Alex Avery,2022-11-17,3.0,495,Research on limitation period for the counterclaim.,
+T-00268,M-2024-0055,TK-009,Alex Natarajan,2025-01-23,6.0,425,Revised draft agreement and circulated to opposing counsel.,
+T-00269,M-2023-0044,TK-003,Riley Okafor,2023-12-17,4.0,350,Reviewed discovery responses and drafted follow-up requests.,Consider dispositive motion on the second count.
+T-00270,M-2024-0025,TK-010,Alex Avery,2025-04-12,4.0,350,Conference with co-counsel on motion strategy.,Consider dispositive motion on the second count.
+T-00271,M-2022-0003,TK-006,Alex Hassan,2022-12-24,3.0,495,Call with client regarding settlement posture.,Strategy: press for early mediation; exposure likely exceeds reserve.
+T-00272,M-2024-0029,TK-007,Morgan Moreau,2024-11-22,0.5,425,Research on limitation period for the counterclaim.,Consider dispositive motion on the second count.
+T-00273,M-2022-0051,TK-007,Morgan Moreau,2023-03-03,0.5,650,Call with client regarding settlement posture.,Strategy: press for early mediation; exposure likely exceeds reserve.
+T-00274,M-2022-0060,TK-012,Taylor Chen,2023-01-06,3.0,575,Research on limitation period for the counterclaim.,Consider dispositive motion on the second count.
+T-00275,M-2025-0009,TK-009,Alex Natarajan,2026-08-04,1.0,725,Reviewed discovery responses and drafted follow-up requests.,Consider dispositive motion on the second count.
+T-00276,M-2024-0025,TK-006,Alex Hassan,2024-06-18,0.5,650,Prepared witness outline for deposition.,
+T-00277,M-2023-0004,TK-009,Alex Natarajan,2023-12-23,0.5,495,Prepared witness outline for deposition.,Strategy: press for early mediation; exposure likely exceeds reserve.
+T-00278,M-2024-0036,TK-003,Riley Okafor,2024-10-14,1.5,650,Revised draft agreement and circulated to opposing counsel.,
+T-00279,M-2024-0029,TK-012,Taylor Chen,2024-09-18,2.5,350,Reviewed discovery responses and drafted follow-up requests.,Weakness in client's record retention; advise on remediation before production.
+T-00280,M-2022-0037,TK-010,Alex Avery,2023-02-14,2.0,650,Research on limitation period for the counterclaim.,Consider dispositive motion on the second count.
+T-00281,M-2022-0040,TK-006,Alex Hassan,2023-08-05,2.5,425,Conference with co-counsel on motion strategy.,
+T-00282,M-2024-0058,TK-007,Morgan Moreau,2024-11-17,3.0,495,Revised draft agreement and circulated to opposing counsel.,Strategy: press for early mediation; exposure likely exceeds reserve.
+T-00283,M-2025-0006,TK-011,Casey Natarajan,2025-11-24,4.0,425,Reviewed discovery responses and drafted follow-up requests.,
+T-00284,M-2022-0045,TK-001,Jordan Reyes,2023-05-14,2.5,650,Prepared witness outline for deposition.,Consider dispositive motion on the second count.
+T-00285,M-2024-0008,TK-002,Morgan Hassan,2024-08-21,0.5,350,Call with client regarding settlement posture.,Strategy: press for early mediation; exposure likely exceeds reserve.
+T-00286,M-2024-0034,TK-012,Taylor Chen,2025-08-28,2.5,495,Conference with co-counsel on motion strategy.,Strategy: press for early mediation; exposure likely exceeds reserve.
+T-00287,M-2023-0053,TK-002,Morgan Hassan,2023-12-24,2.0,575,Call with client regarding settlement posture.,Weakness in client's record retention; advise on remediation before production.
+T-00288,M-2023-0053,TK-001,Jordan Reyes,2024-02-05,1.5,725,Reviewed discovery responses and drafted follow-up requests.,
+T-00289,M-2025-0009,TK-004,Devi Moreau,2026-07-06,3.0,650,Revised draft agreement and circulated to opposing counsel.,Strategy: press for early mediation; exposure likely exceeds reserve.
+T-00290,M-2024-0058,TK-001,Jordan Reyes,2024-06-15,1.0,350,Research on limitation period for the counterclaim.,Consider dispositive motion on the second count.
+T-00291,M-2022-0016,TK-005,Devi Natarajan,2022-11-01,1.0,575,Research on limitation period for the counterclaim.,
+T-00292,M-2023-0022,TK-007,Morgan Moreau,2024-03-31,2.0,575,Revised draft agreement and circulated to opposing counsel.,
+T-00293,M-2023-0027,TK-002,Morgan Hassan,2023-10-15,6.0,425,Call with client regarding settlement posture.,Consider dispositive motion on the second count.
+T-00294,M-2024-0013,TK-002,Morgan Hassan,2025-10-11,4.0,575,Reviewed discovery responses and drafted follow-up requests.,
+T-00295,M-2025-0006,TK-002,Morgan Hassan,2025-05-02,1.0,350,Reviewed discovery responses and drafted follow-up requests.,
+T-00296,M-2023-0044,TK-003,Riley Okafor,2023-11-29,1.5,575,Revised draft agreement and circulated to opposing counsel.,
+T-00297,M-2023-0022,TK-002,Morgan Hassan,2023-06-21,1.0,425,Reviewed discovery responses and drafted follow-up requests.,
+T-00298,M-2022-0033,TK-005,Devi Natarajan,2022-06-22,4.0,725,Call with client regarding settlement posture.,Weakness in client's record retention; advise on remediation before production.
+T-00299,M-2025-0056,TK-001,Jordan Reyes,2025-05-26,2.5,350,Conference with co-counsel on motion strategy.,Strategy: press for early mediation; exposure likely exceeds reserve.
+T-00300,M-2023-0043,TK-011,Casey Natarajan,2023-09-15,6.0,350,Revised draft agreement and circulated to opposing counsel.,

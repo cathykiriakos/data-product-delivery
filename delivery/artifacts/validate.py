@@ -22,7 +22,7 @@ from delivery.artifacts.ddl import Statement
 from delivery.artifacts.dialect import Dialect, Target
 from delivery.artifacts.lineage import LineageGraph, parse_graph_json, parse_mermaid
 from delivery.contracts import RunRecord
-from delivery.governance import DISCLAIMER, MASKING, MaskStrategy
+from delivery.governance import MASKING, MaskStrategy, disclaimer
 
 # Tokens that are valid on Databricks and wrong in PostgreSQL. The parser
 # accepts some of them for PostgreSQL, so they are checked by name.
@@ -138,7 +138,7 @@ def check_lineage(graph: LineageGraph, graph_json: str, diagram: str) -> Check:
 
 
 def check_disclaimer(summary: str) -> Check:
-    passed = DISCLAIMER in summary
+    passed = disclaimer() in summary
     detail = "the sensitivity disclaimer is present" if passed else "the disclaimer is missing"
     return Check("sensitivity_disclaimer", "delivery_summary.md", passed, detail)
 

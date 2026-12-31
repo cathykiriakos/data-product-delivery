@@ -1,0 +1,164 @@
+# The domain facts of the legal pack: what the wizard asks a requester beyond
+# the core governance block, recorded on the intake as `governance.domain_facts`
+# and read by the checks in policy.yaml.
+#
+# Each fact has an id, a label, a kind and, for a choice, its options. The
+# wizard renders this file (ADR 0019). `intro` opens the domain step. Each
+# section is asked in the order written, on the step its `placement` names. A
+# fact with no section is a question of the project tree in trees/: its id is
+# the tree node and its options are the node's answers.
+#
+# The platform records these answers and points to who decides: the
+# responsible attorney, the general counsel's office, the records manager and,
+# where there is one, the court. No fact here is a privilege determination or
+# a reading of a protective order or an engagement letter.
+#
+# First draft, not reviewed by any attorney. See pack.yaml.
+
+version: 1
+
+intro: >-
+  The platform records your answers and points to who decides: the responsible
+  attorney, the general counsel's office and the records manager. It makes no
+  determination of privilege or confidentiality, reads no protective order or
+  engagement letter, and checks no answer with the person who gave it. 'Not
+  sure yet' is a fine answer for a prototype.
+
+sections:
+  - id: engagement
+    placement: project
+  - id: requester
+    placement: people
+  - id: privilege
+    title: Privilege and client confidentiality
+  - id: orders_and_holds
+    title: Court orders and holds
+
+facts:
+  # --- the project -----------------------------------------------------------------------------
+
+  - id: engagement_reference
+    section: engagement
+    label: Internal reference for this work
+    kind: text
+    help: The project, budget or request number the legal operations team uses.
+
+  - id: matter_scope
+    section: engagement
+    label: Whose matters are in scope
+    kind: choice
+    options:
+      - {value: single_matter, label: One matter}
+      - {value: practice_group, label: One practice group}
+      - {value: firm_wide, label: Every matter in the firm or department}
+
+  # --- who is asking ----------------------------------------------------------------------------
+
+  - id: requestor_role
+    section: requester
+    label: Your role
+    kind: choice
+    options:
+      - {value: partner, label: Partner or responsible attorney}
+      - {value: associate, label: Associate}
+      - {value: paralegal, label: Paralegal}
+      - {value: legal_operations, label: Legal operations}
+      - {value: knowledge_management, label: Knowledge management}
+      - {value: data_analyst, label: Data or finance analyst}
+
+  - id: supervising_attorney
+    section: requester
+    label: Supervising attorney
+    kind: text
+    help: Required unless you are the responsible attorney for every matter in scope.
+
+  # --- privilege and client confidentiality -----------------------------------------------------
+
+  - id: contains_privileged_material
+    section: privilege
+    label: Does this data include privileged communications or attorney work product?
+    kind: choice
+    default: unsure
+    options: &yes_no_unsure
+      - {value: "yes", label: "Yes"}
+      - {value: "no", label: "No"}
+      - {value: unsure, label: Not sure yet}
+    help: >-
+      Time entry narratives, matter notes and memos often do. Ask the
+      responsible attorney or the general counsel's office if you are not sure.
+
+  - id: privilege_reviewed_by
+    section: privilege
+    label: Who reviewed the privileged material for this use
+    kind: text
+
+  - id: client_consent
+    section: privilege
+    label: How client confidentiality is addressed for this use
+    kind: choice
+    default: unsure
+    options:
+      - {value: covered_by_engagement_terms, label: Covered by the engagement terms}
+      - {value: consent_obtained, label: Each affected client consented}
+      - {value: internal_use_only, label: "Internal use only, no client data leaves"}
+      - {value: unsure, label: Not sure yet}
+    help: >-
+      The general counsel's office decides what the engagement terms allow. If
+      it is still being worked out, answer not sure yet.
+
+  - id: client_consent_confirmed_by
+    section: privilege
+    label: Who confirmed that
+    kind: text
+
+  # --- court orders and holds --------------------------------------------------------------------
+
+  - id: protective_order
+    section: orders_and_holds
+    label: Is any data subject to a protective order, a sealing order or a confidentiality undertaking to a court?
+    kind: choice
+    default: unsure
+    options: *yes_no_unsure
+
+  - id: protective_order_reference
+    section: orders_and_holds
+    label: The order or undertaking, by matter and date
+    kind: text
+
+  - id: legal_hold
+    section: orders_and_holds
+    label: Is any source under a legal hold?
+    kind: choice
+    default: unsure
+    options: *yes_no_unsure
+    help: >-
+      A hold does not stop analysis. It stops deletion, so the records manager
+      needs to know before any copy is made.
+
+  - id: records_manager_informed
+    section: orders_and_holds
+    label: Who in records management was told about this use
+    kind: text
+
+  # --- the project tree (trees/matter_risk.yaml) ------------------------------------------------
+  # Each id is a node of the tree and the options are its answers. No section:
+  # the wizard asks them as it walks the tree. Answering them sets the risk
+  # profile of the run.
+
+  - id: identifiable
+    label: Can a client, a party or a person be identified in this data, directly or by combining columns?
+    kind: choice
+    options: &tree_answers
+      - {value: "Yes", label: "Yes"}
+      - {value: "No", label: "No"}
+      - {value: Unsure, label: Not sure yet}
+
+  - id: leaves_firm
+    label: Will the data, or results that could identify a client or a party, go outside the firm or department?
+    kind: choice
+    options: *tree_answers
+
+  - id: privileged_or_sealed
+    label: Does any data come from privileged communications, work product or a sealed matter?
+    kind: choice
+    options: *tree_answers

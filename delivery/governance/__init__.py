@@ -6,33 +6,33 @@ policy is in ``delivery.governance.evaluate``, which is imported by name so that
 """
 
 from delivery.governance.classification import (
-    DISCLAIMER,
     MASKING,
     NOT_SENSITIVE,
-    SENSITIVITY_TYPES,
     ColumnFlag,
     MaskStrategy,
     Sensitivity,
     SensitivityType,
     classify_column,
+    disclaimer,
     flag_column,
     is_removed,
     sensitivity_type,
+    sensitivity_types,
     suggested_type,
 )
 
 __all__ = [
-    "DISCLAIMER",
     "MASKING",
     "NOT_SENSITIVE",
-    "SENSITIVITY_TYPES",
     "ColumnFlag",
     "MaskStrategy",
     "Sensitivity",
     "SensitivityType",
     "classify_column",
+    "disclaimer",
     "flag_column",
     "is_removed",
     "sensitivity_type",
+    "sensitivity_types",
     "suggested_type",
 ]

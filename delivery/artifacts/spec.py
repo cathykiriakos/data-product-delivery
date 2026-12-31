@@ -13,7 +13,7 @@ from jinja2 import Environment, PackageLoader, StrictUndefined
 from delivery.artifacts.assertions import Assertion
 from delivery.artifacts.dialect import Target
 from delivery.artifacts.lineage import LineageGraph, to_mermaid
-from delivery.governance import DISCLAIMER
+from delivery.governance import disclaimer
 
 _ENVIRONMENT = Environment(
     loader=PackageLoader("delivery.artifacts", "templates"),
@@ -42,7 +42,7 @@ def render_delivery_summary(
         quality=outputs["quality_engineering"],
         bsa=outputs["bsa"],
         review=outputs["review_summary"],
-        disclaimer=DISCLAIMER,
+        disclaimer=disclaimer(),
         lineage_diagram=to_mermaid(graph),
         lineage_nodes=len(graph.nodes),
         lineage_edges=len(graph.edges),

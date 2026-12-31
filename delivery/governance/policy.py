@@ -18,21 +18,29 @@ from typing import Any
 
 import yaml
 
-from delivery.domains import read_pack_yaml
+from delivery.domains import active_pack_id, read_pack_yaml
 from delivery.governance.checks import Check, compile_checks
 
 # Names a policy file to use in place of the one shipped in this package.
 POLICY_FILE_VARIABLE = "DELIVERY_POLICY_FILE"
 
 
+def load_policy(pack_id: str | None = None) -> dict[str, Any]:
+    """The policy of a pack, the active pack by default, read once per pack.
+
+    For the active pack, the file in ``DELIVERY_POLICY_FILE`` replaces the pack's
+    ``policy.yaml`` when it is set.
+    """
+    return _policy_of(pack_id or active_pack_id())
+
+
 @cache
-def load_policy() -> dict[str, Any]:
-    """The policy: the file in ``DELIVERY_POLICY_FILE``, or the active pack's ``policy.yaml``."""
+def _policy_of(pack_id: str) -> dict[str, Any]:
     override = os.environ.get(POLICY_FILE_VARIABLE, "").strip()
-    if override:
+    if override and pack_id == active_pack_id():
         policy = yaml.safe_load(Path(override).read_text(encoding="utf-8"))
     else:
-        policy = read_pack_yaml("policy.yaml")
+        policy = read_pack_yaml("policy.yaml", pack_id)
     compile_checks(policy)
     return policy
 

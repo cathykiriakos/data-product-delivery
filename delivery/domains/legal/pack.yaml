@@ -1,0 +1,41 @@
+# The legal pack: a law firm or a legal department building data products from
+# matter, time and client data. Synthetic, and a first draft (ADR 0020).
+#
+# A pack is chosen by whoever installs the platform, with DELIVERY_DOMAIN_PACK.
+# The platform never infers a domain from column names or from what a project
+# says about itself.
+#
+# Files in this folder:
+#   pack.yaml          this file: identity and the disclaimer
+#   sensitivity.yaml   column sensitivity types, read by delivery/governance/classification.py
+#   policy.yaml        promotion checks, the Sandbox expiry and the quarantine contract,
+#                      read by delivery/governance/policy.py
+#   appetites.yaml     the three organization appetites, read by delivery/governance/profile.py
+#   facts.yaml         the domain's questions and how the wizard asks them, recorded on the
+#                      intake as governance.domain_facts, read by delivery/domains/facts.py
+#   trees/             decision trees a project answers, read by delivery/governance/tree.py
+#
+# Review status: the wording in this pack was drafted with model personas of a
+# general counsel's office and a records manager, not with any attorney. Have
+# the responsible attorney and the general counsel's office read every file
+# before real use. Nothing in this pack is legal advice, a privilege
+# determination or a reading of any protective order or engagement letter.
+
+id: legal
+label: Legal
+version: 1
+
+# The decision tree a project answers, under trees/. Its outcomes adjust the
+# profile on top of the organization appetite in appetites.yaml.
+project_tree: matter_risk
+
+# Every generated document carries this text, and a check fails the run if it
+# is missing. It must say that flags are suggestions, that they are not a
+# determination, and that an unflagged column has not been cleared.
+disclaimer: >-
+  Sensitivity flags are suggestions based on column names. They are not a
+  determination of privilege, of confidentiality or of any duty under a
+  protective order or an engagement letter, and a column without a flag has
+  not been cleared. Masking a column lowers risk and does not make the data
+  de-identified or protect privilege. Confirm the classification of each
+  source with the responsible attorney and the general counsel's office.

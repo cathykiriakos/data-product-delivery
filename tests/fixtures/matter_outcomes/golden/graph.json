@@ -1,0 +1,268 @@
+{
+  "use_case_id": "UC-LEG-2026-001",
+  "nodes": [
+    {
+      "node_id": "file.matters.csv",
+      "node_type": "SOURCE_FILE",
+      "node_name": "matters.csv",
+      "attributes": {
+        "layer": "file"
+      },
+      "agent_source": "senior_data_engineering"
+    },
+    {
+      "node_id": "source.matters",
+      "node_type": "SOURCE_TABLE",
+      "node_name": "matters",
+      "attributes": {
+        "layer": "source"
+      },
+      "agent_source": "senior_data_engineering"
+    },
+    {
+      "node_id": "file.time_entries.csv",
+      "node_type": "SOURCE_FILE",
+      "node_name": "time_entries.csv",
+      "attributes": {
+        "layer": "file"
+      },
+      "agent_source": "senior_data_engineering"
+    },
+    {
+      "node_id": "source.time_entries",
+      "node_type": "SOURCE_TABLE",
+      "node_name": "time_entries",
+      "attributes": {
+        "layer": "source"
+      },
+      "agent_source": "senior_data_engineering"
+    },
+    {
+      "node_id": "file.client_intake.csv",
+      "node_type": "SOURCE_FILE",
+      "node_name": "client_intake.csv",
+      "attributes": {
+        "layer": "file"
+      },
+      "agent_source": "senior_data_engineering"
+    },
+    {
+      "node_id": "source.client_intake",
+      "node_type": "SOURCE_TABLE",
+      "node_name": "client_intake",
+      "attributes": {
+        "layer": "source"
+      },
+      "agent_source": "senior_data_engineering"
+    },
+    {
+      "node_id": "bronze.matters_raw",
+      "node_type": "TARGET_TABLE",
+      "node_name": "matters_raw",
+      "attributes": {
+        "layer": "bronze"
+      },
+      "agent_source": "senior_data_engineering"
+    },
+    {
+      "node_id": "silver.matters_cleaned",
+      "node_type": "TARGET_TABLE",
+      "node_name": "matters_cleaned",
+      "attributes": {
+        "layer": "silver"
+      },
+      "agent_source": "senior_data_engineering"
+    },
+    {
+      "node_id": "gold.dim_time_entries",
+      "node_type": "TARGET_TABLE",
+      "node_name": "dim_time_entries",
+      "attributes": {
+        "layer": "gold"
+      },
+      "agent_source": "senior_data_engineering"
+    },
+    {
+      "node_id": "gold.fact_use_case_summary",
+      "node_type": "TARGET_TABLE",
+      "node_name": "fact_use_case_summary",
+      "attributes": {
+        "layer": "gold"
+      },
+      "agent_source": "senior_data_engineering"
+    },
+    {
+      "node_id": "bronze.time_entries_raw",
+      "node_type": "TARGET_TABLE",
+      "node_name": "time_entries_raw",
+      "attributes": {
+        "layer": "bronze"
+      },
+      "agent_source": "senior_data_engineering"
+    },
+    {
+      "node_id": "silver.time_entries_cleaned",
+      "node_type": "TARGET_TABLE",
+      "node_name": "time_entries_cleaned",
+      "attributes": {
+        "layer": "silver"
+      },
+      "agent_source": "senior_data_engineering"
+    },
+    {
+      "node_id": "bronze.client_intake_raw",
+      "node_type": "TARGET_TABLE",
+      "node_name": "client_intake_raw",
+      "attributes": {
+        "layer": "bronze"
+      },
+      "agent_source": "senior_data_engineering"
+    },
+    {
+      "node_id": "silver.client_intake_cleaned",
+      "node_type": "TARGET_TABLE",
+      "node_name": "client_intake_cleaned",
+      "attributes": {
+        "layer": "silver"
+      },
+      "agent_source": "senior_data_engineering"
+    }
+  ],
+  "edges": [
+    {
+      "edge_id": "E-0001",
+      "source_node_id": "file.matters.csv",
+      "target_node_id": "source.matters",
+      "edge_type": "FEEDS_INTO",
+      "weight": 1.0,
+      "attributes": {},
+      "discovered_by": "senior_data_engineering"
+    },
+    {
+      "edge_id": "E-0002",
+      "source_node_id": "file.time_entries.csv",
+      "target_node_id": "source.time_entries",
+      "edge_type": "FEEDS_INTO",
+      "weight": 1.0,
+      "attributes": {},
+      "discovered_by": "senior_data_engineering"
+    },
+    {
+      "edge_id": "E-0003",
+      "source_node_id": "file.client_intake.csv",
+      "target_node_id": "source.client_intake",
+      "edge_type": "FEEDS_INTO",
+      "weight": 1.0,
+      "attributes": {},
+      "discovered_by": "senior_data_engineering"
+    },
+    {
+      "edge_id": "E-0004",
+      "source_node_id": "source.matters",
+      "target_node_id": "bronze.matters_raw",
+      "edge_type": "FEEDS_INTO",
+      "weight": 1.0,
+      "attributes": {},
+      "discovered_by": "senior_data_engineering"
+    },
+    {
+      "edge_id": "E-0005",
+      "source_node_id": "bronze.matters_raw",
+      "target_node_id": "silver.matters_cleaned",
+      "edge_type": "FEEDS_INTO",
+      "weight": 1.0,
+      "attributes": {},
+      "discovered_by": "senior_data_engineering"
+    },
+    {
+      "edge_id": "E-0006",
+      "source_node_id": "silver.matters_cleaned",
+      "target_node_id": "gold.dim_time_entries",
+      "edge_type": "FEEDS_INTO",
+      "weight": 1.0,
+      "attributes": {},
+      "discovered_by": "senior_data_engineering"
+    },
+    {
+      "edge_id": "E-0007",
+      "source_node_id": "silver.matters_cleaned",
+      "target_node_id": "gold.fact_use_case_summary",
+      "edge_type": "FEEDS_INTO",
+      "weight": 1.0,
+      "attributes": {},
+      "discovered_by": "senior_data_engineering"
+    },
+    {
+      "edge_id": "E-0008",
+      "source_node_id": "source.time_entries",
+      "target_node_id": "bronze.time_entries_raw",
+      "edge_type": "FEEDS_INTO",
+      "weight": 1.0,
+      "attributes": {},
+      "discovered_by": "senior_data_engineering"
+    },
+    {
+      "edge_id": "E-0009",
+      "source_node_id": "bronze.time_entries_raw",
+      "target_node_id": "silver.time_entries_cleaned",
+      "edge_type": "FEEDS_INTO",
+      "weight": 1.0,
+      "attributes": {},
+      "discovered_by": "senior_data_engineering"
+    },
+    {
+      "edge_id": "E-0010",
+      "source_node_id": "silver.time_entries_cleaned",
+      "target_node_id": "gold.dim_time_entries",
+      "edge_type": "FEEDS_INTO",
+      "weight": 1.0,
+      "attributes": {},
+      "discovered_by": "senior_data_engineering"
+    },
+    {
+      "edge_id": "E-0011",
+      "source_node_id": "silver.time_entries_cleaned",
+      "target_node_id": "gold.fact_use_case_summary",
+      "edge_type": "FEEDS_INTO",
+      "weight": 1.0,
+      "attributes": {},
+      "discovered_by": "senior_data_engineering"
+    },
+    {
+      "edge_id": "E-0012",
+      "source_node_id": "source.client_intake",
+      "target_node_id": "bronze.client_intake_raw",
+      "edge_type": "FEEDS_INTO",
+      "weight": 1.0,
+      "attributes": {},
+      "discovered_by": "senior_data_engineering"
+    },
+    {
+      "edge_id": "E-0013",
+      "source_node_id": "bronze.client_intake_raw",
+      "target_node_id": "silver.client_intake_cleaned",
+      "edge_type": "FEEDS_INTO",
+      "weight": 1.0,
+      "attributes": {},
+      "discovered_by": "senior_data_engineering"
+    },
+    {
+      "edge_id": "E-0014",
+      "source_node_id": "silver.client_intake_cleaned",
+      "target_node_id": "gold.dim_time_entries",
+      "edge_type": "FEEDS_INTO",
+      "weight": 1.0,
+      "attributes": {},
+      "discovered_by": "senior_data_engineering"
+    },
+    {
+      "edge_id": "E-0015",
+      "source_node_id": "silver.client_intake_cleaned",
+      "target_node_id": "gold.fact_use_case_summary",
+      "edge_type": "FEEDS_INTO",
+      "weight": 1.0,
+      "attributes": {},
+      "discovered_by": "senior_data_engineering"
+    }
+  ]
+}
