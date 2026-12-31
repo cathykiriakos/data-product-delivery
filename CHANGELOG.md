@@ -4,6 +4,14 @@ Nothing has been released. Everything below is on stacked branches waiting to be
 
 ## Unreleased
 
+### Review fixes from PR #17
+
+- A column whose values look like Social Security numbers is suggested as a government identifier even when its name says student identifier, so it is left out and quarantined.
+- A repaired header never takes a name another header has (`id,id,id_2` becomes `id,id_3,id_2`), and a new version of a workbook takes out the sheets it no longer has.
+- A decision recorded on the Quarantine page is copied into the draft open in the wizard, so saving that draft does not undo it. Saving an edit of a submitted use case keeps its submission date and brings its quarantine records up to date.
+- The CLI runs a stored use case through `run_stored`, so quarantine records are opened and decisions claimed. A run claims only the decisions its intake snapshot held. Generated SQL names the catalog the use case was read from.
+- The MCP aging view filters by use case instead of failing. Engineering output 4.0.0: `file_origins` is required. The notebooks reach storage only through the repository (`create_volume`, `volume_path`), and the run notebook escapes the summary before showing it as HTML.
+
 ### D5: the wizard renders the pack (ADR 0019)
 
 - `facts.yaml` says how its facts are asked: an `intro` for the domain step and `sections`, each placed on the project, people or domain step. The wizard renders them in order, with a widget per fact kind, and keeps no domain wording of its own.
