@@ -76,7 +76,8 @@ def column_rows(profile: FileProfile) -> list[Row]:
             if column.name == key:
                 row["is_primary_key"] = "true"
             # Recorded only when the cleaned name alone would not give it.
-            if column.suggestion and classify_column(column.name) is None:
+            by_name = classify_column(column.name)
+            if column.suggestion and (by_name is None or by_name.code != column.suggestion):
                 row["profiled_type"] = column.suggestion
             rows.append(row)
     return rows

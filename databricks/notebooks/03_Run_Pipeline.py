@@ -46,6 +46,7 @@ if ROOT not in sys.path:
 
 # COMMAND ----------
 
+import html
 from datetime import date
 from pathlib import Path
 
@@ -56,9 +57,8 @@ from delivery.services.runs import run_stored
 
 CATALOG = dbutils.widgets.get("catalog").strip()
 USE_CASE_ID = dbutils.widgets.get("use_case_id").strip()
-OUTPUT_DIR = dbutils.widgets.get("output_dir").strip() or f"/Volumes/{CATALOG}/delivery/artifacts"
-
 repository = UnityCatalogRepository(spark_connection(spark), CATALOG)
+OUTPUT_DIR = dbutils.widgets.get("output_dir").strip() or repository.volume_path()
 
 # The artifact layer qualifies generated table names with this catalog.
 config = {"database": {"catalog": CATALOG}}
@@ -99,4 +99,6 @@ for gap in report.gaps:
 
 summary = Path(OUTPUT_DIR, USE_CASE_ID, "delivery_summary.md")
 if summary.exists():
-    displayHTML("<pre style='white-space: pre-wrap'>" + summary.read_text(encoding="utf-8") + "</pre>")
+    # The summary holds project text as typed, so it is escaped before it becomes HTML.
+    text = html.escape(summary.read_text(encoding="utf-8"))
+    displayHTML("<pre style='white-space: pre-wrap'>" + text + "</pre>")

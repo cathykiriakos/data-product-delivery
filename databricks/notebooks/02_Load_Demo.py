@@ -61,4 +61,8 @@ for item in submission.quarantine:
 
 # COMMAND ----------
 
-display(spark.sql(f"SELECT use_case_id, use_case_name, tier, owner_name, submitted_on FROM `{CATALOG}`.`delivery`.`use_case`"))
+for summary in repository.list_use_cases():
+    print(
+        f"{summary.use_case_id}  {summary.use_case_name}  {summary.tier}  "
+        f"{summary.owner_name or '-'}  {summary.submitted_on or '-'}"
+    )

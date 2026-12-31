@@ -1167,25 +1167,42 @@ def acknowledge_item(app: App, item: QuarantineItem) -> None:
 
 
 def resolve_item(app: App, item: QuarantineItem) -> None:
+    decision = _picked(f"q_decision_{item.item_id}", DECISIONS)
+    decided_by, reason = _value(f"q_by_{item.item_id}"), _value(f"q_reason_{item.item_id}")
     try:
         resolved = intake_service.resolve_quarantined(
             app.repository,
             item.use_case_id,
             item.item_id,
-            _picked(f"q_decision_{item.item_id}", DECISIONS),
-            _value(f"q_by_{item.item_id}"),
-            _value(f"q_reason_{item.item_id}"),
+            decision,
+            decided_by,
+            reason,
             app.today,
             app.appetite,
         )
     except (ValueError, LookupError) as error:
         _flash("error", str(error))
         return
+    _carry_into_draft(item, decision, decided_by, reason)
     _flash(
         "success",
         f"{resolved.label} is out of quarantine: {resolved.resolution_note} "
         "Generate the design again to apply it.",
     )
+
+
+def _carry_into_draft(item: QuarantineItem, decision: str, decided_by: str, reason: str) -> None:
+    """Put the decision into the open draft too, so saving it does not undo the decision."""
+    draft = st.session_state.get("draft")
+    if not draft:
+        return
+    row = intake_service.apply_resolution(draft, item, decision, decided_by, reason)
+    if row is None:
+        return
+    for position, candidate in enumerate(intake_service.sensitive_candidates(draft)):
+        if candidate.row is row:  # the column's widgets show the new decision when drawn again
+            for key in ("decision", "decision_by", "decision_reason"):
+                st.session_state.pop(f"{WIDGET}{key}_{position}", None)
 
 
 def nudge_item(app: App, item: QuarantineItem) -> None:
@@ -1362,7 +1379,7 @@ def screen_admin(app: App) -> None:
 
 def save_draft(app: App) -> None:
     try:
-        intake_service.save_draft(app.repository, _draft())
+        intake_service.save_draft(app.repository, _draft(), app.today, app.appetite)
     except intake_service.IntakeRejected as rejected:
         _flash("error", "The draft was not saved. " + " ".join(rejected.problems))
     except intake_service.NoStorage as error:

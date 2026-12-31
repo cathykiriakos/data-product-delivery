@@ -1624,6 +1624,7 @@
         "layer_transforms",
         "pipelines",
         "lineage_chains",
+        "file_origins",
         "semantic_views",
         "accuracy_metadata",
         "validity_metadata"

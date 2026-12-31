@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import io
 from datetime import date, datetime
 from pathlib import Path
 
@@ -90,6 +91,34 @@ def test_a_new_version_of_a_file_replaces_its_record(draft):
     assert new != old
     assert [f["sha256"] for f in draft["source_files"]] == [new]
     assert draft["source_files"][0]["row_count"] == 31
+
+
+def _workbook(sheets: dict[str, list[list]]) -> bytes:
+    openpyxl = pytest.importorskip("openpyxl")
+    workbook = openpyxl.Workbook()
+    workbook.remove(workbook.active)
+    for title, rows in sheets.items():
+        sheet = workbook.create_sheet(title)
+        for row in rows:
+            sheet.append(row)
+    buffer = io.BytesIO()
+    workbook.save(buffer)
+    return buffer.getvalue()
+
+
+def test_a_sheet_removed_from_a_new_version_of_a_workbook_leaves_the_draft(draft):
+    students = [["student_id", "gpa"], ["S1", 3.5], ["S2", 2.75]]
+    grades = [["student_id", "final_grade"], ["S1", "A"], ["S2", "B"]]
+    first = _workbook({"Students": students, "Grades": grades})
+    service.add_profiled_file(draft, "Registrar Export.xlsx", first, TODAY)
+    assert {t["table_name"] for t in draft["source_tables"]} == {"students", "grades"}
+
+    second = _workbook({"Students": students, "Term Grades": grades})
+    service.add_profiled_file(draft, "Registrar Export.xlsx", second, TODAY)
+
+    assert {t["table_name"] for t in draft["source_tables"]} == {"students", "term_grades"}
+    assert {r["table_name"] for r in draft["source_columns"]} == {"students", "term_grades"}
+    assert draft["source_files"][0]["tables"] == ["students", "term_grades"]
 
 
 def test_a_file_that_cannot_be_profiled_leaves_the_draft_untouched(draft):

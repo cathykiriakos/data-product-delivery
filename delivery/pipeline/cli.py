@@ -3,7 +3,9 @@
     python -m delivery.pipeline.cli --use-case-id UC-1 --use-case-file intake.json --platform postgres
 
 Without ``--use-case-file`` the intake is loaded from the database when one is
-configured (``DATABASE_URL``), and the run is recorded there.
+configured (``DATABASE_URL``), and the run is recorded there. A stored use case
+runs through the same service the wizard uses, so its quarantine records are
+brought up to date and a decision it applies is noted on its record.
 """
 
 from __future__ import annotations
@@ -21,6 +23,7 @@ import yaml
 from delivery.persistence import open_repository, stored_use_case
 from delivery.pipeline.runner import run_pipeline
 from delivery.platform import ACCEPTED_NAMES, resolve_platform
+from delivery.services.runs import run_stored_to_end
 
 EMPTY_COLLECTIONS = (
     "source_systems",
@@ -62,23 +65,29 @@ def main(argv: list[str] | None = None) -> int:
     repository = open_repository(config, os.environ)
 
     use_case = empty_use_case(args.use_case_id)
+    stored = None
     if args.use_case_file:
         use_case = json.loads(Path(args.use_case_file).read_text(encoding="utf-8"))
     else:
-        use_case = stored_use_case(repository, args.use_case_id) or use_case
+        stored = stored_use_case(repository, args.use_case_id)
 
     logging.basicConfig(
         level=logging.INFO, format="%(asctime)s - %(name)s - %(levelname)s - %(message)s"
     )
 
-    result = run_pipeline(
-        args.use_case_id,
-        use_case,
-        platform=platform,
-        output_dir=args.output_dir,
-        config=config or {},
-        repository=repository,
-    )
+    if stored is not None and repository is not None:
+        result = run_stored_to_end(
+            repository, args.use_case_id, platform, args.output_dir, config or {}
+        )
+    else:
+        result = run_pipeline(
+            args.use_case_id,
+            use_case,
+            platform=platform,
+            output_dir=args.output_dir,
+            config=config or {},
+            repository=repository,
+        )
 
     print(f"\nStatus: {result.status}")
     for error in result.state.errors:
