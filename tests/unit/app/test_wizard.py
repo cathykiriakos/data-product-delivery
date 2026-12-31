@@ -241,7 +241,7 @@ def test_answering_the_tree_changes_the_profile_on_the_review_page():
     assert "The next one is: Will the data, or results that could identify a person" in text
 
     _key(at, "step_3")
-    _set(at, fact_leaves_university="Yes")
+    _set(at, fact_leaves_university="Not sure yet")
     assert "Outcome: Identifiable data or results leaving the university." in _text_of(at)
     _to_review(at)
     text = _text_of(at)
@@ -249,6 +249,7 @@ def test_answering_the_tree_changes_the_profile_on_the_review_page():
     assert "Can a person in this data be identified, directly or by combining columns? **Yes**" in (
         text
     )
+    assert "go outside the university? **Not sure yet**" in text  # the label, not "Unsure"
     assert "Days a Sandbox project lives: 60 (the pack default is 90)" in text
     assert "Record the data classification level: needed before promotion" in text
     assert "Changed from the pack defaults:" in text

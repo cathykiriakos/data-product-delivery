@@ -458,6 +458,17 @@ def test_an_appetite_change_is_explained_against_the_pack_defaults():
     assert "Record a decision for each restricted column" not in changes  # already a blocker
 
 
+def test_the_path_shows_the_label_the_person_picked_not_the_stored_value():
+    resolved = profile.resolve_profile(
+        appetite="balanced", answers={"identifiable": "Yes", "leaves_university": "Unsure"}
+    )
+
+    about = profile.explain_profile(resolved)
+
+    assert [(a.answer, a.value) for a in about.path] == [("Yes", "Yes"), ("Not sure yet", "Unsure")]
+    assert about.outcome_label == "Identifiable data or results leaving the university"
+
+
 def test_an_incomplete_walk_names_the_next_question():
     about = profile.explain_profile(
         profile.resolve_profile(appetite="balanced", answers={"identifiable": "Yes"})

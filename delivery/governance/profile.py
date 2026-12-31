@@ -456,11 +456,16 @@ _SEVERITY_WORDS = {
 
 @dataclass(frozen=True)
 class Answered:
-    """One step of the path through the tree, in the words the person saw."""
+    """One step of the path through the tree, in the words the person saw.
+
+    ``value`` is what the intake stores; ``answer`` is the label of that option
+    in the pack's facts, which is what the screen showed.
+    """
 
     node: str
     question: str
     answer: str
+    value: str
 
 
 @dataclass(frozen=True)
@@ -569,10 +574,18 @@ def explain_profile(profile: RiskProfile) -> ProfileExplanation:
     pending_question = None
     if profile.tree_id is not None:
         tree = load_tree(profile.tree_id, profile.pack)
-        path = [
-            Answered(step.node, tree.nodes[step.node].question, step.answer)
-            for step in profile.answers
-        ]
+        facts = load_facts(profile.pack).by_id
+        for step in profile.answers:
+            fact = facts.get(step.node)
+            labels = {o.value: o.label for o in fact.options} if fact else {}
+            path.append(
+                Answered(
+                    step.node,
+                    tree.nodes[step.node].question,
+                    labels.get(step.answer, step.answer),
+                    step.answer,
+                )
+            )
         walked = walk(tree, {step.node: step.answer for step in profile.answers})
         if walked.pending is not None:
             pending_question = tree.nodes[walked.pending].question
