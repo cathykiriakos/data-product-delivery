@@ -3,6 +3,7 @@
 *.sh text eol=lf
 tests/fixtures/student_retention/** -text
 tests/fixtures/matter_outcomes/** -text
+tests/fixtures/account_attrition/** -text
 *.bat text eol=crlf
 *.png binary
 *.jpg binary

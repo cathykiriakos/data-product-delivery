@@ -1,0 +1,119 @@
+# The project decision tree for the finance pack.
+#
+# Four questions a requester can answer without a compliance background. Each
+# outcome is an overlay applied on top of the organization appetite; where both
+# set a value, the stricter one wins. An unsure answer follows the option
+# marked `cautious`, so not knowing never takes the lighter branch.
+#
+# The platform records the path and the outcome on the gap report and the run
+# record. It decides nothing: the outcomes change which gaps block promotion,
+# the default masking and the clocks, and they name no clearance, no reading
+# of the privacy notice and no control assessment.
+#
+# This tree is a first draft for the compliance function, the privacy office
+# and internal audit to correct. It has not been reviewed by any of them.
+
+id: customer_data_risk
+version: 1
+title: How this project handles customer data
+start: customer_identifiable
+
+nodes:
+  customer_identifiable:
+    question: Can a customer be identified in this data, directly or by combining columns?
+    help: >-
+      Account and card numbers, names and contact details identify directly.
+      A small branch, product and month can identify by combination.
+    options:
+      - answer: "Yes"
+        next: beyond_servicing
+      - answer: "No"
+        next: market_sensitive
+      - answer: Unsure
+        next: beyond_servicing
+        cautious: true
+
+  beyond_servicing:
+    question: Is the data used for anything beyond servicing the accounts it came from?
+    help: Analytics, marketing, offers, model training, sharing with an affiliate or a vendor.
+    options:
+      - answer: "Yes"
+        outcome: secondary_use
+      - answer: "No"
+        next: market_sensitive
+      - answer: Unsure
+        outcome: secondary_use
+        cautious: true
+
+  market_sensitive:
+    question: Could the output include material nonpublic information about a listed company?
+    options:
+      - answer: "Yes"
+        outcome: market_sensitive_source
+      - answer: "No"
+        next: feeds_statements
+      - answer: Unsure
+        outcome: market_sensitive_source
+        cautious: true
+
+  feeds_statements:
+    question: Will the output feed a financial statement, a regulatory return or a control over one?
+    options:
+      - answer: "Yes"
+        outcome: financial_reporting
+      - answer: "No"
+        outcome: standard
+      - answer: Unsure
+        outcome: financial_reporting
+        cautious: true
+
+outcomes:
+  standard:
+    label: Customer or operational data, used within the organization
+    overlay:
+      check_severity:
+        classification_recorded: blocks_promotion
+
+  secondary_use:
+    label: Customer data used beyond servicing
+    overlay:
+      check_severity:
+        classification_recorded: blocks_promotion
+        column_decisions_complete: blocks_promotion
+        privacy_notice_basis_recorded: blocks_promotion
+        privacy_basis_confirmed: blocks_promotion
+        model_review_answered: blocks_promotion
+      mask_default:
+        ACCOUNT_NUMBER: REDACT
+        NAME: REDACT
+        EMAIL: REDACT
+        PHONE: REDACT
+      sandbox_expiry_days: 60
+
+  market_sensitive_source:
+    label: Data that may carry material nonpublic information
+    overlay:
+      check_severity:
+        classification_recorded: blocks_promotion
+        column_decisions_complete: blocks_promotion
+        market_sensitivity_answered: blocks_promotion
+      mask_default:
+        POSITION_DATA: REMOVE
+      keep_in_clear_allowed:
+        POSITION_DATA: false
+      quarantine:
+        resolve_within_days: 7
+      sandbox_expiry_days: 60
+
+  financial_reporting:
+    label: Output inside the financial reporting control environment
+    overlay:
+      check_severity:
+        classification_recorded: blocks_promotion
+        financial_reporting_answered: blocks_promotion
+        controls_owner_named: blocks_promotion
+        quality_rule_present: blocks_promotion
+        primary_keys_defined: blocks_promotion
+        source_files_documented: blocks_promotion
+      quarantine:
+        resolve_within_days: 7

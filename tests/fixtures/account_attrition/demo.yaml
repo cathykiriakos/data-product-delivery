@@ -1,0 +1,120 @@
+# The account attrition demo of the finance pack, minus what the code works out for itself.
+#
+# Tables, columns, types, keys and sensitivity suggestions come from profiling
+# the files under extracts/, which make_extracts.py wrote from a fixed seed.
+# This file holds only what a person would enter in the wizard: the project,
+# where each file came from, the governance facts, the column decisions and
+# the quality rules.
+#
+# Build the intake and the golden artifacts from it with the finance pack active:
+#
+#   DELIVERY_DOMAIN_PACK=finance python -m delivery.demo --write --dir tests/fixtures/account_attrition
+#
+# Every customer, account, person, number and value here is made up.
+
+domain_pack: finance
+
+use_case_id: UC-FIN-2026-001
+use_case_name: Account attrition by product and channel
+description: >-
+  Which customers close an account within two years of opening it, and does
+  the product or the opening channel change that? Accounts from the core
+  system are joined to the customer master and to posted transactions, to
+  report attrition by product, segment, region and channel.
+
+# The day the files were profiled. Fixed so that the build is repeatable.
+profiled_on: 2026-12-15
+
+files:
+  - file: customers.csv
+    supplier: Customer master, data management team
+    received_on: 2026-12-08
+  - file: accounts.csv
+    supplier: Core account system, operations team
+    received_on: 2026-12-08
+    agreement_reference: DU-2026-114
+  - file: transactions.csv
+    supplier: Payments platform, operations team
+    received_on: 2026-12-10
+
+# Columns that join the tables. The profiler suggests these and a person marks them.
+foreign_keys:
+  - {table: accounts, column: customer_id}
+  - {table: transactions, column: account_id}
+
+# One decision per restricted column, each with a name and a reason. The card
+# number in the account extract has none on purpose: it shows what happens to
+# a restricted column nobody has decided on.
+column_decisions:
+  - table: accounts
+    column: account_number
+    decision: HASH
+    decided_by: Compliance, L. Okafor
+    reason: Needed only to join to the payments platform; a hash joins as well.
+  - table: customers
+    column: credit_score
+    decision: REDACT
+    decided_by: Compliance, L. Okafor
+    reason: Attrition by score band is wanted; the score itself is not.
+
+data_quality_rules:
+  - rule_name: Customer ID present on accounts
+    rule_type_code: NOT_NULL
+    target_table: accounts
+    target_column: customer_id
+    severity_level: CRITICAL
+    rule_sql: ""
+  - rule_name: Transaction ID unique
+    rule_type_code: UNIQUE
+    target_table: transactions
+    target_column: transaction_id
+    severity_level: CRITICAL
+    rule_sql: ""
+  - rule_name: Closed accounts have a close date
+    rule_type_code: OTHER
+    target_table: accounts
+    target_column: closed_on
+    severity_level: HIGH
+    rule_sql: SELECT * FROM accounts WHERE status = 'Closed' AND closed_on IS NULL
+  - rule_name: Posted date on or after opening
+    rule_type_code: OTHER
+    target_table: transactions
+    target_column: posted_on
+    severity_level: MEDIUM
+    rule_sql: >-
+      SELECT t.* FROM transactions t JOIN accounts a ON a.account_id = t.account_id
+      WHERE t.posted_on < a.opened_on
+
+governance:
+  tier: sandbox
+  submitted_on: 2026-12-15
+  requestor:
+    name: Priya Natarajan
+    unit: Retail Analytics
+  owner: {name: Jordan Avery, email: javery@example.com}
+  backup_owner: {name: Morgan Lindqvist, email: mlindqvist@example.com}
+  technical_contact: {name: Sam Park, email: spark@example.com}
+  classification: RESTRICTED
+  deidentification_level: coded
+  data_subjects: [customers]
+  # The finance pack's facts (delivery/domains/finance/facts.yaml).
+  domain: finance
+  domain_facts:
+    initiative_reference: RA-2026-18
+    data_scope: one_business_unit
+    requestor_role: analyst
+    business_sponsor: Jordan Avery, Head of Retail Products
+    contains_customer_information: "yes"
+    purpose_of_use: internal_analytics
+    privacy_notice_basis: covered_by_notice
+    privacy_confirmed_by: Privacy office, T. Moreau
+    card_data_in_scope: "yes"
+    card_data_reviewed_by: Compliance, L. Okafor
+    material_nonpublic_information: "no"
+    feeds_financial_reporting: "no"
+    trains_model: "no"
+    customer_identifiable: "Yes"
+    beyond_servicing: "Yes"
+  agreements:
+    - {reference: DU-2026-114, provider: Operations, expiry: 2027-12-31}
+  project_end_date: 2027-12-31

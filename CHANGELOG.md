@@ -4,6 +4,12 @@ Nothing has been released. Everything below is on stacked branches waiting to be
 
 ## Unreleased
 
+### D7: the finance pack (ADR 0021)
+
+- A third domain pack, `finance`: customer, account and transaction data for a bank, lender, insurer or asset manager. Six YAML files, no Python: payment card numbers (removed by default in every profile), account and routing numbers, credit scores, income, balances, transaction detail and position data as types; customer information and the privacy notice, payment card data, material nonpublic information, financial reporting controls and model review as facts and checks; a four-question tree. Every file says no practitioner has reviewed it.
+- The term scan allows the regulatory vocabulary of financial services inside `delivery/domains/finance/` and nowhere else, and a test holds that the exemption is used there and only there.
+- A third demo, `tests/fixtures/account_attrition/`, built with `DELIVERY_DOMAIN_PACK=finance` from three seeded extracts. Its account extract carries a card number with no decision, so the demo always has one quarantined column. CI checks all three demos. The education and legal demos are byte-identical.
+
 ### D6: the legal pack and the shared person identifiers (ADR 0020)
 
 - A second domain pack, `legal`: matter, time and client data for a law firm or legal department. Six YAML files, no Python: privileged content, matter narratives, client, matter and party identifiers as types; privilege, client confidentiality, protective orders, legal holds and the supervising attorney as facts and checks; a three-question tree. Every file says no attorney has reviewed it.

@@ -6,6 +6,9 @@ allowlist names it. There are two kinds of entry:
 - ``PERMANENT``: files that describe what was removed or forbid it, such as the
   removal ledger, the decision records and the rules in ``CLAUDE.md``.
 - ``PENDING``: paths a later slice removes or rewrites. Each names that slice.
+- ``PACK_FOLDERS``: a domain pack whose field has this vocabulary may use it
+  inside its own folder and nowhere else (plan decision 1, ADR 0021). Its
+  tests, its demo and every other pack stay clean.
 
 Both directions are enforced. A term outside the allowlist fails, and so does a
 ``PENDING`` entry that no longer matches anything, so finished cleanup cannot
@@ -51,6 +54,10 @@ PERMANENT = (
 # Paths a later slice removes or rewrites: prefix -> the slice that clears it.
 # Nothing is pending. A new entry here needs a slice that removes it.
 PENDING: dict[str, str] = {}
+
+# A pack may name the regulations and the data of its own field inside its own
+# folder. The finance pack is the only one whose field has this vocabulary.
+PACK_FOLDERS = ("delivery/domains/finance/",)
 
 
 def _tracked_files() -> list[str]:
@@ -98,7 +105,9 @@ def test_no_banking_term_outside_the_allowlist(files_with_terms):
     offenders = {
         relative: terms
         for relative, terms in files_with_terms.items()
-        if not _allowed(relative, PERMANENT) and not _allowed(relative, PENDING)
+        if not _allowed(relative, PERMANENT)
+        and not _allowed(relative, PENDING)
+        and not _allowed(relative, PACK_FOLDERS)
     }
 
     assert offenders == {}, "remove these terms; do not extend the allowlist for new code"
@@ -121,9 +130,23 @@ def test_the_shared_package_and_its_config_are_clean(files_with_terms):
         if relative.startswith(
             ("delivery/", "docker/config/", ".claude/skills/", "docker/prompts/")
         )
+        and not _allowed(relative, PACK_FOLDERS)
     ]
 
     assert dirty == []
+
+
+def test_only_the_finance_pack_uses_its_vocabulary_and_it_does(files_with_terms):
+    """The exemption is for one pack's own folder, not for its demo, its tests or another pack."""
+    packs = [
+        relative
+        for relative in files_with_terms
+        if relative.startswith(("delivery/domains/", "tests/fixtures/", "tests/unit/domains/"))
+    ]
+
+    assert packs, "the finance pack no longer needs its exemption: remove PACK_FOLDERS"
+    assert all(_allowed(relative, PACK_FOLDERS) for relative in packs), packs
+    assert all(relative.startswith("delivery/domains/finance/") for relative in packs)
 
 
 @pytest.mark.parametrize(
