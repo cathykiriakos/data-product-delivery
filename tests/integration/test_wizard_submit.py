@@ -69,8 +69,8 @@ def test_wizard_submit_is_stored_in_postgres_and_the_pipeline_runs_from_it(
     _fill(
         at,
         requestor_name="Mina Okafor",
-        requestor_role="Student fellow",
-        requestor_sponsor="Prof. Dana Reyes",
+        fact_requestor_role="Student fellow",
+        fact_sponsoring_faculty="Prof. Dana Reyes",
         owner_name="Dana Reyes",
         owner_email="dreyes@example.edu",
     )

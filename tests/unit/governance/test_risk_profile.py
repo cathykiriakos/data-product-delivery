@@ -405,3 +405,76 @@ def test_a_bad_outcome_fails_the_first_resolve_even_when_no_project_selects_it()
     finally:
         profile._tree_for = original  # type: ignore[assignment]
         profile._pack_validated.cache_clear()
+
+
+# --- explaining a profile (D5) -----------------------------------------------------------------
+
+
+def _changes(resolved: RiskProfile) -> dict[str, tuple[str, str]]:
+    return {c.setting: (c.default, c.applied) for c in profile.explain_profile(resolved).changes}
+
+
+def test_the_balanced_profile_with_no_answers_changes_nothing():
+    about = profile.explain_profile(profile.resolve_profile(appetite="balanced"))
+
+    assert (about.pack_label, about.pack_version, about.appetite) == ("Education", 3, "balanced")
+    assert about.changes == [] and about.path == [] and about.complete
+    assert about.outcome_label == ""
+
+
+def test_an_outcome_is_explained_as_the_path_and_what_it_changed():
+    resolved = profile.resolve_profile(appetite="balanced", answers=EXTERNAL)
+    about = profile.explain_profile(resolved)
+
+    assert about.outcome_label == "Identifiable data or results leaving the university"
+    assert [(a.node, a.answer) for a in about.path] == [
+        ("identifiable", "Yes"),
+        ("leaves_university", "Yes"),
+    ]
+    assert about.path[0].question.startswith("Can a person in this data be identified")
+    changes = _changes(resolved)
+    assert changes["Days a Sandbox project lives"] == ("90", "60")
+    assert changes["Record the data classification level"] == (
+        "worth doing",
+        "needed before promotion",
+    )
+    assert changes["Default for an undecided email address column"] == (
+        "one-way hashed",
+        "replaced with a fixed marker",
+    )
+    assert about.pending_question is None
+
+
+def test_an_appetite_change_is_explained_against_the_pack_defaults():
+    changes = _changes(profile.resolve_profile(appetite="conservative"))
+
+    assert changes["Days to acknowledge a quarantined column"] == ("3", "1")
+    assert changes["Days to decide on a quarantined column"] == ("14", "7")
+    assert changes["A likely education record column may be kept in clear"] == ("yes", "no")
+    assert changes["Default for an undecided likely education record column"] == (
+        "replaced with a fixed marker",
+        "left out of the design",
+    )
+    assert "Record a decision for each restricted column" not in changes  # already a blocker
+
+
+def test_the_path_shows_the_label_the_person_picked_not_the_stored_value():
+    resolved = profile.resolve_profile(
+        appetite="balanced", answers={"identifiable": "Yes", "leaves_university": "Unsure"}
+    )
+
+    about = profile.explain_profile(resolved)
+
+    assert [(a.answer, a.value) for a in about.path] == [("Yes", "Yes"), ("Not sure yet", "Unsure")]
+    assert about.outcome_label == "Identifiable data or results leaving the university"
+
+
+def test_an_incomplete_walk_names_the_next_question():
+    about = profile.explain_profile(
+        profile.resolve_profile(appetite="balanced", answers={"identifiable": "Yes"})
+    )
+
+    assert about.complete is False
+    assert about.pending_question.startswith("Will the data, or results that could identify")
+    assert [a.answer for a in about.path] == ["Yes"]
+    assert about.changes == []

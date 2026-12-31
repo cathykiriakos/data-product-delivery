@@ -34,10 +34,13 @@ from delivery.contracts.governance import (
     GapReport,
     Group,
 )
-from delivery.domains.facts import load_facts
+from delivery.contracts.risk_profile import RiskProfile
+from delivery.domains import active_pack
+from delivery.domains.facts import Fact, Placement, Section, load_facts
 from delivery.governance import DISCLAIMER, NOT_SENSITIVE, MaskStrategy
-from delivery.governance.profile import configured_appetite
+from delivery.governance.profile import configured_appetite, explain_profile
 from delivery.governance.quarantine import overdue
+from delivery.governance.tree import Tree, load_tree, walk
 from delivery.persistence import Repository, UseCaseNotFound, open_repository
 from delivery.profiling import ProfileError, join_hints
 from delivery.services import intake as intake_service
@@ -51,7 +54,7 @@ STEPS = (
     "Project",
     "People",
     "Data sources",
-    "Sensitivity and ethics",
+    "Sensitivity and risk",
     "Requirements and quality (optional)",
     "Model and refresh (optional)",
     "Review and submit",
@@ -65,18 +68,9 @@ VIEWS = {
 
 NOT_RECORDED = "Not recorded"
 
-
-def _options(fact_id: str) -> dict[str, str]:
-    """The options of a choice fact of the active pack, value to label."""
-    return {option.value: option.label for option in load_facts().by_id[fact_id].options}
-
-
-# The education copy on these steps is still written out by hand; D5 renders
-# the pack's facts and tree from facts.yaml. The option lists already come from it.
-ANSWERS = _options("human_subjects")  # yes, no, unsure
-ROLES = _options("requestor_role")
-IRB_DECISIONS = _options("irb_determination")
-BASES = _options("education_records_basis")
+# The domain's own questions are not written here. The active pack declares them
+# in its facts.yaml, with the sections they are asked in and the step each section
+# sits on, and its decision tree under trees/. The screens render both.
 LEVELS = {level: level.value.title() for level in Classification}
 DEIDENTIFICATION = {
     item: item.value.replace("_", " ").capitalize() for item in DeidentificationLevel
@@ -254,18 +248,6 @@ def _choice(label: str, key: str, labels: dict[Any, str], value: Any, **options:
     )
 
 
-def _answer(label: str, key: str, value: Any, help: str | None = None) -> None:
-    current = value if value in ANSWERS else "unsure"
-    st.radio(
-        label,
-        options=list(ANSWERS.values()),
-        index=list(ANSWERS).index(current),
-        horizontal=True,
-        key=WIDGET + key,
-        help=help,
-    )
-
-
 def _remove_row(rows: list[Any], position: int) -> None:
     rows.pop(position)
 
@@ -280,6 +262,166 @@ def _removable(name: str, rows: list[dict[str, Any]], label_of: Any) -> None:
             key=f"{WIDGET}remove_{name}_{position}",
             on_click=_remove_row,
             args=(rows, position),
+        )
+
+
+# --- the pack's questions ---------------------------------------------------------------------
+
+
+def _pack_facts():
+    """The facts of the active pack, read when a screen draws, so a pack change needs no code."""
+    return load_facts()
+
+
+def _project_tree() -> Tree | None:
+    pack = active_pack()
+    return load_tree(pack.project_tree) if pack.project_tree else None
+
+
+def _fact_key(fact_id: str) -> str:
+    return f"fact_{fact_id}"
+
+
+def _labels(fact: Fact) -> dict[str, str]:
+    return {option.value: option.label for option in fact.options}
+
+
+def _fact_widget(fact: Fact, value: Any) -> None:
+    """One question of the pack, drawn for its kind. The widget holds what the screen shows.
+
+    A choice with a default is a row of radio buttons with the default selected,
+    the way a yes, no or not-sure question reads. A choice without one is a pick
+    list that starts at "Not recorded".
+    """
+    key, help_text = _fact_key(fact.id), fact.help or None
+    if fact.kind == "choice" and fact.default is not None:
+        labels = _labels(fact)
+        current = value if value in labels else fact.default
+        st.radio(
+            fact.label,
+            options=list(labels.values()),
+            index=list(labels).index(current),
+            horizontal=True,
+            key=WIDGET + key,
+            help=help_text,
+        )
+    elif fact.kind == "choice":
+        _choice(fact.label, key, _labels(fact), value, help=help_text)
+    elif fact.kind == "date":
+        _date(fact.label, key, value, help=help_text)
+    else:
+        _text(fact.label, key, value, help=help_text)
+
+
+def _fact_answer(fact: Fact) -> str:
+    """What the person entered for a fact, as the value the intake stores."""
+    if fact.kind == "choice":
+        return _picked(_fact_key(fact.id), _labels(fact))
+    return _value(_fact_key(fact.id))
+
+
+def section_questions(section: Section) -> None:
+    """One section of the pack's facts. A radio takes the full width; the rest pair up."""
+    if section.title:
+        st.subheader(section.title)
+    if section.intro:
+        st.caption(section.intro)
+    facts = _facts()
+    paired: list[Fact] = []
+
+    def flush() -> None:
+        if not paired:
+            return
+        columns = st.columns(2)
+        for position, fact in enumerate(paired):
+            with columns[position % 2]:
+                _fact_widget(fact, facts.get(fact.id))
+        paired.clear()
+
+    for fact in _pack_facts().facts_in(section.id):
+        if fact.kind == "choice" and fact.default is not None:
+            flush()
+            _fact_widget(fact, facts.get(fact.id))
+        else:
+            paired.append(fact)
+    flush()
+
+
+def pack_questions(placement: Placement) -> None:
+    """The sections the pack asks on one step, in the order it declares them."""
+    for section in _pack_facts().sections_for(placement):
+        section_questions(section)
+
+
+def save_pack_answers(placement: Placement) -> None:
+    """Read every fact asked on a step into the draft."""
+    schema = _pack_facts()
+    for section in schema.sections_for(placement):
+        for fact in schema.facts_in(section.id):
+            _facts()[fact.id] = _fact_answer(fact)
+
+
+def _tree_answers(tree: Tree) -> dict[str, str]:
+    facts = _facts()
+    return {node: str(facts[node]) for node in tree.nodes if facts.get(node) not in (None, "")}
+
+
+def answer_tree_question(node_id: str) -> None:
+    """Record one answer of the tree, and drop the answers no longer on the path."""
+    tree = _project_tree()
+    facts = _facts()
+    answer = _picked(_fact_key(node_id), _labels(_pack_facts().by_id[node_id]))
+    if answer:
+        facts[node_id] = answer
+    else:
+        facts.pop(node_id, None)
+    walked = walk(tree, _tree_answers(tree))
+    on_path = {step.node for step in walked.path}
+    if walked.pending is not None:
+        on_path.add(walked.pending)
+    for node in tree.nodes:
+        if node not in on_path:
+            facts.pop(node, None)
+
+
+def _tree_question(tree: Tree, node_id: str, answer: str | None) -> None:
+    node, labels = tree.nodes[node_id], _labels(_pack_facts().by_id[node_id])
+    shown = list(labels.values())
+    st.radio(
+        node.question,
+        options=shown,
+        index=shown.index(labels[answer]) if answer in labels else None,
+        horizontal=True,
+        key=WIDGET + _fact_key(node_id),
+        help=node.help or None,
+        on_change=answer_tree_question,
+        args=(node_id,),
+    )
+
+
+def project_tree() -> None:
+    """The pack's decision tree, one question at a time, and the outcome the answers reach.
+
+    The questions sit outside the form so that each answer shows the next one
+    at once. Each answer is saved to the draft as it is given.
+    """
+    tree = _project_tree()
+    if tree is None:
+        return
+    st.subheader(tree.title or "About this project")
+    st.caption(
+        "Each answer can tighten the risk profile of this project, never loosen it. "
+        "Not knowing takes the careful branch."
+    )
+    walked = walk(tree, _tree_answers(tree))
+    for step in walked.path:
+        _tree_question(tree, step.node, step.answer)
+    if walked.pending is not None:
+        _tree_question(tree, walked.pending, None)
+    if walked.outcome is not None:
+        st.caption(
+            f"Outcome: {tree.outcomes[walked.outcome].label}. The review step shows what "
+            "that changes."
         )
 
 
@@ -298,14 +440,14 @@ def save_project() -> None:
     _governance().update(
         project_end_date=_value("project_end"), fund_account=_value("project_fund")
     )
-    _facts().update(funder=_value("project_funder"), award_number=_value("project_award"))
+    save_pack_answers("project")
     _advance()
 
 
 def step_project(app: App) -> None:
     st.header("Project")
     st.write("Say what you want to build and the question it answers. Rough is fine.")
-    draft, governance, facts = _draft(), _governance(), _facts()
+    draft, governance = _draft(), _governance()
     units = [value.label for value in app.pick_list("units")]
 
     with st.form("project"):
@@ -327,14 +469,13 @@ def step_project(app: App) -> None:
         left, right = st.columns(2)
         with left:
             _date("Project end date", "project_end", governance.get("project_end_date"))
-            _text("Funder", "project_funder", facts.get("funder"))
         with right:
             _text(
                 "Fund or account for compute and storage",
                 "project_fund",
                 governance.get("fund_account"),
             )
-            _text("Award number", "project_award", facts.get("award_number"))
+        pack_questions("project")
         st.form_submit_button("Save and continue", on_click=save_project)
 
 
@@ -347,10 +488,7 @@ def save_people() -> None:
         unit=_draft().get("unit") or "",
         access_end_date=_value("requestor_end"),
     )
-    _facts().update(
-        requestor_role=_picked("requestor_role", ROLES),
-        sponsoring_faculty=_value("requestor_sponsor"),
-    )
+    save_pack_answers("people")
     _section("owner").update(name=_value("owner_name"), email=_value("owner_email"))
     _section("technical_contact").update(
         name=_value("technical_name"), email=_value("technical_email")
@@ -375,7 +513,7 @@ def step_people(app: App) -> None:
         "Who is asking, who is responsible for how the data is used, and who to call "
         "about the technical side. Nobody here approves anything."
     )
-    requestor, facts = _section("requestor"), _facts()
+    requestor = _section("requestor")
     owner, technical = _section("owner"), _section("technical_contact")
 
     with st.form("people"):
@@ -383,21 +521,15 @@ def step_people(app: App) -> None:
         left, right = st.columns(2)
         with left:
             _text("Your name", "requestor_name", requestor.get("name"))
-            _choice("Your role", "requestor_role", ROLES, facts.get("requestor_role"))
         with right:
-            _text(
-                "Sponsoring faculty member",
-                "requestor_sponsor",
-                facts.get("sponsoring_faculty"),
-                help="Required for a student fellow.",
-            )
             _date(
-                "Date a fellow should stop working with this data",
+                "Date your access to this data should end, if it is for a term",
                 "requestor_end",
                 requestor.get("access_end_date"),
-                help="Usually the end of the term or appointment. "
+                help="Usually the end of a term, an appointment or an engagement. "
                 "The platform does not grant or remove access.",
             )
+        pack_questions("people")
 
         st.subheader("Responsible person")
         st.caption(
@@ -609,10 +741,10 @@ def step_data(app: App) -> None:
     st.button("Continue", key=WIDGET + "data_continue", on_click=_advance)
 
 
-# --- step 4: sensitivity and ethics -----------------------------------------------------------
+# --- step 4: sensitivity and risk -------------------------------------------------------------
 
 
-def save_ethics() -> None:
+def save_sensitivity() -> None:
     subjects = [part.strip() for part in _value("data_subjects").split(",") if part.strip()]
     _governance().update(
         classification=_picked("classification", LEVELS),
@@ -620,19 +752,7 @@ def save_ethics() -> None:
         deidentification_level=_picked("deidentification_level", DEIDENTIFICATION),
         deidentification_determined_by=_value("deidentification_by"),
     )
-    _facts().update(
-        contains_education_records=_picked("education_records", ANSWERS),
-        education_records_basis=_picked("education_basis", BASES),
-        education_records_confirmed_by=_value("education_by"),
-        from_covered_component=_picked("covered_component", ANSWERS),
-        human_subjects=_picked("human_subjects", ANSWERS),
-        human_subjects_determined_by=_value("human_subjects_by"),
-        human_subjects_determined_on=_value("human_subjects_on"),
-        irb_determination=_picked("irb_determination", IRB_DECISIONS),
-        irb_protocol=_value("irb_protocol"),
-        reviewing_irb=_value("reviewing_irb"),
-        irb_expiry=_value("irb_expiry"),
-    )
+    save_pack_answers("domain")
     _advance()
 
 
@@ -659,15 +779,18 @@ def save_column_decisions() -> None:
 
 
 def step_sensitivity(app: App) -> None:
-    st.header("Sensitivity and ethics")
-    st.info(
-        "The platform records your answers and points to the office that decides. It makes "
-        "no determination under FERPA, HIPAA or the Common Rule, and it checks no answer "
-        "with the office that gave it. 'Not sure yet' is a fine answer for a prototype."
+    pack, schema = active_pack(), _pack_facts()
+    st.header(STEPS[3])
+    st.caption(
+        f"Domain pack: {pack.label}, version {pack.version}. "
+        f"Organization risk appetite: {app.appetite}."
     )
-    governance, facts = _governance(), _facts()
+    if schema.intro:
+        st.info(schema.intro)
+    governance = _governance()
+    project_tree()
 
-    with st.form("ethics"):
+    with st.form("sensitivity"):
         st.subheader("About the data")
         left, right = st.columns(2)
         with left:
@@ -676,14 +799,14 @@ def step_sensitivity(app: App) -> None:
                 "classification",
                 LEVELS,
                 governance.get("classification"),
-                help="The level from the university's data classification policy.",
+                help="The level from the organization's data classification policy.",
             )
             _text(
                 "Who the data is about",
                 "data_subjects",
                 ", ".join(governance.get("data_subjects") or []),
-                help="For example: students, employees, applicants. Leave empty if the "
-                "data is not about people.",
+                help="For example: students, employees, applicants, clients. Leave empty "
+                "if the data is not about people.",
             )
         with right:
             _choice(
@@ -698,61 +821,8 @@ def step_sensitivity(app: App) -> None:
                 governance.get("deidentification_determined_by"),
                 help="Needed for de-identified data and for a limited data set.",
             )
-
-        st.subheader("Student records and health sources")
-        _answer(
-            "Does this data include student education records?",
-            "education_records",
-            facts.get("contains_education_records"),
-            help="Enrollment, grades, aid or conduct records. Ask the registrar or the "
-            "privacy office if you are not sure.",
-        )
-        left, right = st.columns(2)
-        with left:
-            _choice(
-                "Why you may use them",
-                "education_basis",
-                BASES,
-                facts.get("education_records_basis"),
-            )
-        with right:
-            _text(
-                "Who confirmed that",
-                "education_by",
-                facts.get("education_records_confirmed_by"),
-            )
-        _answer(
-            "Does any data come from a clinic, hospital or health plan unit?",
-            "covered_component",
-            facts.get("from_covered_component"),
-        )
-
-        st.subheader("Human subjects research")
-        _answer(
-            "Is this work human subjects research?",
-            "human_subjects",
-            facts.get("human_subjects"),
-            help="The IRB office makes that call, not you and not this platform.",
-        )
-        left, right = st.columns(2)
-        with left:
-            _text(
-                "If no: who told you so",
-                "human_subjects_by",
-                facts.get("human_subjects_determined_by"),
-            )
-            _choice(
-                "The IRB's decision, as written in its letter",
-                "irb_determination",
-                IRB_DECISIONS,
-                facts.get("irb_determination"),
-            )
-            _text("The other institution's IRB", "reviewing_irb", facts.get("reviewing_irb"))
-        with right:
-            _date("If no: when", "human_subjects_on", facts.get("human_subjects_determined_on"))
-            _text("Protocol or determination number", "irb_protocol", facts.get("irb_protocol"))
-            _date("IRB expiration date", "irb_expiry", facts.get("irb_expiry"))
-        st.form_submit_button("Save and continue", on_click=save_ethics)
+        pack_questions("domain")
+        st.form_submit_button("Save and continue", on_click=save_sensitivity)
 
     st.subheader("Data use agreements")
     with st.form("add_agreement", clear_on_submit=True):
@@ -946,9 +1016,41 @@ def _show_gaps(title: str, gaps: list[Gap]) -> None:
         st.caption(gap.guidance)
 
 
-def show_gap_report(report: GapReport) -> None:
+def show_profile(profile: RiskProfile) -> None:
+    """Where the risk profile came from and what it changed from the pack defaults."""
+    about = explain_profile(profile)
+    st.markdown(f"**Risk profile: {profile.label}.**")
+    st.caption(
+        f"Domain pack {about.pack_label}, version {about.pack_version}. "
+        f"Organization risk appetite: {about.appetite}."
+    )
+    for step in about.path:
+        st.markdown(f"- {step.question} **{step.answer}**")
+    if profile.tree_id is None and _project_tree() is not None:
+        st.warning(
+            f"The project questions on the {STEPS[3]} step are not answered, so the profile "
+            "is the organization appetite alone."
+        )
+    elif not about.complete:
+        asked = f" The next one is: {about.pending_question}" if about.pending_question else ""
+        st.warning(
+            "The project questions are not all answered, so no project outcome applies "
+            f"yet.{asked} Answer them on the {STEPS[3]} step."
+        )
+    if about.changes:
+        st.markdown("Changed from the pack defaults:")
+        for change in about.changes:
+            st.markdown(
+                f"- {change.setting}: {change.applied} (the pack default is {change.default})"
+            )
+    else:
+        st.caption("Every setting is the pack default.")
+
+
+def show_gap_report(report: GapReport, name_profile: bool = True) -> None:
     """The gap report, ethics and privacy apart from data design."""
-    st.caption(f"Risk profile: {report.risk_profile.label}.")
+    if name_profile:
+        st.caption(f"Risk profile: {report.risk_profile.label}.")
     if not report.gaps:
         st.success("No gaps recorded.")
         return
@@ -1005,7 +1107,8 @@ def step_review(app: App) -> None:
         "Nothing below stops you from submitting or from generating a design. A submitted "
         "project starts in the Sandbox tier, which expires after 90 days unless renewed."
     )
-    show_gap_report(review.report)
+    show_profile(review.report.risk_profile)
+    show_gap_report(review.report, name_profile=False)
     st.button("Submit", type="primary", key=WIDGET + "submit", on_click=submit, args=(app,))
 
 
