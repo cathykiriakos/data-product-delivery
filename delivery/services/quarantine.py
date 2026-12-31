@@ -104,14 +104,23 @@ def _intake_or_none(repository: Repository, use_case_id: str) -> UseCaseIntake |
 
 
 def outstanding(
-    repository: Repository | None, today: date, items: list[QuarantineItem] | None = None
+    repository: Repository | None,
+    today: date,
+    items: list[QuarantineItem] | None = None,
+    *,
+    use_case_id: str | None = None,
 ) -> list[OutstandingIssue]:
     """The aging view: every open record, the longest overdue and then the oldest first.
 
     Pass ``items`` when ``refresh`` has just been called, to skip a second one.
+    Pass ``use_case_id`` to list one use case's records only.
     """
     records = refresh(repository, today) if items is None else items
-    items = [item for item in records if item.is_open]
+    items = [
+        item
+        for item in records
+        if item.is_open and (use_case_id is None or item.use_case_id == use_case_id)
+    ]
     intakes = {
         use_case_id: _intake_or_none(repository, use_case_id)
         for use_case_id in {item.use_case_id for item in items}

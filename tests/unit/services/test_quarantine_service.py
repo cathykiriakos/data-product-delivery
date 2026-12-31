@@ -259,6 +259,18 @@ def test_the_aging_view_lists_open_records_with_the_longest_overdue_first(reposi
     assert first.quarantine[0].item_id == issues[0].item_id
 
 
+def test_the_aging_view_lists_one_use_case_when_asked(repository, draft):
+    first = service.submit(repository, draft, TODAY)
+    other = service.new_draft(datetime(2026, 12, 20, 9, 0, 0))
+    other["use_case_name"] = "Aid outcomes"
+    service.add_source_table(other, "aid", "awards", "award_id, varchar, key\npassport_number")
+    service.submit(repository, other, TODAY)
+
+    issues = quarantine.outstanding(repository, TODAY, use_case_id=first.intake.use_case_id)
+
+    assert [i.column_name for i in issues] == ["ssn"]
+
+
 def test_a_resolved_record_leaves_the_aging_view(repository, draft):
     (item,) = service.submit(repository, draft, TODAY).quarantine
     service.resolve_quarantined(

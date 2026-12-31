@@ -119,7 +119,7 @@ def list_runs(use_case_id: str) -> list[dict[str, Any]]:
 @mcp.tool()
 def outstanding_quarantine(use_case_id: str | None = None) -> list[dict[str, Any]]:
     """The aging view: open quarantine records with how overdue each one is."""
-    rows = quarantine_service.outstanding(repository(), date.today(), use_case_id)
+    rows = quarantine_service.outstanding(repository(), date.today(), use_case_id=use_case_id)
     return [row.model_dump(mode="json") for row in rows]
 
 
