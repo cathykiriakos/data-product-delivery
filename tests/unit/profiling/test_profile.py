@@ -7,7 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from delivery.profiling import ProfileError, join_hints, profile_file
+from delivery.governance import flag_column
+from delivery.profiling import ProfileError, column_rows, join_hints, profile_file
 from delivery.profiling.profile import infer_type
 
 MESSY = Path(__file__).resolve().parents[2] / "fixtures" / "messy"
@@ -166,6 +167,22 @@ def test_values_shaped_like_a_government_identifier_are_suggested_whatever_the_n
 
     assert _column(table, "ref").suggestion == "GOVERNMENT_ID"
     assert _column(table, "advisor").suggestion == ""
+
+
+def test_values_shaped_like_a_government_identifier_win_over_a_student_identifier_name():
+    table = _table("student_id,term\n123-45-6789,F26\n987-65-4321,F26\n")
+
+    assert _column(table, "student_id").suggestion == "GOVERNMENT_ID"
+
+
+def test_a_government_identifier_named_like_a_student_identifier_is_left_out_of_the_design():
+    profile = profile_file("extract.csv", b"student_id,term\n123-45-6789,F26\n987-65-4321,F26\n")
+    (row,) = [row for row in column_rows(profile) if row["column_name"] == "student_id"]
+
+    flag = flag_column(row)
+
+    assert row["profiled_type"] == "GOVERNMENT_ID"
+    assert (flag.code, flag.strategy.value, flag.decided) == ("GOVERNMENT_ID", "REMOVE", False)
 
 
 # --- Excel -----------------------------------------------------------------------------------

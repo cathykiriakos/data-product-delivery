@@ -173,12 +173,16 @@ def suggested_type(column: dict[str, Any]) -> SensitivityType | None:
     """The type suggested for an intake column row: by its name, then by its values.
 
     ``profiled_type`` is set when a file was profiled and the values of a
-    column matched a sensitive pattern its name did not give away.
+    column matched a sensitive pattern its name did not give away. Values shaped
+    like a government identifier win over the name, so the column is left out.
     """
+    by_values = _BY_CODE.get(str(column.get("profiled_type") or "").strip().upper())
+    if by_values is not None and by_values.code == GOVERNMENT_ID:
+        return by_values
     by_name = classify_column(str(column.get("column_name") or ""))
     if by_name is not None:
         return by_name
-    return _BY_CODE.get(str(column.get("profiled_type") or "").strip().upper())
+    return by_values
 
 
 def sensitivity_type(code: str) -> SensitivityType:

@@ -25,6 +25,7 @@ from pathlib import PurePath
 from typing import Any
 
 from delivery.governance import classify_column
+from delivery.governance.classification import GOVERNMENT_ID
 
 CSV = "csv"
 EXCEL = "xlsx"
@@ -185,13 +186,13 @@ def _digest(value: str) -> bytes:
 
 
 def _suggestion(name: str, values: Sequence[str]) -> str:
-    suggested = classify_column(name)
-    if suggested is not None:
-        return suggested.code
+    # The values come first: a column named like a student identifier that holds
+    # Social Security numbers is a government identifier, and must be left out.
     matching = sum(1 for value in values if _SSN.match(value))
     if values and matching / len(values) >= _VALUE_MATCH_SHARE:
-        return "GOVERNMENT_ID"
-    return ""
+        return GOVERNMENT_ID
+    suggested = classify_column(name)
+    return suggested.code if suggested is not None else ""
 
 
 def _profile_table(table_name: str, header: Sequence[Any], rows: list[list[str]]) -> TableProfile:
