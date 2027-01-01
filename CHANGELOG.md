@@ -4,6 +4,12 @@ Nothing has been released. Everything below is on stacked branches waiting to be
 
 ## Unreleased
 
+### Dependencies (#24)
+
+- pandas 2.3.3 and plotly 5.24.1 in the Docker image and the Databricks app. Floors raised to ruff 0.17.8 and databricks-sql-connector 4.11.0.
+- Held back, and ignored by Dependabot: pytest 9.2 (it needs `packaging>=24`, Streamlit 1.30 needs `<24`), networkx 3.7 (it needs Python 3.12) and mcp 2 (it removes the `FastMCP` import the MCP server uses).
+- The `setuptools` build floor stays at 68, and Dependabot no longer proposes it.
+
 ### D8: the expiry column means the same thing in every domain (ADR 0022)
 
 - The `use_case.irb_expiry` column, filled only by the education pack and read by nothing, is `expires_on`: the earliest expiry among the intake's data use agreements and the active pack's expiry facts. `Governance.earliest_expiry()` computes it and `UseCaseSummary` carries it. Manifest version 5; a database at version 4 needs `--recreate`.
