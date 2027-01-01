@@ -1,6 +1,6 @@
 # Minimal set for the offline test suite and lint. The delivery pipeline itself
 # needs only the standard library and PyYAML.
-pytest>=8.0
+pytest>=9.1.1
 PyYAML==6.0.5
 ruff>=0.17.8
 pydantic==2.14.4
