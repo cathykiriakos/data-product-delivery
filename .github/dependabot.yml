@@ -29,6 +29,15 @@ updates:
         update-types: ["version-update:semver-major"]
       - dependency-name: streamlit
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      # pytest 9.2 needs packaging>=24; streamlit 1.30 needs packaging<24.
+      - dependency-name: pytest
+        versions: [">=9.2"]
+      # mcp 2 removes FastMCP, which databricks/mcp_server/server.py imports.
+      - dependency-name: mcp
+        versions: [">=2"]
+      # networkx 3.7 needs Python 3.12; the project targets 3.11.
+      - dependency-name: networkx
+        versions: [">=3.7"]
     open-pull-requests-limit: 5
 
   - package-ecosystem: github-actions

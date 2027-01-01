@@ -3,7 +3,7 @@
 
 # The Unity Catalog adapter outside a notebook (the MCP server, the live
 # repository suite with DELIVERY_TEST_CATALOG set)
-databricks-sql-connector>=3.0,<5
+databricks-sql-connector>=4.11.0,<5
 
 # The MCP server in databricks/mcp_server/server.py
-mcp>=1.0.0
+mcp>=1.0.0,<2
