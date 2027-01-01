@@ -72,5 +72,5 @@ print("Seeded pick lists: " + (", ".join(seeded) if seeded else "none (all alrea
 
 # COMMAND ----------
 
-spark.sql(f"CREATE VOLUME IF NOT EXISTS `{CATALOG}`.`{repository.manifest.schema}`.`artifacts`")
-display(spark.sql(f"SHOW TABLES IN `{CATALOG}`.`{repository.manifest.schema}`"))
+print(f"Artifacts go to {repository.create_volume()}")
+print("Platform tables: " + ", ".join(table.name for table in repository.manifest.tables))

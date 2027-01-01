@@ -6,6 +6,7 @@ from datetime import date, datetime, timedelta
 
 import pytest
 
+from delivery.contracts import UseCaseIntake
 from delivery.contracts.quarantine import NoticeKind, QuarantineStatus, Resolution
 from delivery.persistence import InMemoryRepository, UseCaseNotFound
 from delivery.services import intake as service
@@ -78,13 +79,56 @@ def test_a_run_opens_the_record_for_a_column_added_after_submission(repository, 
     del draft["source_columns"][1]  # no ssn at submission
     assert service.submit(repository, draft, TODAY).quarantine == []
     service.update_source_columns(draft, "students", "student_id, varchar, key\npassport_number")
-    service.save_draft(repository, draft)
+    service.save_draft(repository, draft, TODAY + timedelta(days=1))
 
     _run(repository, draft["use_case_id"], tmp_path, TODAY + timedelta(days=1))
 
     (item,) = repository.list_quarantine(draft["use_case_id"])
     assert (item.label, item.opened_on) == ("students.passport_number", TODAY + timedelta(days=1))
     assert "passport_number" not in _ddl(tmp_path, draft["use_case_id"])
+
+
+def test_saving_an_edit_of_a_submitted_use_case_opens_the_record_at_once(repository, draft):
+    del draft["source_columns"][1]  # no ssn at submission
+    service.submit(repository, draft, TODAY)
+    service.update_source_columns(draft, "students", "student_id, varchar, key\npassport_number")
+
+    service.save_draft(repository, draft, TODAY + timedelta(days=1))
+
+    (item,) = repository.list_quarantine(draft["use_case_id"])
+    assert (item.label, item.opened_on) == ("students.passport_number", TODAY + timedelta(days=1))
+
+
+def test_saving_a_draft_that_was_never_submitted_opens_nothing(repository, draft):
+    service.save_draft(repository, draft, TODAY)
+
+    assert repository.list_quarantine(draft["use_case_id"]) == []
+
+
+def test_a_decision_on_the_quarantine_page_survives_saving_the_open_draft(repository, draft):
+    (item,) = service.submit(repository, draft, TODAY).quarantine
+    draft["description"] = "An edit made while the decision was recorded elsewhere."
+    service.resolve_quarantined(
+        repository, item.use_case_id, item.item_id, "REDACT", "A. Novak", "Not needed", TODAY
+    )
+
+    row = service.apply_resolution(draft, item, "REDACT", "A. Novak", "Not needed")
+    service.save_draft(repository, draft, TODAY)
+
+    assert row is not None and row["masking_strategy"] == "REDACT"
+    stored = service.load_draft(repository, draft["use_case_id"])
+    (ssn,) = [c for c in stored["source_columns"] if c["column_name"] == "ssn"]
+    assert (ssn["masking_strategy"], ssn["decision_by"]) == ("REDACT", "A. Novak")
+    assert stored["description"] == "An edit made while the decision was recorded elsewhere."
+    (record,) = repository.list_quarantine(draft["use_case_id"])
+    assert record.status is QuarantineStatus.RESOLVED
+
+
+def test_a_decision_is_not_copied_into_a_draft_of_another_use_case(repository, draft):
+    (item,) = service.submit(repository, draft, TODAY).quarantine
+    other = service.new_draft(datetime(2026, 12, 20, 9, 0, 0))
+
+    assert service.apply_resolution(other, item, "REDACT", "A. Novak", "Not needed") is None
 
 
 def test_running_a_use_case_that_is_not_stored_opens_nothing(repository, tmp_path):
@@ -215,6 +259,127 @@ def test_the_next_run_applies_the_decision_and_the_record_names_that_run(
     assert stored.applied_in_run == second.state.workflow_id != third.state.workflow_id
 
 
+def test_a_decision_recorded_while_a_run_goes_is_claimed_by_the_next_run(
+    repository, draft, tmp_path
+):
+    (item,) = service.submit(repository, draft, TODAY).quarantine
+    events = runs.run_stored(repository, item.use_case_id, "postgresql", str(tmp_path), today=TODAY)
+    next(events)  # the run has read the intake
+    service.resolve_quarantined(
+        repository, item.use_case_id, item.item_id, "REDACT", "A. Novak", "Checked", TODAY
+    )
+    during = list(events)[-1].result
+    assert during.completed, during.state.errors
+
+    (stored,) = repository.list_quarantine(item.use_case_id)
+    assert stored.status is QuarantineStatus.RESOLVED and stored.applied_in_run == ""
+    assert "ssn" not in _ddl(tmp_path, item.use_case_id)  # built from the older intake
+
+    after = _run(repository, item.use_case_id, tmp_path, TODAY + timedelta(days=1))
+
+    (stored,) = repository.list_quarantine(item.use_case_id)
+    assert stored.applied_in_run == after.state.workflow_id
+
+
+def test_a_run_never_claims_a_decision_on_a_column_its_intake_did_not_have(
+    repository, draft, tmp_path
+):
+    ssn = draft["source_columns"].pop(1)  # no ssn when the run reads the intake
+    service.submit(repository, draft, TODAY)
+    use_case_id = draft["use_case_id"]
+    events = runs.run_stored(repository, use_case_id, "postgresql", str(tmp_path), today=TODAY)
+    next(events)
+    draft["source_columns"].append(ssn)
+    service.save_draft(repository, draft, TODAY)
+    (item,) = repository.list_quarantine(draft["use_case_id"])
+    service.resolve_quarantined(
+        repository, item.use_case_id, item.item_id, "REDACT", "A. Novak", "Checked", TODAY
+    )
+
+    assert list(events)[-1].result.completed
+
+    (stored,) = repository.list_quarantine(draft["use_case_id"])
+    assert stored.status is QuarantineStatus.RESOLVED and stored.applied_in_run == ""
+
+
+def test_a_run_without_the_column_claims_a_record_resolved_by_removing_it(
+    repository, draft, tmp_path
+):
+    service.submit(repository, draft, TODAY)
+    del draft["source_columns"][1]
+    service.save_draft(repository, draft, TODAY)
+    (item,) = repository.list_quarantine(draft["use_case_id"])
+    assert item.resolution is Resolution.REMOVED_FROM_SOURCE
+
+    result = _run(repository, draft["use_case_id"], tmp_path)
+
+    (stored,) = repository.list_quarantine(draft["use_case_id"])
+    assert stored.applied_in_run == result.state.workflow_id
+
+
+def test_the_cli_runs_a_stored_use_case_through_quarantine(repository, draft, monkeypatch):
+    from delivery.pipeline import cli
+
+    (item,) = service.submit(repository, draft, TODAY).quarantine
+    service.resolve_quarantined(
+        repository, item.use_case_id, item.item_id, "REDACT", "A. Novak", "Checked", TODAY
+    )
+    monkeypatch.setattr(cli, "open_repository", lambda config, env: repository)
+
+    assert cli.main(["--use-case-id", item.use_case_id, "--platform", "postgres"]) == 0
+
+    (run,) = repository.list_runs(item.use_case_id)
+    (stored,) = repository.list_quarantine(item.use_case_id)
+    assert stored.applied_in_run == run.run_id
+
+
+def test_the_cli_opens_the_record_for_a_column_saved_after_submission(
+    repository, draft, monkeypatch
+):
+    from delivery.pipeline import cli
+
+    del draft["source_columns"][1]  # no ssn at submission
+    service.submit(repository, draft, TODAY)
+    edited = service.load_draft(repository, draft["use_case_id"])
+    service.update_source_columns(edited, "students", "student_id, varchar, key\npassport_number")
+    repository.save_use_case(UseCaseIntake.model_validate(edited))  # no sync on the way
+    monkeypatch.setattr(cli, "open_repository", lambda config, env: repository)
+
+    assert cli.main(["--use-case-id", draft["use_case_id"], "--platform", "postgres"]) == 0
+
+    (item,) = repository.list_quarantine(draft["use_case_id"])
+    assert item.label == "students.passport_number" and item.is_open
+
+
+class _CatalogRepository(InMemoryRepository):
+    catalog = "production"
+
+
+def test_generated_sql_names_the_catalog_the_use_case_was_read_from(draft, tmp_path):
+    repository = _CatalogRepository()
+    service.submit(repository, draft, TODAY)
+    config = {"database": {"catalog": "delivery_dev"}}
+
+    events = runs.run_stored(
+        repository, draft["use_case_id"], "databricks", str(tmp_path), config, today=TODAY
+    )
+
+    assert list(events)[-1].result.completed
+    ddl = _ddl(tmp_path, draft["use_case_id"])
+    assert "`production`.`bronze`" in ddl and "delivery_dev" not in ddl
+    assert config == {"database": {"catalog": "delivery_dev"}}  # the caller's config is kept
+
+
+def test_a_repository_with_no_catalog_leaves_the_configured_one():
+    config = {"database": {"catalog": "lab", "url": "x"}}
+
+    assert runs.with_repository_catalog(config, InMemoryRepository()) == config
+    assert runs.with_repository_catalog(config, _CatalogRepository())["database"] == {
+        "catalog": "production",
+        "url": "x",
+    }
+
+
 def test_a_decision_to_leave_the_column_out_keeps_it_out_and_closes_the_record(
     repository, draft, tmp_path
 ):
@@ -257,6 +422,18 @@ def test_the_aging_view_lists_open_records_with_the_longest_overdue_first(reposi
     assert issues[0].use_case_name == "Student retention study"
     assert issues[0].escalation_step == "acknowledgement_overdue"  # refreshed on the way
     assert first.quarantine[0].item_id == issues[0].item_id
+
+
+def test_the_aging_view_lists_one_use_case_when_asked(repository, draft):
+    first = service.submit(repository, draft, TODAY)
+    other = service.new_draft(datetime(2026, 12, 20, 9, 0, 0))
+    other["use_case_name"] = "Aid outcomes"
+    service.add_source_table(other, "aid", "awards", "award_id, varchar, key\npassport_number")
+    service.submit(repository, other, TODAY)
+
+    issues = quarantine.outstanding(repository, TODAY, use_case_id=first.intake.use_case_id)
+
+    assert [i.column_name for i in issues] == ["ssn"]
 
 
 def test_a_resolved_record_leaves_the_aging_view(repository, draft):

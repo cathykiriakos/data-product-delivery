@@ -85,6 +85,24 @@ def test_nested_missing_field_names_its_path(full_outputs):
     assert error.value.errors()[0]["loc"] == ("facts", 0, "columns", 0, "type")
 
 
+@pytest.mark.parametrize("agent", AGENT_NAMES)
+def test_every_field_of_an_agent_output_is_required(agent):
+    fields = AGENT_CONTRACTS[agent].model_fields
+    optional = [name for name, field in fields.items() if not field.is_required()]
+
+    assert optional == [], "a sparse intake gives empty lists, not missing keys"
+
+
+def test_an_engineering_output_without_file_lineage_is_rejected(full_outputs):
+    broken = copy.deepcopy(full_outputs["senior_data_engineering"])
+    del broken["file_origins"]
+
+    with pytest.raises(ValidationError) as error:
+        AGENT_CONTRACTS["senior_data_engineering"].model_validate(broken)
+
+    assert error.value.errors()[0]["loc"] == ("file_origins",)
+
+
 def test_unknown_field_is_rejected(full_outputs):
     extended = {**full_outputs["bsa"], "narrative": "added by a model"}
 

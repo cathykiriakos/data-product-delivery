@@ -7,8 +7,9 @@ from pathlib import Path
 
 import pytest
 
-from delivery.profiling import ProfileError, join_hints, profile_file
-from delivery.profiling.profile import infer_type
+from delivery.governance import flag_column
+from delivery.profiling import ProfileError, column_rows, join_hints, profile_file
+from delivery.profiling.profile import _headers, infer_type
 
 MESSY = Path(__file__).resolve().parents[2] / "fixtures" / "messy"
 
@@ -105,6 +106,26 @@ def test_blank_and_repeated_headers_and_a_trailing_empty_column_are_repaired_and
     assert _column(table, "contact_date").data_type == "DATE"
 
 
+def test_a_repaired_header_never_takes_a_name_another_header_already_has():
+    table = _table("id,id,id_2\n1,2,3\n")
+
+    assert [column.name for column in table.columns] == ["id", "id_3", "id_2"]
+    assert table.problems == ("The header 'id' appears more than once. One is named id_3.",)
+
+
+def test_many_repeats_of_one_header_get_unique_names_in_one_pass():
+    names, _ = _headers(["id"] * 5000 + ["id_2"])
+
+    assert len(set(names)) == len(names) == 5001
+    assert names[:3] == ["id", "id_3", "id_4"] and names[-1] == "id_2"
+
+
+def test_a_blank_header_never_takes_the_name_of_a_column_called_column_n():
+    table = _table(",column_1\n1,2\n")
+
+    assert len({column.name for column in table.columns}) == 2
+
+
 def test_a_file_that_is_not_utf8_is_read_and_says_so():
     table = profile_file("names.csv", "id,name\n1,Zoë\n".encode("cp1252")).tables[0]
 
@@ -166,6 +187,22 @@ def test_values_shaped_like_a_government_identifier_are_suggested_whatever_the_n
 
     assert _column(table, "ref").suggestion == "GOVERNMENT_ID"
     assert _column(table, "advisor").suggestion == ""
+
+
+def test_values_shaped_like_a_government_identifier_win_over_a_student_identifier_name():
+    table = _table("student_id,term\n123-45-6789,F26\n987-65-4321,F26\n")
+
+    assert _column(table, "student_id").suggestion == "GOVERNMENT_ID"
+
+
+def test_a_government_identifier_named_like_a_student_identifier_is_left_out_of_the_design():
+    profile = profile_file("extract.csv", b"student_id,term\n123-45-6789,F26\n987-65-4321,F26\n")
+    (row,) = [row for row in column_rows(profile) if row["column_name"] == "student_id"]
+
+    flag = flag_column(row)
+
+    assert row["profiled_type"] == "GOVERNMENT_ID"
+    assert (flag.code, flag.strategy.value, flag.decided) == ("GOVERNMENT_ID", "REMOVE", False)
 
 
 # --- Excel -----------------------------------------------------------------------------------

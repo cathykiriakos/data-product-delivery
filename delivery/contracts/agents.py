@@ -247,13 +247,13 @@ class ValidityMetadata(Part):
 
 
 class SeniorDataEngineeringOutput(Contract):
-    contract_version = "3.1.0"
+    contract_version = "4.0.0"
 
     sensitive_columns: list[SensitiveColumn]
     layer_transforms: LayerTransforms
     pipelines: list[Pipeline]
     lineage_chains: list[LineageChain]
-    file_origins: list[FileOrigin] = Field(default_factory=list)
+    file_origins: list[FileOrigin]
     semantic_views: list[SemanticView]
     accuracy_metadata: AccuracyMetadata
     validity_metadata: ValidityMetadata

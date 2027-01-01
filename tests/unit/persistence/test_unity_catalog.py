@@ -181,6 +181,25 @@ def test_schema_setup_sends_delta_tables_qualified_with_the_catalog(recorded):
     assert events == ["commit", "close"]
 
 
+def test_the_artifact_volume_is_created_in_the_platform_schema(recorded):
+    repository, log, events = recorded
+
+    path = repository.create_volume()
+
+    schema = repository.manifest.schema
+    assert log == [(f"CREATE VOLUME IF NOT EXISTS `lab`.`{schema}`.`artifacts`", ())]
+    assert path == repository.volume_path() == f"/Volumes/lab/{schema}/artifacts"
+    assert events == ["commit", "close"]
+
+
+def test_a_volume_name_that_is_not_an_identifier_is_refused(recorded):
+    repository, log, _ = recorded
+
+    with pytest.raises(ValueError, match="not a volume name"):
+        repository.create_volume("artifacts`; DROP SCHEMA x")
+    assert log == []
+
+
 def test_recreate_drops_the_schema_first(recorded):
     repository, log, _ = recorded
 

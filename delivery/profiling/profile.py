@@ -25,6 +25,7 @@ from pathlib import PurePath
 from typing import Any
 
 from delivery.governance import classify_column
+from delivery.governance.classification import GOVERNMENT_ID
 
 CSV = "csv"
 EXCEL = "xlsx"
@@ -106,24 +107,32 @@ def _headers(raw: Sequence[Any]) -> tuple[list[str], list[str]]:
     """A column name for each header cell, and what had to be repaired.
 
     A name is the header in lower case with every run of other characters
-    replaced by ``_``, so it is safe to use as a column name.
+    replaced by ``_``, so it is safe to use as a column name. A repeated name
+    gets the first free suffix that no other header uses, so ``id,id,id_2``
+    becomes ``id,id_3,id_2`` and no two columns share a name.
     """
+    headers = [str(cell).strip() if cell is not None else "" for cell in raw]
+    cleaned = [_identifier(header, "") for header in headers]
+    reserved = {name for name in cleaned if name}
     names: list[str] = []
     problems: list[str] = []
-    seen: dict[str, int] = {}
-    for position, cell in enumerate(raw, 1):
-        header = str(cell).strip() if cell is not None else ""
-        name = _identifier(header, "")
+    used: set[str] = set()
+    next_suffix: dict[str, int] = {}  # per name, so many repeats stay one pass
+    for position, (header, name) in enumerate(zip(headers, cleaned, strict=True), 1):
         if not name:
             name = f"column_{position}"
             problems.append(f"Column {position} has no header. It is named {name}.")
-        seen[name] = seen.get(name, 0) + 1
-        if seen[name] > 1:
-            renamed = f"{name}_{seen[name]}"
+        if name in used:
+            suffix = next_suffix.get(name, 2)
+            while f"{name}_{suffix}" in used or f"{name}_{suffix}" in reserved:
+                suffix += 1
+            next_suffix[name] = suffix + 1
+            renamed = f"{name}_{suffix}"
             problems.append(
                 f"The header {header!r} appears more than once. One is named {renamed}."
             )
             name = renamed
+        used.add(name)
         names.append(name)
     return names, problems
 
@@ -185,13 +194,13 @@ def _digest(value: str) -> bytes:
 
 
 def _suggestion(name: str, values: Sequence[str]) -> str:
-    suggested = classify_column(name)
-    if suggested is not None:
-        return suggested.code
+    # The values come first: a column named like a student identifier that holds
+    # Social Security numbers is a government identifier, and must be left out.
     matching = sum(1 for value in values if _SSN.match(value))
     if values and matching / len(values) >= _VALUE_MATCH_SHARE:
-        return "GOVERNMENT_ID"
-    return ""
+        return GOVERNMENT_ID
+    suggested = classify_column(name)
+    return suggested.code if suggested is not None else ""
 
 
 def _profile_table(table_name: str, header: Sequence[Any], rows: list[list[str]]) -> TableProfile:

@@ -10,6 +10,14 @@ Nothing has been released. Everything below is on stacked branches waiting to be
 - A date fact in `facts.yaml` may carry `expiry: true` to say it is a date on which an authority lapses. The education pack marks `irb_expiry`. The legal and finance packs record no date of their own yet, so their expiry is the agreement's.
 - The intake contract and all three demos are unchanged.
 
+### Review fixes from PR #17
+
+- A column whose values look like Social Security numbers is suggested as a government identifier even when its name says student identifier, so it is left out and quarantined.
+- A repaired header never takes a name another header has (`id,id,id_2` becomes `id,id_3,id_2`), and a new version of a workbook takes out the sheets it no longer has.
+- A decision recorded on the Quarantine page is copied into the draft open in the wizard, so saving that draft does not undo it. Saving an edit of a submitted use case keeps its submission date and brings its quarantine records up to date.
+- The CLI runs a stored use case through `run_stored`, so quarantine records are opened and decisions claimed. A run claims only the decisions its intake snapshot held. Generated SQL names the catalog the use case was read from.
+- The MCP aging view filters by use case instead of failing. Engineering output 4.0.0: `file_origins` is required. The notebooks reach storage only through the repository (`create_volume`, `volume_path`), and the run notebook escapes the summary before showing it as HTML.
+
 ### D7: the finance pack (ADR 0021)
 
 - A third domain pack, `finance`: customer, account and transaction data for a bank, lender, insurer or asset manager. Six YAML files, no Python: payment card numbers (removed by default in every profile), account and routing numbers, credit scores, income, balances, transaction detail and position data as types; customer information and the privacy notice, payment card data, material nonpublic information, financial reporting controls and model review as facts and checks; a four-question tree. Every file says no practitioner has reviewed it.
