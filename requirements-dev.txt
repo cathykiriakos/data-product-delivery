@@ -6,4 +6,4 @@
 databricks-sql-connector>=4.11.0,<5
 
 # The MCP server in databricks/mcp_server/server.py
-mcp>=2.4.1
+mcp>=1.0.0,<2

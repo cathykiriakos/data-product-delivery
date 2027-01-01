@@ -13,4 +13,4 @@ PyYAML==6.0.5
 databricks-sql-connector>=4.11.0,<5
 streamlit-agraph>=0.0.45
 pyvis>=0.3.2
-networkx>=3.7
+networkx>=3.0
