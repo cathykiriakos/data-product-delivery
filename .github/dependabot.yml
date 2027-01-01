@@ -38,6 +38,8 @@ updates:
       # networkx 3.7 needs Python 3.12; the project targets 3.11.
       - dependency-name: networkx
         versions: [">=3.7"]
+      # The build floor in pyproject.toml is not managed here.
+      - dependency-name: setuptools
     open-pull-requests-limit: 5
 
   - package-ecosystem: github-actions
