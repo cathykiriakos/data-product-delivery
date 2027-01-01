@@ -110,6 +110,10 @@ def test_the_legal_types_flag_the_matter_columns(intake):
     assert _flag(intake, "matters", "practice_area") is None
 
 
+def test_the_demo_expires_with_its_agreement(intake):
+    assert intake.governance.earliest_expiry() == date(2027, 12, 31)
+
+
 def test_the_tree_answers_in_the_demo_reach_the_privileged_source_outcome(intake):
     report = evaluate(intake, TODAY)
 

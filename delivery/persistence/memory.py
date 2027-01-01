@@ -63,6 +63,7 @@ class InMemoryRepository:
                         governance.classification.value if governance.classification else None
                     ),
                     submitted_on=governance.submitted_on,
+                    expires_on=governance.earliest_expiry(),
                     updated_at=self._updated[use_case_id],
                 )
             )

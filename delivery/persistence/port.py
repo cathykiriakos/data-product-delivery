@@ -35,6 +35,7 @@ class UseCaseSummary:
     owner_name: str | None
     classification: str | None
     submitted_on: date | None
+    expires_on: date | None
     updated_at: str
 
 

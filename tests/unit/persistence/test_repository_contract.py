@@ -165,7 +165,9 @@ def test_summary_carries_the_governance_projections(
     assert governed.owner_name == "Dana Reyes"
     assert governed.classification == "RESTRICTED"
     assert governed.submitted_on == date(2026, 12, 1)
+    assert governed.expires_on == date(2027, 8, 31)  # the agreement, before the IRB date
     assert (bare.owner_name, bare.classification, bare.submitted_on) == (None, None, None)
+    assert bare.expires_on is None
 
 
 def test_empty_repository_lists_nothing(repository):

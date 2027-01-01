@@ -4,6 +4,12 @@ Nothing has been released. Everything below is on stacked branches waiting to be
 
 ## Unreleased
 
+### D8: the expiry column means the same thing in every domain (ADR 0022)
+
+- The `use_case.irb_expiry` column, filled only by the education pack and read by nothing, is `expires_on`: the earliest expiry among the intake's data use agreements and the active pack's expiry facts. `Governance.earliest_expiry()` computes it and `UseCaseSummary` carries it. Manifest version 5; a database at version 4 needs `--recreate`.
+- A date fact in `facts.yaml` may carry `expiry: true` to say it is a date on which an authority lapses. The education pack marks `irb_expiry`. The legal and finance packs record no date of their own yet, so their expiry is the agreement's.
+- The intake contract and all three demos are unchanged.
+
 ### Review fixes from PR #17
 
 - A column whose values look like Social Security numbers is suggested as a government identifier even when its name says student identifier, so it is left out and quarantined.

@@ -155,6 +155,22 @@ class Governance(Part):
         """One recorded fact, or ``None`` when it is not recorded."""
         return self.domain_facts.get(fact_id)
 
+    def earliest_expiry(self) -> date | None:
+        """The first date on which something this project relies on lapses.
+
+        The agreements' expiry dates and the active pack's expiry facts are
+        read together, so the same column means the same thing in every
+        domain: in education the ethics approval or a data use agreement, in
+        legal or finance the agreement alone until a pack marks a date fact.
+        ``None`` when nothing recorded expires.
+        """
+        dates = [agreement.expiry for agreement in self.agreements if agreement.expiry]
+        for fact in load_facts().expiry_facts():
+            value = self.fact(fact.id)
+            if isinstance(value, date):
+                dates.append(value)
+        return min(dates) if dates else None
+
 
 # --- the gap report -----------------------------------------------------------------
 
